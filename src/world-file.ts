@@ -178,8 +178,9 @@ function isJunk(path: string): boolean {
 /**
  * OW-18's one fold for every reader: NFC, then simple case folding, both at
  * Unicode 15.1 from its own files (`nfc`, `simpleCaseFold`). `/` folds to itself.
+ * Module-internal (the folder writer's case refusal asks it too): not in the package's exports.
  */
-function foldName(name: string): string {
+export function foldName(name: string): string {
   return simpleCaseFold(nfc(name));
 }
 

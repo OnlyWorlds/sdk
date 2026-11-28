@@ -75,7 +75,9 @@ function toPy(v: unknown, path: string, open: Set<object>): PyValue {
  * missing `id` or `name`, an element type that is not one of the 22, a list that is not an array, an
  * id under two types, an element id that cannot name a file (one that is empty, holds `/`, `\`, `:`
  * or a control character, or is `.` or `..`: as `<id>.json` it would leave its folder or name a hidden
- * file, so it is refused whatever the name; the world's id names no path), and a value a JSON file cannot hold (`undefined`, a function, a `Date`, a
+ * file, so it is refused whatever the name; the world's id names no path), two elements of one type
+ * whose file names are one name when case is ignored (ids such as `Ab1` and `ab1`: a case-insensitive
+ * disk would keep one file for both), and a value a JSON file cannot hold (`undefined`, a function, a `Date`, a
  * `NaN`, a value that holds itself).
  *
  * Known limits against the Python writer: a number is written as JavaScript writes it, which is how

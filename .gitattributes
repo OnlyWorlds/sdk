@@ -40,3 +40,5 @@ test/fixtures/most-linked.fixture.json -text
 test/fixtures/world-folder-files.json -text
 # The folder writers' refused and written ids, the same bytes as the Python package's copy (both tests hold its sha256).
 test/fixtures/unsafe-ids.cases.json -text
+# The folder writers' refused and written pairs of case-only file names, the same bytes as the Python package's copy (both tests hold its sha256).
+test/fixtures/case-collide.cases.json -text
