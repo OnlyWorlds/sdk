@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { worldFolderFiles } from '../dist/convert.js';
 
 const bytes = readFileSync(new URL('./fixtures/case-collide.cases.json', import.meta.url));
-const CASES_SHA256 = 'e3992a35b1389188edd6c95aec24a727920644d01fff802eb243c01f0ff9f427';
+const CASES_SHA256 = '7fec915c2207aa654c01587076883fbdd693dc9f2c5e604733360573ff838b12';
 const cases = JSON.parse(bytes.toString('utf8'));
 const W = { id: 'w-1', name: 'W' };
 
@@ -28,7 +28,7 @@ test('the cases file is the bytes the Python package reads', () => {
   assert.equal(createHash('sha256').update(bytes).digest('hex'), CASES_SHA256);
   assert.equal(cases.version, 1);
   assert.equal(cases.refused.length, 14);
-  assert.equal(cases.written.length, 7);
+  assert.equal(cases.written.length, 9);
 });
 
 test('every refused pair: a TypeError in the case\'s words, and no file, in either order', () => {

@@ -91,7 +91,8 @@ const caseCollideText = (type: string, a: string, b: string, fileA: string, file
 /**
  * Throws a TypeError when two of one type folder's final file names are one name under OW-18's fold
  * (`foldName`: NFC, then simple case folding; the Python package's `_fold_name`): a case-insensitive disk
- * may keep one file for both. The collision rule's own buckets still lowercase. The ids are walked in
+ * may keep one file for both (the collision rule buckets by the same fold, so what is left is a full-id
+ * name that folds onto another's name, or two ids that fold alike). The ids are walked in
  * code point order and the first pair found is named, the lower id first, so both packages name the same
  * pair (test/fixtures/case-collide.cases.json).
  */
@@ -106,14 +107,17 @@ function refuseCaseCollisions(type: string, names: Map<string, string>): void {
   }
 }
 
-/** One type directory's filenames: two that land on one path case-blind go id-ascending, the lowest keeping the short form. */
+/**
+ * One type directory's filenames: two whose short names are one name under the folder format's fold
+ * (`foldName`: NFC, then simple case folding) go id-ascending, the lowest keeping the short form.
+ */
 function resolveFilenames(elements: [string, string | null][]): Map<string, string> {
   const names = new Map<string, string | null>();
   const buckets = new Map<string, string[]>();
   for (const [id, name] of elements) {
     if (names.has(id)) throw new Error(`duplicate id '${id}' in one type directory`);
     names.set(id, name);
-    const key = elementFilename(id, name).toLowerCase();
+    const key = foldName(elementFilename(id, name));
     if (!buckets.has(key)) buckets.set(key, []);
     buckets.get(key)!.push(id);
   }
