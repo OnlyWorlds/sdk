@@ -1,6 +1,6 @@
 {
  "about": "Every public name of @onlyworlds/sdk, by exports-map entry, and its deprecation: written by scripts/verify-promise.mjs --write, read by it in CI. A name leaves this file only in a major.",
- "version": "4.223.1",
+ "version": "4.226.0",
  "major": 4,
  "entries": {
   ".": {
@@ -2073,7 +2073,12 @@
    "OwWorldFileEntry.data": {},
    "OwWorldFileEntry.path": {},
    "countsPath": {},
+   "elementFileName": {},
+   "elementFileNameFullId": {},
+   "elementIdFault": {},
    "entriesFromDirectory": {},
+   "fileNameFault": {},
+   "foldName": {},
    "folderFetch": {}
   },
   "./mcp": {

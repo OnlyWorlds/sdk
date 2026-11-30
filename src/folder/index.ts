@@ -31,7 +31,8 @@
 
 import { refuseUnknownOptions } from '../options';
 import { LOCAL_FETCH } from '../v2/local-fetch';
-import type { OwWorldFileEntry } from '../world-file';
+import { foldName as fold, segmentFault, type OwWorldFileEntry } from '../world-file';
+import { elementFilename, elementFilenameFullId, unsafeIdWhy } from '../convert/folder';
 import type { OutsideJsonFault } from '../outside-json';
 import { byCodePoint, countsPath, isTransientPath, readFolder, type FolderSnapshot, type OwFolderReadReport } from './read';
 import {
@@ -40,6 +41,68 @@ import {
 } from './serve';
 
 export { NOT_IN_A_FOLDER, NOT_IN_A_FOLDER_MESSAGE, NOT_IN_A_FOLDER_STATUS, countsPath };
+
+const needString = (fn: string, what: string, value: unknown): void => {
+  if (typeof value !== 'string') throw new TypeError(`${fn}: ${what} must be a string, got ${value === null ? 'null' : typeof value}`);
+};
+const needName = (fn: string, name: unknown): string | null => {
+  if (name === undefined || name === null) return null;
+  needString(fn, 'name', name);
+  return name as string;
+};
+
+/**
+ * Why an element id cannot name a file in a world folder, or null when it can (folder spec §3.2, since 4.226.0):
+ * it is empty, holds `/` or `\`, a colon or a control character from U+0000 to U+001F, is `.` or `..`, or
+ * `<id>.json` is a name the world file's check refuses (`fileNameFault`). Checked on the id alone, whatever the
+ * element's name, since the collision rule can fall back to the full id. The words are those of the folder
+ * writer's refusal (`worldFolderFiles`), which calls this same check.
+ */
+export function elementIdFault(id: string): string | null {
+  needString('elementIdFault', 'id', id);
+  return unsafeIdWhy(id);
+}
+
+/**
+ * Why one file name would not land on every disk, by the world file's check (OW-22), or null (since 4.226.0):
+ * it holds `<`, `>`, `:`, `"`, `|`, `?`, `*` or a control character, ends in a dot or a space, or is a Windows
+ * device name before its first dot (`con.json`). One name, no `/`. `writeWorldFile` refuses a path holding such
+ * a name, and `elementIdFault` asks it of `<id>.json`.
+ */
+export function fileNameFault(name: string): string | null {
+  needString('fileNameFault', 'name', name);
+  return segmentFault(name);
+}
+
+/**
+ * A name as the folder format compares names (since 4.226.0): NFC, then simple case folding, both at Unicode
+ * 15.1 (OW-18). Two file names in one type folder whose folds are equal are one name to a case-insensitive disk;
+ * the folder writer's collision rule and its case refusal compare by this.
+ */
+export function foldName(name: string): string {
+  needString('foldName', 'name', name);
+  return fold(name);
+}
+
+/**
+ * The short file name the folder format gives an element (folder spec §3.2, since 4.226.0): `<slug>--<tail>.json`,
+ * the slug made from the name and the tail the id's last eight code points (dashes dropped first when the cut
+ * would begin with one or hold two), or `<id>.json` when the name gives no slug. It does not check the id: ask
+ * `elementIdFault` first.
+ */
+export function elementFileName(id: string, name?: string | null): string {
+  needString('elementFileName', 'id', id);
+  return elementFilename(id, needName('elementFileName', name));
+}
+
+/**
+ * The long file name the collision rule gives every element of a group but the first (folder spec §3.2, since
+ * 4.226.0): `<slug>--<id>.json`, or `<id>.json` when the name gives no slug. It does not check the id.
+ */
+export function elementFileNameFullId(id: string, name?: string | null): string {
+  needString('elementFileNameFullId', 'id', id);
+  return elementFilenameFullId(id, needName('elementFileNameFullId', name));
+}
 export type { OwFolderReadReport, OwFolderServed, OwFolderSkip, OwFolderSkipReason, OwFolderWorldFault } from './read';
 export type { OwWorldFileEntry };
 /** The 22 element type slugs, as a served file's `type` names one (the main entry's `ElementType`). */

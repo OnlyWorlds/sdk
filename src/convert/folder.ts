@@ -57,12 +57,12 @@ function idTail(id: string): string {
   return raw;
 }
 
-function elementFilename(id: string, name: string | null): string {
+export function elementFilename(id: string, name: string | null): string {
   const slug = slugify(name);
   return slug ? `${slug}${SLUG_ID_SEP}${idTail(id)}.json` : `${id}.json`;
 }
 
-function elementFilenameFullId(id: string, name: string | null): string {
+export function elementFilenameFullId(id: string, name: string | null): string {
   const slug = slugify(name);
   return slug ? `${slug}${SLUG_ID_SEP}${id}.json` : `${id}.json`;
 }
