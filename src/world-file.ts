@@ -160,11 +160,16 @@ const RESERVED = new Set(['CON', 'PRN', 'AUX', 'NUL',
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(i => [`COM${i}`, `LPT${i}`])]);
 const BAD_CHAR = /[<>:"|?*\p{Cc}]/u;
 
+// Half of a surrogate pair, alone: a name that is not well-formed Unicode, which no archive name (UTF-8) can carry;
+// written out it would become another name (U+FFFD). Not `isWellFormed`, which Node 18 lacks.
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
 /**
  * OW-22 for one segment: why it would not land on every disk, or null. The words name no segment, so the
  * folder writer's id check (`unsafeIdWhy`, on `<id>.json`) says the same reason as an archive's.
  */
 export function segmentFault(seg: string): string | null {
+  if (LONE_SURROGATE.test(seg)) return 'is not well-formed Unicode: it holds half of a surrogate pair';
   if (BAD_CHAR.test(seg)) return 'holds a reserved or control character';
   if (seg.endsWith('.') || seg.endsWith(' ')) return 'ends in a dot or a space';
   if (RESERVED.has(seg.split('.')[0].toUpperCase())) return 'is a Windows device name';
