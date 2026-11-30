@@ -42,12 +42,17 @@ export function slugify(name: string | null): string {
   return trimmed.slice(0, SLUG_MAX_LEN).replace(/-+$/, '');
 }
 
+/**
+ * The last 8 code points of an id (folder spec §3.2), never UTF-16 units: a unit count cuts a character above
+ * U+FFFF in half. Guarded so the `--` separator stays unambiguous, as Python's `id_tail` is.
+ */
 function idTail(id: string): string {
-  if (id.length <= ID_TAIL_LEN) return id;
-  const raw = id.slice(-ID_TAIL_LEN);
+  const points = [...id];
+  if (points.length <= ID_TAIL_LEN) return id;
+  const raw = points.slice(-ID_TAIL_LEN).join('');
   if (raw.includes(SLUG_ID_SEP) || raw.startsWith('-')) {
-    const compact = id.split('-').join('');
-    return compact.length <= ID_TAIL_LEN ? compact : compact.slice(-ID_TAIL_LEN);
+    const compact = [...id.split('-').join('')];
+    return (compact.length <= ID_TAIL_LEN ? compact : compact.slice(-ID_TAIL_LEN)).join('');
   }
   return raw;
 }

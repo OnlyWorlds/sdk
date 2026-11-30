@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Fixed
+
+- **An element file's id tail counts code points, as the Python package does.** `worldFolderFiles`, and `convertKanka` through it, cut an id's last eight characters in UTF-16 units, so an id with a character above U+FFFF near its end named its file differently from Python's `write_folder` (`a1234567😀` gave `bob--234567😀.json`, where folder spec §3.2 and Python give `bob--1234567😀.json`), and an id with one at the cut gave a name holding half a character. A UUID's tail is the same under either count, so no folder written from UUIDs moves.
+
 ## [4.225.0] - 2026-11-28
 
 ### Changed
