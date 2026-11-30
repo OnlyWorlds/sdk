@@ -160,12 +160,22 @@ const RESERVED = new Set(['CON', 'PRN', 'AUX', 'NUL',
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(i => [`COM${i}`, `LPT${i}`])]);
 const BAD_CHAR = /[<>:"|?*\p{Cc}]/u;
 
+/**
+ * OW-22 for one segment: why it would not land on every disk, or null. The words name no segment, so the
+ * folder writer's id check (`unsafeIdWhy`, on `<id>.json`) says the same reason as an archive's.
+ */
+export function segmentFault(seg: string): string | null {
+  if (BAD_CHAR.test(seg)) return 'holds a reserved or control character';
+  if (seg.endsWith('.') || seg.endsWith(' ')) return 'ends in a dot or a space';
+  if (RESERVED.has(seg.split('.')[0].toUpperCase())) return 'is a Windows device name';
+  return null;
+}
+
 /** OW-22: why a name would not land on every disk, or null. */
 function nameFault(name: string): string | null {
   for (const seg of name.split('/')) {
-    if (BAD_CHAR.test(seg)) return `segment ${JSON.stringify(seg)} holds a reserved or control character`;
-    if (seg.endsWith('.') || seg.endsWith(' ')) return `segment ${JSON.stringify(seg)} ends in a dot or a space`;
-    if (RESERVED.has(seg.split('.')[0].toUpperCase())) return `segment ${JSON.stringify(seg)} is a Windows device name`;
+    const fault = segmentFault(seg);
+    if (fault) return `segment ${JSON.stringify(seg)} ${fault}`;
   }
   return null;
 }

@@ -10,7 +10,7 @@
 
 import { ELEMENT_TYPES } from '../v2/types.generated';
 import { byCodePoint } from '../message';
-import { foldName } from '../world-file';
+import { foldName, segmentFault } from '../world-file';
 import { intStr, PyFloat, type PyDict, type PyValue } from './py';
 
 /** The folder format version a folder is born with (§4.2 `format_version`). */
@@ -72,7 +72,9 @@ function elementFilenameFullId(id: string, name: string | null): string {
  * the collision rule's full-id form) it must be one plain file name inside its type folder. Checked in
  * this order: empty (`.json`, a hidden file), a path separator, a colon (on Windows `C:evil.json` is a
  * path on drive C, and `a:b.json` names a stream of file `a`), a control character (U+0000 to U+001F),
- * `.` or `..`. The Python package's writer refuses the same ids in the same words
+ * `.` or `..`, then whatever a world file's name check refuses for the one segment `<id>.json` (folder
+ * spec §3.2: `<>"|?*`, every other control character, a Windows device name), so a folder that writes
+ * always packs. The Python package's writer refuses the same ids in the same words
  * (test/fixtures/unsafe-ids.cases.json).
  */
 export function unsafeIdWhy(id: string): string | null {
@@ -81,7 +83,8 @@ export function unsafeIdWhy(id: string): string | null {
   if (id.includes(':')) return 'it holds a colon';
   if (/[\x00-\x1f]/.test(id)) return 'it holds a control character';
   if (id === '.' || id === '..') return 'it is . or ..';
-  return null;
+  const fault = segmentFault(`${id}.json`);
+  return fault ? `as ${JSON.stringify(`${id}.json`)} it ${fault}` : null;
 }
 
 /** The refusal's words for an id `unsafeIdWhy` refuses: the type, the id as JSON text, and why. */
