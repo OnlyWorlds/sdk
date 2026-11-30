@@ -13,14 +13,14 @@ import { readFileSync } from 'node:fs';
 import { worldFolderFiles } from '../dist/convert.js';
 
 const bytes = readFileSync(new URL('./fixtures/unsafe-ids.cases.json', import.meta.url));
-const CASES_SHA256 = '97638af150936cde866a08dd2919495f2d13e07aa6c9fd332b870c2198c74593';
+const CASES_SHA256 = 'de446111fbd89ab923d2450859f6f8b6020ca88770153c3b0d4045c29f4d484c';
 const cases = JSON.parse(bytes.toString('utf8'));
 const W = { id: 'w-1', name: 'W' };
 
 test('the cases file is the bytes the Python package reads', () => {
   assert.equal(createHash('sha256').update(bytes).digest('hex'), CASES_SHA256);
   assert.equal(cases.version, 1);
-  assert.equal(cases.refused.length, 22);
+  assert.equal(cases.refused.length, 24);
   assert.equal(cases.written.length, 5);
 });
 
