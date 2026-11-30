@@ -22,5 +22,7 @@ test('a character above U+FFFF at the end of the tail counts as one', () => {
 test('a character above U+FFFF at the cut is kept whole', () => {
   const path = fileOf(`a${E}1234567`);
   assert.equal(path, `elements/character/bob--${E}1234567.json`);
-  assert.ok(path.isWellFormed(), 'no lone surrogate in the name');
+  // String.prototype.isWellFormed is Node 20's; the package runs on 18 too.
+  const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+  assert.ok(!lone.test(path), 'no lone surrogate in the name');
 });
