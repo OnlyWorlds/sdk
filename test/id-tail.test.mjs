@@ -1,8 +1,8 @@
 /**
  * An element file's id tail is the last 8 code points of its id (folder spec §3.2), never UTF-16 units: an id with
  * a character above U+FFFF in its tail, or at the cut, names its file as the Python package names it, and no name
- * holds half a character. The same two cases are in the Python package's tests/test_id_tail.py. Runs against the
- * built package (dist).
+ * holds half a character; dashes are kept unless the cut begins with one or holds two. The five cases are the folder
+ * spec's own (§3.2) and the same as the Python package's tests/test_id_tail.py. Runs against the built package (dist).
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,4 +25,10 @@ test('a character above U+FFFF at the cut is kept whole', () => {
   // String.prototype.isWellFormed is Node 20's; the package runs on 18 too.
   const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
   assert.ok(!lone.test(path), 'no lone surrogate in the name');
+});
+
+test('dashes are kept, unless the cut of eight begins with one or holds two: then cut from the id with none', () => {
+  assert.equal(fileOf('ab-cd-ef-gh1'), 'elements/character/bob--d-ef-gh1.json');
+  assert.equal(fileOf('abcd-efghijk'), 'elements/character/bob--defghijk.json');
+  assert.equal(fileOf('abc--defghij'), 'elements/character/bob--cdefghij.json');
 });
