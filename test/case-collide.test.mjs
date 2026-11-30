@@ -1,7 +1,8 @@
 /**
  * The folder writer refuses two elements of one type whose file names, once the collision rule (folder spec §3.2) has
- * chosen them, are one name under OW-18's fold (NFC, then simple case folding) (test/fixtures/case-collide.cases.json, the same bytes as the
- * Python package's tests/fixtures/case-collide.cases.json; both suites hold its sha256): a case-insensitive disk may
+ * chosen them, are one name under OW-18's fold (NFC, then simple case folding) (the schema distribution's
+ * fixtures/folder-writer/case-collide.cases.json, vendored in codegen/schema-dist/, which the Python package runs too;
+ * both suites hold its sha256): a case-insensitive disk may
  * keep one file for both. Each refused case is a TypeError in the case's words and no file, in either input order; each
  * written case gives its paths. Runs against the built package (dist).
  */
@@ -12,7 +13,7 @@ import { readFileSync } from 'node:fs';
 
 import { worldFolderFiles } from '../dist/convert.js';
 
-const bytes = readFileSync(new URL('./fixtures/case-collide.cases.json', import.meta.url));
+const bytes = readFileSync(new URL('../codegen/schema-dist/fixtures/folder-writer/case-collide.cases.json', import.meta.url));
 const CASES_SHA256 = '6458bd08ad90de5dbc8c2f1fd4c52dca415cdd04bdd646555f4a00c787d0fd48';
 const cases = JSON.parse(bytes.toString('utf8'));
 const W = { id: 'w-1', name: 'W' };
@@ -24,7 +25,7 @@ function byType(elements) {
   return out;
 }
 
-test('the cases file is the bytes the Python package reads', () => {
+test('the cases file is the pinned bytes, the ones the Python package runs', () => {
   assert.equal(createHash('sha256').update(bytes).digest('hex'), CASES_SHA256);
   assert.equal(cases.version, 1);
   assert.equal(cases.refused.length, 16);

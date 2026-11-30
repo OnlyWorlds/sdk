@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.227.0] - 2026-11-30
+
+### Changed
+
+- **The schema pin is v0.34.1-dist.150** (canonical 00.34.01 unchanged, no generated type moved). The folder format is 0.3.26: `FOLDER_FORMAT_VERSION` and a new folder's `format_version` say `0.3.26`; a folder stamped 0.3.25 is read as before. 0.3.26 writes down how a writer names and refuses element files, the rules `worldFolderFiles` already keeps: the id tail, an id whose `<id>.json` is not one file name, and two file names that are one once folded. The schema distribution now carries their cases in `fixtures/folder-writer/` (9 id tails; 24 ids refused and 5 written; 16 sets of elements refused and 10 written), and the tests run those files, which the Python package's tests read too, in place of their own copies.
+
 ## [4.226.0] - 2026-11-30
 
 ### Added

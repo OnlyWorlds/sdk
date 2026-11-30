@@ -1,8 +1,8 @@
 /**
  * The folder writer's naming rules, exported from `@onlyworlds/sdk/folder` (4.226.0) for a tool that writes one
  * element at a time: `elementIdFault`, `fileNameFault`, `foldName`, `elementFileName`, `elementFileNameFullId`.
- * Each is held to the same shared case files as the writer (test/fixtures/unsafe-ids.cases.json and
- * case-collide.cases.json, whose bytes the other suites pin), so a tool built on them names and refuses as
+ * Each is held to the same shared case files as the writer (the schema distribution's fixtures/folder-writer/,
+ * vendored in codegen/schema-dist/, whose bytes the other suites pin), so a tool built on them names and refuses as
  * `worldFolderFiles` does. Runs against the built package (dist).
  */
 import test from 'node:test';
@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { elementFileName, elementFileNameFullId, elementIdFault, fileNameFault, foldName } from '../dist/folder.js';
 import { worldFolderFiles } from '../dist/convert.js';
 
-const read = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
+const read = (name) => JSON.parse(readFileSync(new URL(`../codegen/schema-dist/fixtures/folder-writer/${name}`, import.meta.url), 'utf8'));
 const unsafe = read('unsafe-ids.cases.json');
 const collide = read('case-collide.cases.json');
 const byCodePoint = (a, b) => {

@@ -1,6 +1,7 @@
 /**
- * The folder writer refuses an element id that cannot name a file (test/fixtures/unsafe-ids.cases.json, the same
- * bytes as the Python package's tests/fixtures/unsafe-ids.cases.json; both suites hold its sha256): one that holds
+ * The folder writer refuses an element id that cannot name a file (the schema distribution's
+ * fixtures/folder-writer/unsafe-ids.cases.json, vendored in codegen/schema-dist/, which the Python package runs too;
+ * both suites hold its sha256): one that holds
  * `/`, `\` or a control character, or is `.` or `..`, whatever the name, since `<id>.json` would leave its type
  * folder. Each refused case is a TypeError naming the type, the id as JSON text and the case's why, and no file;
  * each written case gives its path. Runs against the built package (dist).
@@ -12,12 +13,12 @@ import { readFileSync } from 'node:fs';
 
 import { worldFolderFiles } from '../dist/convert.js';
 
-const bytes = readFileSync(new URL('./fixtures/unsafe-ids.cases.json', import.meta.url));
+const bytes = readFileSync(new URL('../codegen/schema-dist/fixtures/folder-writer/unsafe-ids.cases.json', import.meta.url));
 const CASES_SHA256 = 'de446111fbd89ab923d2450859f6f8b6020ca88770153c3b0d4045c29f4d484c';
 const cases = JSON.parse(bytes.toString('utf8'));
 const W = { id: 'w-1', name: 'W' };
 
-test('the cases file is the bytes the Python package reads', () => {
+test('the cases file is the pinned bytes, the ones the Python package runs', () => {
   assert.equal(createHash('sha256').update(bytes).digest('hex'), CASES_SHA256);
   assert.equal(cases.version, 1);
   assert.equal(cases.refused.length, 24);
