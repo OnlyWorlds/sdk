@@ -533,11 +533,15 @@ export class OwV2Client {
    * back as `since` with the same `after` until `has_more` is false (`changesAll` does). "Since
    * yesterday" by the clock; a kept cursor is still the exact "since my last visit". Anything
    * that is not a date and time is a 422 naming `after`.
+   * An account token (since 4.229.0, keel's of 2026-12-01) reads the feed of the world the client's
+   * `world` names (`world=<id>`), as the person's own access there: a guest's or a contributor's
+   * slice as for their key, a world they cannot read a 404. Without `world` set it is a TypeError
+   * before sending. Keep a cursor and a tag per world and per signed-in person, never shared.
    */
   async changes(opts: { since?: string; limit?: number; after?: string } = {}): Promise<OwChangesPage> {
     only('changes', opts, ['since', 'limit', 'after']);
     const query = buildQuery({ since: opts.since, limit: opts.limit ?? this.changesPageSize, after: opts.after });
-    const page = await this.headPoll.feedRead(() => this.request('GET', '/changes/', { query })) as Omit<OwChangesPage, 'cursor'> & { cursor: string | number };
+    const page = await this.headPoll.feedRead(() => this.request('GET', '/changes/', { query, accountToken: 'world' })) as Omit<OwChangesPage, 'cursor'> & { cursor: string | number };
     return { ...page, cursor: String(page.cursor) };
   }
 
@@ -572,6 +576,7 @@ export class OwV2Client {
     const poll = this.headPoll;
     const page = await poll.feedRead(() => this.request('GET', '/changes/', {
       query: buildQuery({ head: 'true' }),
+      accountToken: 'world',
       ifNoneMatch: poll.tag,
       onEtag: (etag, status) => { seen.etag = etag; seen.status = status; },
     })) as { head: number; cursor: string | number; epoch?: number | null; epoch_reason?: OwResyncReason | null } | null;
@@ -1931,7 +1936,7 @@ export class OwV2Client {
     }
     if (opts.auth !== false && this.keyKind === 'account' && !ACCOUNT_ROUTE.test(path)) {
       if (!worldRead && accountToken === undefined) {
-        throw new TypeError(`${method} ${path} needs a world key: an account token sends the /account routes, worldLenses, setMyLenses and members, and with \`world\` set reads a world through list, listAll, get, search, getWorld and draught only. Nothing was sent.`);
+        throw new TypeError(`${method} ${path} needs a world key: an account token sends the /account routes, worldLenses, setMyLenses and members, and with \`world\` set reads a world through list, listAll, get, search, getWorld, draught, changes and changesHead only. Nothing was sent.`);
       }
       if (worldRead && this.world === undefined) {
         throw new TypeError(`${method} ${path}: an account token reads a world only with \`world\` set (new OwV2Client({ apiKey, world })), through list, listAll, get, search, getWorld and draught. Nothing was sent.`);

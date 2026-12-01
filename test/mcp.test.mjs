@@ -77,7 +77,9 @@ test('tools/list, resources and templates: the door\'s read tools as served, wit
     assert.deepEqual(Object.keys(t), ['name', 'description', 'inputSchema', 'outputSchema', 'annotations']);
     assert.equal(t.description, `${served.description}\n\n${served.here}`);
     assert.deepEqual(t.inputSchema, served.inputSchema);
-    assert.deepEqual(t.annotations, { readOnlyHint: true, destructiveHint: false, idempotentHint: true });
+    // the door's annotations as served (its titles and openWorldHint since keel 666), each a read
+    assert.deepEqual(t.annotations, served.annotations);
+    assert.deepEqual([t.annotations.readOnlyHint, t.annotations.destructiveHint, t.annotations.idempotentHint], [true, false, true]);
   }
   assert.match(mcp.tools.find((t) => t.name === 'list_elements').description, /Here it answers from a world folder on this computer, not from onlyworlds\.com; `world` is the id in the folder's world\.json\.$/);
   assert.match(mcp.tools.find((t) => t.name === 'get_me').description, /as the folder's owner with no account behind it/);
