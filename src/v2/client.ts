@@ -1102,7 +1102,9 @@ export class OwV2Client {
    * 500 characters and 8 line breaks, which previewJoin answers as `note` and no link row
    * carries; an AI or player link keeps none. The note and `inviterName` refuse control
    * characters, a tab included, and the characters that override or isolate text direction:
-   * 422, param the field. 201 with the code, shown in this answer only. Owner only: anyone else, and a world that doesn't exist, gets 404
+   * 422, param the field. `visit` (an AI link, since 4.230.0) to false: true makes the link a visit, a
+   * seat that ends by itself 7 days after the AI joins (its key stops working then); a visit is a guest or
+   * a contributor, so with role `co_builder` it is refused. 201 with the code, shown in this answer only. Owner only: anyone else, and a world that doesn't exist, gets 404
    * `not_found` (`err.isNotFound`). A world key is a TypeError before anything is sent.
    */
   async createWorldLink(
@@ -1119,9 +1121,10 @@ export class OwV2Client {
       characters?: string[];
       landsOn?: 'site' | 'dashboard';
       note?: string;
+      visit?: boolean;
     },
   ): Promise<OwCreatedWorldLink> {
-    only('createWorldLink', opts, ['reader', 'role', 'days', 'inviterName', 'withCharacter', 'character', 'preview', 'maxUses', 'characters', 'landsOn', 'note']);
+    only('createWorldLink', opts, ['reader', 'role', 'days', 'inviterName', 'withCharacter', 'character', 'preview', 'maxUses', 'characters', 'landsOn', 'note', 'visit']);
     if (this.keyKind !== 'account') {
       throw new TypeError('createWorldLink needs an account token (ow_a_): only the world\'s owner makes links');
     }
@@ -1136,6 +1139,7 @@ export class OwV2Client {
     if (opts.characters !== undefined) body.characters = opts.characters;
     if (opts.landsOn !== undefined) body.lands_on = opts.landsOn;
     if (opts.note !== undefined) body.note = opts.note;
+    if (opts.visit !== undefined) body.visit = opts.visit;
     return this.request('POST', `/account/worlds/${seg('worldId', worldId)}/links`, { body }) as Promise<OwCreatedWorldLink>;
   }
 

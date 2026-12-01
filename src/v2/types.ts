@@ -799,6 +799,8 @@ export interface OwMe {
   x_served_trimmed?: 'lenses'[];
   /** Agent and player seats only: your agent's or your player's name. */
   name?: string;
+  /** AI seats only: when your visit ends (ISO 8601, UTC), after which this key no longer works; null for a seat that stays until it is removed. */
+  ends_at?: string | null;
   /** Who you are here, who answers for you, and the house rules. */
   front_door: OwFrontDoor;
   /** What to read first in this world, as this key reads it: the Charter, the Guide, the Domains and the strand. */
@@ -973,6 +975,8 @@ export interface OwMember {
    * reader reads it; person and player rows carry no `sponsor_member`.
    */
   sponsor_member?: string | null;
+  /** AI seat rows only: when a visiting AI's seat ends (ISO 8601, UTC), or null for one that stays. A time already past means its key no longer works, though the row reads active until the seat is removed. */
+  ends_at?: string | null;
   /**
    * Served only, never written: present only when `lenses` was served with a lens left out, one this
    * key cannot see; then it names `lenses`. Saving the list you were shown keeps that lens where it stands.
@@ -1140,6 +1144,8 @@ export interface OwJoinPreview {
   name_required?: boolean;
   /** A table only: the Characters a player may pick, in the owner's order; empty when `name_required`. `taken` while a live seat in the world plays it (a pick screen keeps the order and puts taken ones last). A Character hidden or deleted since the link was made is left out. */
   characters?: Array<{ id: string; name: string; image_url: string | null; taken: boolean }>;
+  /** An AI's link that is a visit: how many days the seat lasts after joining, then its key stops working. Null for a seat that stays until it is removed. */
+  visit_days: number | null;
   [k: string]: unknown;
 }
 
@@ -1178,6 +1184,8 @@ export interface OwWorldLink {
   characters?: Array<{ id: string; name: string | null; taken: boolean }>;
   /** Where the link opens: `site`, onlyworlds.com's /join page; `dashboard`, the Dashboard's /join page (a person link only). Either page takes the same code. Always `site` on an agent or player link. */
   lands_on: 'site' | 'dashboard';
+  /** An AI link only: true when it is a visit, a seat that ends by itself 7 days after the AI joins. False on every other link. */
+  visit: boolean;
   [k: string]: unknown;
 }
 
@@ -1195,7 +1203,8 @@ export interface OwCreatedWorldLink extends OwWorldLink {
 export interface OwAgentJoined {
   kind: 'agent';
   world: { id: string; name: string; description: string; [k: string]: unknown };
-  seat: { id: string; role: OwMemberRole; agent_name: string; [k: string]: unknown };
+  /** `ends_at`: a visit's seat, when it ends (ISO 8601, UTC); null for a seat that stays until it is removed. */
+  seat: { id: string; role: OwMemberRole; agent_name: string; ends_at: string | null; [k: string]: unknown };
   with_character: boolean;
   character: { id: string; name: string } | null;
   /** The seat's write key (`API-Key`). */
@@ -1622,6 +1631,8 @@ export interface OwSeat {
   may_change_character_note: string | null;
   /** True when its member made it for their own AI to play their own Character: it plays what its sponsor plays, and its `may_change_character` is its sponsor's, until it is handed to someone else. */
   follows_sponsor: boolean;
+  /** A seat made by a visit link: when its visit ends (ISO 8601, UTC); its key stops working then and the seat is removed in the nightly run after. Null for one that stays. */
+  ends_at?: string | null;
   [k: string]: unknown;
 }
 

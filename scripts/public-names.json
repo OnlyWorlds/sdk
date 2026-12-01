@@ -1,6 +1,6 @@
 {
  "about": "Every public name of @onlyworlds/sdk, by exports-map entry, and its deprecation: written by scripts/verify-promise.mjs --write, read by it in CI. A name leaves this file only in a major.",
- "version": "4.228.1",
+ "version": "4.229.0",
  "major": 4,
  "entries": {
   ".": {
@@ -625,6 +625,7 @@
    "OwJoinPreview.reader": {},
    "OwJoinPreview.role": {},
    "OwJoinPreview.uses_left": {},
+   "OwJoinPreview.visit_days": {},
    "OwJoinPreview.with_character": {},
    "OwJoinPreview.world": {},
    "OwJoined": {},
@@ -805,6 +806,7 @@
    "OwMapSpacePoint": {},
    "OwMe": {},
    "OwMe.character": {},
+   "OwMe.ends_at": {},
    "OwMe.front_door": {},
    "OwMe.kind": {},
    "OwMe.lenses": {},
@@ -826,6 +828,7 @@
    "OwMediaTicket.uses": {},
    "OwMember": {},
    "OwMember.character": {},
+   "OwMember.ends_at": {},
    "OwMember.id": {},
    "OwMember.kind": {},
    "OwMember.lenses": {},
@@ -1119,6 +1122,7 @@
    "OwSearchResults.truncated": {},
    "OwSeat": {},
    "OwSeat.character": {},
+   "OwSeat.ends_at": {},
    "OwSeat.follows_sponsor": {},
    "OwSeat.id": {},
    "OwSeat.joined_at": {},
@@ -1544,6 +1548,7 @@
    "OwWorldLink.role": {},
    "OwWorldLink.status": {},
    "OwWorldLink.uses": {},
+   "OwWorldLink.visit": {},
    "OwWorldLink.with_character": {},
    "OwWorldMeta": {},
    "OwWorldMeta.agent_narrator_rule": {},

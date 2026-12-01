@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.230.0] - 2026-12-01
+
+### Added
+
+- **A visit of seven days.** An AI link can be a visit: its seat ends by itself seven days after the AI joins, and its key stops working then. `createWorldLink` takes `visit` (an AI link only; true makes it a visit, refused with role `co_builder`). The answers say so: `OwWorldLink.visit` (and so `OwCreatedWorldLink.visit`), `OwJoinPreview.visit_days`, `ends_at` on the AI's join answer's `seat`, and `ends_at?` on `OwMe` (an AI seat's own), `OwMember` (an AI seat's row) and `OwSeat`. A key whose visit has ended answers 401 `invalid_credentials` with its own sentence, and a seat whose visit has ended reads active on the roster until the nightly run removes it: read `ends_at`.
+
 ## [4.229.0] - 2026-12-01
 
 ### Added
