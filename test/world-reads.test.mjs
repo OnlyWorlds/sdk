@@ -263,7 +263,7 @@ test('request(), the escape hatch, on an account client: the rule is the request
     ['PATCH', '/world/', { worldRead: true }], ['GET', '/accounts/x', {}], ['GET', '/world/account/', {}],
   ]) {
     await assert.rejects(c.request(verb, path, opts), (err) => err instanceof TypeError && /needs a world key/.test(err.message)
-      && /list, listAll, get, search, getWorld and draught/.test(err.message), `${verb} ${path}`);
+      && /list, listAll, get, search, getWorld, draught, changes and changesHead/.test(err.message), `${verb} ${path}`);
   }
   assert.equal(f.calls.length, 3, 'nothing more sent');
   // auth: false sends no credential, whatever the client holds
@@ -299,9 +299,9 @@ const METHODS = {
   editLinks: ['refused', (c) => c.editLinks('location', EL, 'parent_location', { add: [EL] })],
   adopt: ['refused', (c) => c.adopt('location', EL, 'owner')],
   bulk: ['refused', (c) => c.bulk([{ type: 'location', element: { name: 'H' } }])],
-  changes: ['refused', (c) => c.changes()],
-  changesHead: ['refused', (c) => c.changesHead()],
-  changesAll: ['refused', async (c) => { for await (const _ of c.changesAll()) { /* empty */ } }],
+  changes: ['read', (c) => c.changes()],
+  changesHead: ['read', (c) => c.changesHead()],
+  changesAll: ['read', async (c) => { for await (const _ of c.changesAll()) { /* empty */ } }],
   createMediaTicket: ['refused', (c) => c.createMediaTicket()],
   uploadImage: ['refused', (c) => c.uploadImage(BYTES)],
   createRemovalTicket: ['refused', (c) => c.createRemovalTicket('k')],
