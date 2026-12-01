@@ -1455,6 +1455,7 @@ export class OwV2Client {
   /**
    * GET /account/worlds -- every world the account owns or is a member of, with its keys by
    * name and last four (a member sees only their own keys on a shared world). Account token only.
+   * A token from a client that registered itself (`dyn-…`) gets rows with no `keys`.
    */
   async listAccountWorlds(): Promise<OwAccountWorld[]> {
     if (this.keyKind !== 'account') {

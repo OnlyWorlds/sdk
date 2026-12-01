@@ -5,6 +5,13 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.228.0] - 2026-12-01
+
+### Changed
+
+- **`OwAccountWorld.keys` is optional.** The server no longer sends `keys` on `GET /account/worlds` to the token of a client that registered itself (client id `dyn-…`): such a token reads worlds only, and its rows carry no `keys` at all, never an empty list. A listed tool's rows are unchanged. This is a compile change for a TypeScript caller that reads `keys` from a `listAccountWorlds()` row: read it as possibly absent. The doc comments of `completeSignIn`'s `scope` and `expiresAt` now say what such a client gets: always `'world:read'`, and an end 720 hours after the exchange.
+- The wire check now holds `listAccountWorlds()`'s row and its key to the API document, which it did not before.
+
 ## [4.227.1] - 2026-11-30
 
 ### Fixed

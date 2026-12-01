@@ -75,6 +75,8 @@
  *   5n. Every object with properties under a 5f pair's root (nested any depth, a list's rows, each
  *      oneOf branch) is held by a pair or named with its reason; an unheld one is a GAP, and so is a
  *      name the document no longer has (2026-10-26: OwMe's front_door.my_seats passed unheld).
+ *      Not held: a key the SDK types as always present where the document says it may be absent
+ *      (OwAccountWorld.keys planted required passed, 2026-12-01; 11 pairs would differ today).
  *   5x. An answer field the document leaves untyped (any JSON value) is `unknown` in the SDK: at every
  *      5f pair, and in the accept's 409 conflict rows per type; every untyped answer field is found by
  *      walking the document, and one nothing holds is a GAP (2026-11-11: a queue row's `evidence` and
@@ -1142,6 +1144,9 @@ const SCHEMA_PAIRS = [
   { sdk: 'OwJoinedMembership', at: ['post', '/api/v2/account/join', '201'], route: 'POST /account/join', clientOnly: [], needs: 'acceptJoin' },
   // The made world's 201 got its schema, AccountWorldCreated; the SDK typed it from the handler (4.66.0)
   { sdk: 'OwCreatedAccountWorld', at: ['post', '/api/v2/account/worlds', '201'], route: 'POST /account/worlds', clientOnly: [], needs: 'createAccountWorld' },
+  // The list's row and its key (4.228.0): unheld until keel made `keys` optional for a client that registered itself.
+  { sdk: 'OwAccountWorld', at: ['get', '/api/v2/account/worlds', '200'], items: 'data', route: 'GET /account/worlds (a world)', clientOnly: [], needs: 'listAccountWorlds' },
+  { sdk: 'OwAccountWorld', sdkPath: ['keys', '[]'], at: ['get', '/api/v2/account/worlds', '200'], path: ['data', '[]', 'keys', '[]'], route: 'GET /account/worlds (a world\'s key)', clientOnly: [], needs: 'listAccountWorlds' },
   // POST /join's two answers: a oneOf told apart by `kind`, each held to its own type
   { sdk: 'OwPlayerJoined', at: ['post', '/api/v2/join', '201'], kindOf: 'player', route: 'POST /join (player)', clientOnly: [], needs: 'redeemJoin' },
   { sdk: 'OwAgentJoined', at: ['post', '/api/v2/join', '201'], kindOf: 'agent', route: 'POST /join (agent)', clientOnly: [], needs: 'redeemJoin' },
@@ -1292,6 +1297,7 @@ const NESTED_NAMED = {
   'GET /account/worlds/{world_id}/links 200': 'listWorldLinks() returns the rows (OwWorldLink[], held at data[]); the page is never typed',
   'GET /account/worlds/{world_id}/seats 200': 'listSeats() returns the rows (OwSeat[], held at data[]); the page is never typed',
   'GET /account/tokens 200': 'listAccountTokens() returns the rows (OwAccountToken[], held at data[]); the page is never typed',
+  'GET /account/worlds 200': 'listAccountWorlds() returns the rows (OwAccountWorld[], held at data[]); the page is never typed',
   'GET /character/{id}/files 200': 'listFiles() returns the rows (OwFileRow[], held at data[]); the page is never typed',
 };
 const derefSchema = (s) => {
