@@ -5,6 +5,11 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Added
+
+- **`front_door.charter_text` and `charter_text_more`.** The server's front door (on `me()`, the character and lenses answers, and an AI's join answer) now carries the world's Charter's own text: its description as reading the Law serves it to that caller, cut to its first 20,000 code points, with `charter_text_more` true when it was cut. Both are null where `charter` is; a Charter with an empty description gives `""` and `false`. `OwFrontDoor` declares both.
+- **The local door's `get_me` carries them too**: `@onlyworlds/sdk/mcp` on a folder reads the Charter Law's description and cuts it the same way, so a get_me on a folder answers as the hosted door does.
+
 ## [4.228.1] - 2026-12-01
 
 ### Fixed

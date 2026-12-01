@@ -363,6 +363,7 @@ test('get_me: the owner with nothing of an account in it; the Charter and the ai
     front_door: {
       sponsor: null, sponsor_character: null, my_character: null, my_seats: [],
       charter: id(60), charter_skill: [], charter_element: { type: 'law', id: id(60) }, charter_skill_elements: [],
+      charter_text: 'Copper first.', charter_text_more: false,
     },
     reading_aids: {
       charter: { id: id(60), type: 'law', name: 'House rules', rules: [], skill: [] },
@@ -374,6 +375,28 @@ test('get_me: the owner with nothing of an account in it; the Charter and the ai
   assert.deepEqual((await ok(mcp, 'get_me', { world: W })).world, { id: W, name: 'Harbour' });
   assert.equal(await refused(mcp, 'get_me', { world: 'elsewhere' }),
     envelope(`No world served here is named 'elsewhere': the worlds served here are ${W}.`, 'world', 'not_in_a_folder', 'api_error', FOLDER_DOC));
+});
+
+test('get_me front_door.charter_text: the Charter\'s description by code points, cut at 20,000, null with no Charter', async () => {
+  const withCharter = (description) => harbour().map((f) => (f.path === 'elements/law/charter.json'
+    ? file(f.path, { id: id(60), type: 'law', name: 'House rules', supertype: 'Charter', x_charter_of: W, ...(description === undefined ? {} : { description }), created_at: '2026-01-01T00:00:00+00:00' })
+    : f));
+  const door = async (entries) => (await ok(folderMcpTools([{ entries }]), 'get_me', {})).front_door;
+  // no Charter: both null, as charter is
+  const none = await door(harbour().filter((f) => f.path !== 'elements/law/charter.json'));
+  assert.equal(none.charter, null);
+  assert.deepEqual([none.charter_text, none.charter_text_more], [null, null]);
+  // an empty description, or none: "" and false
+  assert.deepEqual(Object.values(await door(withCharter(''))).slice(-2), ['', false]);
+  assert.deepEqual(Object.values(await door(withCharter(undefined))).slice(-2), ['', false]);
+  // exactly 20,000 code points, two UTF-16 units each: whole
+  const astral = '\u{1F30A}';
+  const whole = await door(withCharter(astral.repeat(20000)));
+  assert.deepEqual([whole.charter_text.length, whole.charter_text_more], [40000, false]);
+  // one more: cut to the first 20,000 code points, never inside one
+  const cut = await door(withCharter('a' + astral.repeat(20000)));
+  assert.equal(cut.charter_text_more, true);
+  assert.equal(cut.charter_text, 'a' + astral.repeat(19999));
 });
 
 // The profiles' fixtures, as the package vendors them: each world made into a folder, read through get_me as its owner.

@@ -838,6 +838,14 @@ export interface OwFrontDoor {
   charter_element: OwFrontDoorCharter | null;
   /** `charter_skill` typed as elements, in the same order: each an Object, read with `get('object', id)`. Empty where `charter_skill` is. */
   charter_skill_elements: OwFrontDoorSkill[];
+  /**
+   * The Charter's own text: its `description` exactly as reading the Law serves it to this caller,
+   * cut to its first 20,000 code points (up to 40,000 UTF-16 units). `""` for a Charter with an
+   * empty description. Null where `charter` is.
+   */
+  charter_text: string | null;
+  /** True when `charter_text` was cut, so the rest is read from the Law itself; `false` when it is whole. Null where `charter` is. */
+  charter_text_more: boolean | null;
 }
 
 /** The Charter in `front_door.charter_element`: a Law by its type and id. */

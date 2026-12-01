@@ -84,6 +84,8 @@ interface Door {
 
 const DOOR = doorJson as unknown as Door;
 const TYPE_SLUGS = Object.keys(DOOR.list_element_types) as ElementType[];
+/** get_me's `front_door.charter_text`: at most this many code points of the Charter's description, as keel cuts it. */
+const CHARTER_TEXT_MAX = 20000;
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -644,6 +646,17 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
     const aids = charterOf({ elements }, owner);
     const strand = strandOf({ elements, x_strand: worldBody.x_strand }, owner);
     const skill = aids.charter ? aids.charter.skill : [];
+    // The Charter's own text, as keel's front door carries it: the Law's description, its first
+    // CHARTER_TEXT_MAX code points, and whether there was more; null where there is no Charter.
+    let charterText: string | null = null;
+    let charterTextMore: boolean | null = null;
+    if (aids.charter) {
+      const id = aids.charter.id;
+      const law = elements.find((e) => e.id === id);
+      const points = Array.from(typeof law?.description === 'string' ? law.description : '');
+      charterTextMore = points.length > CHARTER_TEXT_MAX;
+      charterText = points.slice(0, CHARTER_TEXT_MAX).join('');
+    }
     return {
       world: { id: w.id, name: w.name },
       scope: 'read',
@@ -662,6 +675,8 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
         charter_skill: [...skill],
         charter_element: aids.charter ? { type: 'law', id: aids.charter.id } : null,
         charter_skill_elements: skill.map((id) => ({ type: 'object', id })),
+        charter_text: charterText,
+        charter_text_more: charterTextMore,
       },
       reading_aids: { ...aids, strand },
     };
