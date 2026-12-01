@@ -1454,8 +1454,9 @@ export interface OwAccountWorld {
   public_read: boolean;
   /**
    * The world's keys by name and last four, never in full (a member sees only their own on a shared
-   * world). Absent, never an empty list, for the token of a client that registered itself (client id
-   * `dyn-…`), which reads worlds only: this list, and the reads of a world it names; every other
+   * world). Absent, never an empty list, for a token that reads worlds only: a client that
+   * registered itself (`dyn-…`) or a game (`worlds-only-games`). Such a token reads this list and
+   * the reads of a world it names; every other
    * route answers it 403 `permission_error`, revoking itself aside.
    */
   keys?: Array<{ name: string; last4: string; scope: 'READ' | 'WRITE'; revoked: boolean }>;

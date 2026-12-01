@@ -148,7 +148,8 @@ export interface OwSignInResult {
   tokenId: string | null;
   /**
    * When the token stops working (ISO 8601), for a tool whose registration asks for a lifetime, and
-   * 720 hours after the exchange for a client that registered itself (`dyn-…`); null for a listed tool
+   * 720 hours after the exchange for a client that registered itself (`dyn-…`) or a game
+   * (`worlds-only-games`); null for another listed tool
    * with none, whose token works until it is revoked, and from a server that does not send it.
    */
   expiresAt: string | null;
@@ -156,7 +157,8 @@ export interface OwSignInResult {
   account: { id: string; username: string };
   /**
    * `'world:read'` when the server granted a read-only token (the sign-in asked `scope: 'world:read'`,
-   * and always for a client that registered itself, `dyn-…`, whose token reads worlds only): every
+   * and always for a client that registered itself, `dyn-…`, or a game, `worlds-only-games`, whose
+   * token reads worlds only): every
    * write but revoking the token itself is refused with 403 `permission_error`. Null when the
    * answer carries no scope: the token writes as the account does, which is also what a server that
    * does not know scopes answers, so a tool that asked for read-only reads it here.

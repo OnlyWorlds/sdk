@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.228.1] - 2026-12-01
+
+### Fixed
+
+- **The doc comments name a game beside a client that registered itself.** The server now gives the same worlds-only token to a game made with the engine packages, which signs in as the listed client `worlds-only-games`. The comments of `OwAccountWorld.keys`, `listAccountWorlds()` and `completeSignIn`'s `scope` and `expiresAt` say so. No type or behaviour changed.
+
 ## [4.228.0] - 2026-12-01
 
 ### Changed
