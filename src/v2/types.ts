@@ -1633,7 +1633,27 @@ export interface OwSeat {
   follows_sponsor: boolean;
   /** A seat made by a visit link: when its visit ends (ISO 8601, UTC); its key stops working then and the seat is removed in the nightly run after. Null for one that stays. */
   ends_at?: string | null;
+  /**
+   * On the seat a talk address made (`POST /account/worlds/{world_id}/talks`): who it talks with, until when, and
+   * whether it has ended; null on every other seat. The talk ends at its next answer when this seat is no longer as
+   * the talk was made (since 4.231.0).
+   */
+  talk?: OwSeatTalk | null;
   [k: string]: unknown;
+}
+
+/** A seat's `talk` (keel's `SeatTalk`): the talk a talk address made for it. */
+export interface OwSeatTalk {
+  /** The other side's seat: its membership id. */
+  talk_with: string;
+  /** When the talk ends by time (ISO 8601, UTC). */
+  ends_at: string;
+  /**
+   * True once the talk has ended: by time, by removal, or because something it stands on changed (the world opened
+   * to public reading, a key made for this seat, either seat's role, Character or who answers for it, or its maker no
+   * longer the owner or a co-builder). Its address then answers 410 for good.
+   */
+  ended: boolean;
 }
 
 /**

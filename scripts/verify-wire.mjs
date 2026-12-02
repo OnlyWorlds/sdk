@@ -1181,6 +1181,7 @@ const SCHEMA_PAIRS = [
   // seats for your own AI: the made seat with its key, and one row of the list
   { sdk: 'OwSeatCreated', at: ['post', '/api/v2/account/worlds/{world_id}/seats', '201'], route: 'POST /account/worlds/{id}/seats', clientOnly: [], needs: 'createSeat' },
   { sdk: 'OwSeat', at: ['get', '/api/v2/account/worlds/{world_id}/seats', '200'], items: 'data', route: 'GET /account/worlds/{id}/seats', clientOnly: [], needs: 'listSeats' },
+  { sdk: 'OwSeatTalk', at: ['get', '/api/v2/account/worlds/{world_id}/seats', '200'], items: 'data', prop: 'talk', route: 'GET /account/worlds/{id}/seats (a row\'s talk)', clientOnly: [], needs: 'listSeats' },
   // a world key: the mint's answer with the key once, and the lost mint's lookup, its row without the key
   { sdk: 'OwMintedKey', at: ['post', '/api/v2/account/worlds/{world_id}/keys', '201'], route: 'POST /account/worlds/{id}/keys', clientOnly: [], needs: 'mintWorldKey' },
   { sdk: 'OwWorldKeyRow', at: ['get', '/api/v2/account/worlds/{world_id}/keys/made', '200'], route: 'GET /account/worlds/{id}/keys/made', clientOnly: [], needs: 'madeWorldKey' },

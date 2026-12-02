@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.231.0] - 2026-12-02
+
+### Added
+
+- **A seat's talk.** `OwSeat` declares `talk`, the new key on every row of `listSeats`: on the seat a talk address made, who it talks with, until when, and whether it has ended (`OwSeatTalk`: `talk_with`, `ends_at`, `ended`); null on every other seat. A talk address lets an owner or a co-builder open one conversation between a visitor and one of their own AI seats for seven days; the SDK has no method for making one.
+
 ## [4.230.0] - 2026-12-01
 
 ### Added
