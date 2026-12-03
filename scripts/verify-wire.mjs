@@ -75,8 +75,9 @@
  *   5n. Every object with properties under a 5f pair's root (nested any depth, a list's rows, each
  *      oneOf branch) is held by a pair or named with its reason; an unheld one is a GAP, and so is a
  *      name the document no longer has (2026-10-26: OwMe's front_door.my_seats passed unheld).
- *      Not held: a key the SDK types as always present where the document says it may be absent
- *      (OwAccountWorld.keys planted required passed, 2026-12-01; 11 pairs would differ today).
+ *   5o. A key the document may leave out is optional in the SDK, or named with the reason it is always sent
+ *      where the type is read (REQUIRED_NAMED); a name that no longer fires is STALE (2026-12-03: before it,
+ *      OwAccountWorld.keys planted as always present passed; watched red on that plant and on a stale name).
  *   5x. An answer field the document leaves untyped (any JSON value) is `unknown` in the SDK: at every
  *      5f pair, and in the accept's 409 conflict rows per type; every untyped answer field is found by
  *      walking the document, and one nothing holds is a GAP (2026-11-11: a queue row's `evidence` and
@@ -1378,6 +1379,41 @@ for (const [at, held] of Object.entries(optionalAt)) {
   const lacking = [...new Set(held.flatMap((h) => h.optional))].filter((k) => !declared.has(k) && !(k in (OPTIONAL_NAMED[at] ?? {})));
   if (lacking.length) bad(`the document's ${at} may carry ${lacking.join(', ')}, which ${[...new Set(held.map((h) => h.sdkName))].join(' / ')} does not declare`);
   else ok();
+}
+
+// ---- 5o: a key the document may leave out is optional in the SDK (2026-12-03) ---------------
+// 5f holds which keys there are, never whether each is always there: `OwAccountWorld.keys` planted as
+// always present passed (2026-12-01), and three keys the draught leaves out by components or kind were
+// typed always present until 4.231.1. At every pair run, a key the document's schema does not require
+// is declared with `?` by the SDK, or named here with the reason it is always sent where this type is read.
+// A name that no longer fires is STALE (the document now requires it, or the SDK made it optional).
+const REQUIRED_NAMED = {
+  OwDraught: { cut: "always set under compact=false, which draught() sends for the OwDraught answer (compact true answers OwDraughtCompact)" },
+  OwMintedAiToken: { ai_uses: "every AI token row carries it, and the SDK's reader refuses an answer without it; the document's schema is shared with tokens of other audiences" },
+  OwSortMakeRow: { proposal: 'the document has one flat row for every kind; this type is the make row, where it is always set' },
+  OwSortAddToRow: { target: 'one flat row for every kind; always set on an add_to row', field: 'as target', op: 'as target', value: 'as target' },
+  OwSortLinkRow: { target: 'one flat row for every kind; always set on a link row', field: 'as target', value_id: 'as target', value_name: 'as target' },
+  OwSortAskRow: { question: 'one flat row for every kind; always set on an ask row', candidates: 'as question' },
+};
+{
+  let held = 0, named = 0;
+  const fired = new Set();
+  for (const { p, sdkName, docSchema, blocks } of pairSides) {
+    const req = docSchema.required ?? Object.keys(docSchema.properties);
+    for (const k of Object.keys(docSchema.properties)) {
+      if (req.includes(k)) continue;
+      const b = blocks?.find((x) => keyAt(x, k) >= 0);
+      if (!b) continue; // a key the SDK lacks is 5f's
+      if (new RegExp(`^ {${b.indent}}${k}\\?:`).test(b.lines[keyAt(b, k)])) { held++; continue; }
+      const why = REQUIRED_NAMED[sdkName]?.[k];
+      if (why) { named++; fired.add(`${sdkName}.${k}`); continue; }
+      bad(`5o: ${sdkName} types ${k} as always present, and the document's ${reachOf(p)} may leave it out`);
+    }
+  }
+  const stale = Object.entries(REQUIRED_NAMED).flatMap(([t, ks]) => Object.keys(ks).map((k) => `${t}.${k}`)).filter((n) => !fired.has(n));
+  if (stale.length) bad(`5o: named as always sent, and no pair run fires on them now: ${stale.join(', ')} (STALE)`);
+  if (!stale.length) ok();
+  console.log(`  5o: ${held + named} key(s) the document may leave out: ${held} optional in the SDK, ${named} named as always sent where read`);
 }
 
 // ---- 5x: an answer field the document leaves untyped is `unknown` in the SDK (2026-11-11) -----
