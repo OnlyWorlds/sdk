@@ -1333,8 +1333,10 @@ export interface OwDraught {
   policy: Record<string, unknown>;
   /** {section: items the budget dropped}; empty when whole. `proposed` counts every proposed element that reached her and was left out, the component unnamed or its budget spent. */
   cut: Record<string, number>;
-  recent_cursor: string | null;
-  recent_more: boolean | null;
+  /** Present when `recent` is among the components served (it is by default); absent when `components` leaves it out. */
+  recent_cursor?: string | null;
+  /** Present when `recent` is among the components served (it is by default); absent when `components` leaves it out. */
+  recent_more?: boolean | null;
   /** With `self`: her own element (`grade: 'known_of'` when this reader knows her only as a stub), or null when it is hidden from her. */
   character?: { self: true; grade: 'whole' | 'known_of'; element: OwElement } | null;
   role?: OwDraughtItem[];
@@ -1360,7 +1362,8 @@ export interface OwDraught {
   /** Only when named: every element carrying `x_review_proposed` that reaches her, here or nowhere; `cut.proposed` counts the ones left out. */
   proposed?: OwDraughtItem[];
   recent?: Array<{ op: 'upsert' | 'delete'; type: string; id: string; when: string | null; who: string | null; door: string | null; [k: string]: unknown }>;
-  roster?: Array<{ id: string | null; kind: string; role: string; character: string | null; status: string; name: string }>;
+  /** The world's members, one row each. `name` is an AI or player seat's name; the owner's row and a person's have none. */
+  roster?: Array<{ id: string | null; kind: string; role: string; character: string | null; status: string; name?: string }>;
   /**
    * Present only with `lens` (one frame, on any Character), or, on a read of the caller's own Character with
    * no lens and no policy key but `compact`, the lenses the caller starts with (one frame each, in its order:
