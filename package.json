@@ -89,7 +89,7 @@
     "type": "git",
     "url": "git+https://github.com/OnlyWorlds/sdk.git"
   },
-  "homepage": "https://onlyworlds.github.io/",
+  "homepage": "https://docs.onlyworlds.com/",
   "bugs": {
     "url": "https://github.com/OnlyWorlds/sdk/issues"
   },

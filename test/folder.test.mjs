@@ -38,7 +38,7 @@ const REFUSAL = {
     code: 'not_in_a_folder',
     message: 'A world folder cannot answer this: it lives on the platform.',
     param: null,
-    doc_url: 'https://onlyworlds.github.io/docs/development/typescript#a-world-folder-as-the-source',
+    doc_url: 'https://docs.onlyworlds.com/docs/development/typescript#a-world-folder-as-the-source',
   },
 };
 
@@ -356,7 +356,7 @@ test('one element, and keel\'s not-found and malformed-id answers', async () => 
   assert.equal(missing.status, 404);
   assert.deepEqual(missing.body, { error: {
     type: 'not_found', code: 'not_found', message: `character '${id(99)}' not found.`, param: null,
-    doc_url: 'https://onlyworlds.github.io/api/errors/#not_found',
+    doc_url: 'https://docs.onlyworlds.com/api/errors/#not_found',
   } });
   assert.equal((await call(f, `/location/${id(1)}`)).status, 404, 'an id is found only as its own type');
   const bad = await call(f, '/character/not-an-id');

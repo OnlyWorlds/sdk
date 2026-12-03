@@ -22,8 +22,8 @@ const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const W = '0192a000-aaaa-7bbb-8ccc-000000000001';
 const W2 = '0192a000-aaaa-7bbb-8ccc-000000000002';
 const M1 = 'aaaaaaaa-0000-4000-8000-000000000001';
-const INVALID_DOC = 'https://onlyworlds.github.io/api/errors/#invalid_request';
-const FOLDER_DOC = 'https://onlyworlds.github.io/docs/development/typescript#a-world-folder-as-the-source';
+const INVALID_DOC = 'https://docs.onlyworlds.com/api/errors/#invalid_request';
+const FOLDER_DOC = 'https://docs.onlyworlds.com/docs/development/typescript#a-world-folder-as-the-source';
 
 // The harbour: five Characters with stamps (two at the same instant), two without, a proposed one, a
 // room one; a Location, a Law that is the reading aid and a Law that is lore, a room Message, a Pin.
@@ -550,7 +550,7 @@ test('with no world served, the schema tools and list_worlds answer, and every r
 
 test('a folder whose world.json does not read answers the folder source\'s refusal; the schema tools still answer', async () => {
   const mcp = folderMcpTools([{ entries: harbour().filter((f) => f.path !== 'world.json') }]);
-  const text = '{"error": {"message": "This world folder has no world.json that parses with an id, so nothing in it can be read.", "type": "api_error", "code": "api_error", "param": null, "doc_url": "https://onlyworlds.github.io/api/errors/#api_error"}}';
+  const text = '{"error": {"message": "This world folder has no world.json that parses with an id, so nothing in it can be read.", "type": "api_error", "code": "api_error", "param": null, "doc_url": "https://docs.onlyworlds.com/api/errors/#api_error"}}';
   assert.equal(await refused(mcp, 'list_worlds', {}), text);
   assert.equal(await refused(mcp, 'list_elements', { type: 'character' }), text);
   assert.equal((await ok(mcp, 'get_element_schema', { type: 'law' })).type, 'law');

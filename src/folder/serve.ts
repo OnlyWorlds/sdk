@@ -17,9 +17,9 @@ import { OUTSIDE_JSON_MAX_DEPTH, type OutsideJsonFault } from '../outside-json';
 
 // --- the envelope (core/errors.py) -------------------------------------------------------------
 
-const DOC_BASE = 'https://onlyworlds.github.io/api/errors/#';
+const DOC_BASE = 'https://docs.onlyworlds.com/api/errors/#';
 /** The refusal's own page: the docs' errors page holds keel's codes only, and this one is the folder source's. */
-export const NOT_IN_A_FOLDER_DOC ='https://onlyworlds.github.io/docs/development/typescript#a-world-folder-as-the-source';
+export const NOT_IN_A_FOLDER_DOC ='https://docs.onlyworlds.com/docs/development/typescript#a-world-folder-as-the-source';
 
 /** The one refusal's code: what a folder cannot answer, because it lives on the platform. */
 export const NOT_IN_A_FOLDER = 'not_in_a_folder';

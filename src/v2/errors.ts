@@ -4,7 +4,7 @@
  *
  * keel error envelope handling. The error contract is part of the contract:
  * envelopes carry a machine `code` and a `doc_url` fragment anchored at
- * onlyworlds.github.io/api/errors -- surface both, always. The live wire
+ * docs.onlyworlds.com/api/errors -- surface both, always. The live wire
  * envelope also carries `type` and `param` (fixtures P4a/P2c); both are
  * surfaced on the thrown error.
  */

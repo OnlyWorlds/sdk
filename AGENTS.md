@@ -23,7 +23,7 @@ against live data). The v1 surface (`OnlyWorldsClient`, the `ElementType` enum) 
   responses, far cheaper than tool-schema reasoning.
 - Live exploration of a user's world from a chat/agent context → the **MCP server** at
   `https://www.onlyworlds.com/mcp` (same `API-Key`/`API-Pin` headers; its tools are listed at
-  https://onlyworlds.github.io/docs/development/mcp).
+  https://docs.onlyworlds.com/docs/development/mcp).
 
 **Wire facts that bite** (full details in README):
 - Never send a `"world"` field in payloads — world identity comes from the API key (422 otherwise).

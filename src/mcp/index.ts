@@ -422,7 +422,7 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
       throw new Refusal(refusalText({
         error: {
           message: 'More than one world is served here: name one as world; list_worlds shows them.',
-          type: 'invalid_request', code: 'invalid_request', param: 'world', doc_url: 'https://onlyworlds.github.io/api/errors/#invalid_request',
+          type: 'invalid_request', code: 'invalid_request', param: 'world', doc_url: 'https://docs.onlyworlds.com/api/errors/#invalid_request',
         },
         worlds: worldRows(all),
       }));
@@ -555,7 +555,7 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
       }
     }
     const invalid = (message: string, param: string) => new Refusal(refusalText({
-      error: { message, type: 'invalid_request', code: 'invalid_request', param, doc_url: 'https://onlyworlds.github.io/api/errors/#invalid_request' },
+      error: { message, type: 'invalid_request', code: 'invalid_request', param, doc_url: 'https://docs.onlyworlds.com/api/errors/#invalid_request' },
     }));
     const filter: Record<string, string> = {};
     if (a.name_contains) filter.name__icontains = a.name_contains as string;
