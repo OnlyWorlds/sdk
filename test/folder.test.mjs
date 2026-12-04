@@ -637,3 +637,26 @@ test('entriesFromDirectory reads a folder on disk into the entries folderFetch t
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('entriesFromDirectory collects a fixed name written in another case, so the source reports it misnamed', async () => {
+  // A folder on disk with Elements/ read as world.json alone (world: true, misnamed: null, 0 elements)
+  // where a world file with the same name was refused; both now name it.
+  for (const [fixed, wrong, wanted] of [['elements', 'Elements', 'elements/'], ['world.json', 'World.json', 'world.json']]) {
+    const dir = mkdtempSync(join(tmpdir(), 'ow-folder-case-'));
+    try {
+      for (const { path, data } of harbour([])) {
+        const parts = path.split('/');
+        if (parts[0] === fixed) parts[0] = wrong;
+        mkdirSync(join(dir, ...parts.slice(0, -1)), { recursive: true });
+        writeFileSync(join(dir, ...parts), data);
+      }
+      const entries = await entriesFromDirectory(dir);
+      assert.ok(entries.some((e) => e.path.split('/')[0] === wrong), `${wrong} is collected as written`);
+      const { status, body } = await call(folderFetch(entries), '/world/');
+      assert.equal(status, 500, `${wrong}: the folder is not read`);
+      assert.match(body.error.message, new RegExp(`names ${wanted.replace('.', '\\.')}`), `${wrong}: the answer names the case`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});

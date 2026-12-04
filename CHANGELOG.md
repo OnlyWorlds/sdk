@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.231.2] - 2026-12-04
+
+### Fixed
+
+- **`entriesFromDirectory` names a folder whose `elements/` or `world.json` is written in another case.** A world folder on disk with `Elements/` read as `world.json` alone, with no elements and nothing said, where a world file holding the same name was refused. The walk now collects a top-level name that folds to `world.json`, `elements/` or `spatial/` as it is written, so the folder source answers as it does for that world file: not read, its report's `misnamed` naming the name found and the name the format wants. A folder named as the format names it reads as before.
+
 ## [4.231.1] - 2026-12-03
 
 ### Fixed
