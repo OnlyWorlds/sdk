@@ -8,7 +8,7 @@
 // each of the 22 types (the schema tools read no world). It keeps the read tools a world folder can
 // answer, each definition as served (name, description, inputSchema, outputSchema, annotations; the
 // server's own `_meta` left out), with one sentence beside each description that says where the local
-// layer answers from (`here`, appended to the description at run time). The schema answers are stamped
+// layer answers from (`here`, put before the description at run time). The schema answers are stamped
 // with the X-OW-Schema-Version the platform's API sends (the MCP door sends none, so it is read from
 // GET /api/v2/health/ in the same run); a version other than the package's schema pin
 // (codegen/schema-pin.json) refuses to write.

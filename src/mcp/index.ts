@@ -809,7 +809,9 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
   };
 
   const describe = (t: DoorTool): OwMcpTool => {
-    const out: OwMcpTool = { name: t.name, description: opts.asServed ? t.description : `${t.description}\n\n${t.here}`, inputSchema: clone(t.inputSchema), annotations: clone(t.annotations) };
+    // The sentence saying where it answers goes first: a client that keeps only the start of a long
+    // description (Claude Code keeps 4,096 characters) then cuts the door's text, never this fact.
+    const out: OwMcpTool = { name: t.name, description: opts.asServed ? t.description : `${t.here}\n\n${t.description}`, inputSchema: clone(t.inputSchema), annotations: clone(t.annotations) };
     if (t.outputSchema) out.outputSchema = clone(t.outputSchema);
     // tools/list's key order: name, description, inputSchema, outputSchema, annotations.
     return { name: out.name, description: out.description, inputSchema: out.inputSchema, ...(out.outputSchema ? { outputSchema: out.outputSchema } : {}), annotations: out.annotations };

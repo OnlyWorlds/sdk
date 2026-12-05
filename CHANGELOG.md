@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.234.2] - 2026-12-05
+
+### Fixed
+
+- **The local MCP tools' descriptions keep their sentence when a client cuts them.** `folderMcpTools` now puts the sentence saying where a tool answers (a world folder on this computer, or the schema as onlyworlds.com served it) before the door's description, not after it. Claude Code keeps the first 4,096 characters of a description, and `list_elements` came to 4,172 with its sentence, so the sentence never reached the model. Now a client that cuts keeps the sentence and loses the end of the door's text. `asServed: true` is unchanged. A test holds every description to 4,096 characters, naming the one that is still longer.
+
 ## [4.234.1] - 2026-12-05
 
 ### Fixed

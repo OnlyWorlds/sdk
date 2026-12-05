@@ -75,15 +75,15 @@ test('tools/list, resources and templates: the door\'s read tools as served, wit
   for (const t of mcp.tools) {
     const served = door.tools.find((d) => d.name === t.name);
     assert.deepEqual(Object.keys(t), ['name', 'description', 'inputSchema', 'outputSchema', 'annotations']);
-    assert.equal(t.description, `${served.description}\n\n${served.here}`);
+    assert.equal(t.description, `${served.here}\n\n${served.description}`);
     assert.deepEqual(t.inputSchema, served.inputSchema);
     // the door's annotations as served (its titles and openWorldHint since keel 666), each a read
     assert.deepEqual(t.annotations, served.annotations);
     assert.deepEqual([t.annotations.readOnlyHint, t.annotations.destructiveHint, t.annotations.idempotentHint], [true, false, true]);
   }
-  assert.match(mcp.tools.find((t) => t.name === 'list_elements').description, /Here it answers from a world folder on this computer, not from onlyworlds\.com; `world` is the id in the folder's world\.json\.$/);
+  assert.match(mcp.tools.find((t) => t.name === 'list_elements').description, /^Here it answers from a world folder on this computer, not from onlyworlds\.com; `world` is the id in the folder's world\.json\.\n\n/);
   assert.match(mcp.tools.find((t) => t.name === 'get_me').description, /as the folder's owner with no account behind it/);
-  assert.match(mcp.tools.find((t) => t.name === 'search_schema').description, /from the schema as onlyworlds\.com served it when this package was built\.$/);
+  assert.match(mcp.tools.find((t) => t.name === 'search_schema').description, /^Here it answers on this computer, from the schema as onlyworlds\.com served it when this package was built\.\n\n/);
   const asServed = folderMcpTools([{ entries: harbour() }], { asServed: true });
   assert.deepEqual(asServed.tools.map((t) => t.description), door.tools.map((t) => t.description));
   assert.deepEqual(mcp.resources.map((r) => r.uri), ['onlyworlds://schema', 'onlyworlds://world']);
@@ -92,6 +92,28 @@ test('tools/list, resources and templates: the door\'s read tools as served, wit
   // Each answer is a copy: a caller that changes one changes nothing after it.
   mcp.tools[0].inputSchema.properties.x = 1;
   assert.deepEqual(mcp.tools[0].inputSchema, door.tools[0].inputSchema);
+});
+
+// Claude Code keeps the first 4,096 characters of a tool's description (it logs "description truncated
+// from N to 4096 chars"). Every description given fits, except those named here: the door's own text is
+// long enough that the sentence put before it takes the whole past the cut. Each is held to its count
+// both ways: a description over the cut that is not named fails, and so does a named one that now fits,
+// so the list is emptied as the door's text shortens.
+const CAP = 4096;
+const OVER_THE_CUT = { list_elements: 'the door serves 4,046 characters; with its sentence, 4,172' };
+
+test('tool descriptions: each fits the 4,096 characters a client keeps, or is named, and the sentence is always kept', () => {
+  const mcp = folderMcpTools([{ entries: harbour() }]);
+  const over = mcp.tools.filter((t) => t.description.length > CAP).map((t) => t.name).sort();
+  assert.deepEqual(over, Object.keys(OVER_THE_CUT).sort());
+  for (const t of mcp.tools) {
+    const served = door.tools.find((d) => d.name === t.name);
+    // what a client keeps still holds the whole sentence saying where the tool answers
+    assert.ok(t.description.slice(0, CAP).startsWith(`${served.here}\n\n`), t.name);
+  }
+  // as served, the door's own text fits for every tool
+  const asServed = folderMcpTools([{ entries: harbour() }], { asServed: true });
+  assert.deepEqual(asServed.tools.filter((t) => t.description.length > CAP).map((t) => t.name), []);
 });
 
 test('a tool the folder does not answer is a tool the door does not have', async () => {
