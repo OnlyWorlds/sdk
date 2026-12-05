@@ -5,6 +5,13 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.232.0] - 2026-12-05
+
+### Changed
+
+- **The schema pin is v0.34.1-dist.151** (canonical 00.34.01 unchanged, no generated type moved): what a room line hangs on, on the room, message and report pages, with three new message cases.
+- **`threadOf` lists messages only.** The thread of a root is the messages whose chain of `parent_narrative` reaches it, and the root itself only when it is a message: the thread of a board entry is the messages under it, never the entry, and a report, a Note or any other element under the root is walked through and not listed. The walk is unchanged, so a message under a report that answers the root is in the thread. Before, every element in the list that was not a Note was listed, the root included.
+
 ## [4.231.3] - 2026-12-05
 
 ### Changed

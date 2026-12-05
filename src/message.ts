@@ -431,14 +431,16 @@ export function unreadFor<T extends object>(
 }
 
 /**
- * The thread of a root message: every message whose chain of `parent_narrative` reaches the root,
- * the root included, in `created_at` order (equal times keep the input's order; unreadable times
+ * The thread of a root: every message (`isMessage`) whose chain of `parent_narrative` reaches the
+ * root, the root itself only when it is a message (the thread of a board entry is the messages under
+ * it, never the entry), in `created_at` order (equal times keep the input's order; unreadable times
  * last). A walk stops at an id it has already visited, so a loop in the chain ends it, and at a
  * `parent_narrative` that is not a string id (a number, null, an object): the chain ends there. A
  * message whose chain leaves the given list is not in the thread unless its chain reached the root
- * first. A Note is in no thread: it is never listed, though a chain walks through its
- * `parent_narrative` like any other (a reply to a Note that answers the root is in the thread).
- * It reads messages; reports group by `reportThreadsOf`, which never walks a chain.
+ * first. Only messages are listed (since serial 151): a Note, a report or any other element is in no
+ * thread, though a chain walks through its `parent_narrative` like any other (a reply to a Note or a
+ * report that answers the root is in the thread). Reports group by `reportThreadsOf`, which never
+ * walks a chain.
  */
 export function threadOf<T extends object>(messages: readonly T[], rootId: string): T[] {
   if (!Array.isArray(messages) || typeof rootId !== 'string' || rootId === '') return [];
@@ -461,7 +463,7 @@ export function threadOf<T extends object>(messages: readonly T[], rootId: strin
     }
     return false;
   };
-  return inCreatedOrder(messages.filter(m => isBody(m) && !isNote(m) && reaches(m)));
+  return inCreatedOrder(messages.filter(m => isBody(m) && isMessage(m) && reaches(m)));
 }
 
 /**

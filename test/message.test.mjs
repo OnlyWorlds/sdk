@@ -14,7 +14,7 @@ import {
 } from '../dist/index.js';
 
 const FIXTURE = fileURLToPath(new URL('../codegen/schema-dist/profiles/message.fixture.json', import.meta.url));
-const COUNTS = { pair: 15, addressed: 12, recipients: 3, sent_by: 4, sender: 15, unread: 24, mark: 19, thread: 5, unseen: 4, everyone: 5, edited: 5, note: 9 };
+const COUNTS = { pair: 15, addressed: 13, recipients: 3, sent_by: 4, sender: 15, unread: 24, mark: 19, thread: 7, unseen: 4, everyone: 5, edited: 5, note: 9 };
 
 function loadFixture() {
   assert.ok(existsSync(FIXTURE), `no message fixture at ${FIXTURE}`);
@@ -104,7 +104,7 @@ test('the message readers answer every case of the message fixture', (t) => {
   }
   t.diagnostic(`the message fixture: ${cases.length} cases run, ${wrong.length} disagreeing, from ${FIXTURE}`);
   assert.deepEqual(wrong, []);
-  assert.equal(cases.length, 120, `the fixture holds ${cases.length} cases, serial 131 has 120`);
+  assert.equal(cases.length, 123, `the fixture holds ${cases.length} cases, serial 151 has 123`);
   assert.deepEqual(counts, COUNTS);
 });
 
