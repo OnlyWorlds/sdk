@@ -1580,7 +1580,7 @@ export interface OwAccountToken {
   audience: string;
   /** On an `ai` token only: the AI uses it opens (`ai(use, …)`). */
   ai_uses?: string[];
-  /** On an `mcp` token only: the client's name, as it registered itself, or its id when it is no longer registered. */
+  /** On an `mcp` token only: the client's name, as it registered itself, or its id when it is no longer registered. A registrant's own words: a screen that shows it shows them. */
   client?: string;
   /** On an `mcp` token only: the host the client returns the person to. */
   return_host?: string;
