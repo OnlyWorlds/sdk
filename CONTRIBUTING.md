@@ -53,6 +53,7 @@ Work on a branch and open a pull request. `main` takes a commit only when the re
 - `package-lock.json`: install with `npm ci`, never `npm install`, which can rewrite it. It changes only with a dependency.
 - `test/fixtures/`: do not change a file there unless the job says so. Every path `.gitattributes` marks `-text` must stay byte for byte as it is, and many are pinned by their sha256 in a test or a manifest. `test/fixtures/draught-text/` is written only by `npm run build && node test/fixtures/generate-draught-text.mjs --write`; `test/fixtures/layout/by-links-3d.answers.json` only by `node scripts/pin-layout-answers.mjs`, which refuses a moved answer unless `BY_LINKS_3D_VERSION` in `src/layout-by-links-3d.ts` was raised.
 - The "Current as of" line at the top of `AGENTS.md`: it names the schema pin, and `codegen:check` fails without it.
+- A name in backticks in `AGENTS.md` or `README.md`: `test/brief-names.test.mjs` holds each to the built package (a capitalised name to an entry's exports, a camelCase one to the declarations). A change that renames or removes a public name moves its mention in both briefs in the same pull request.
 
 Keep each file's line endings as they are: a rewritten ending is a changed line, and a `-text` file must stay byte-exact.
 

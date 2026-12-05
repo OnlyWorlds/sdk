@@ -9,6 +9,8 @@ earlier history lives in git log only.
 
 - **`AGENTS.md` names the slug union as 4.x exports it.** It told builders to use `V2ElementType`, a 3.x alias gone since 4.0.0, and to avoid `ElementType`, which in 4.x is that union; it now says `ElementType`.
 
+- **A test holds the names in `AGENTS.md` and `README.md` to the built package** (`test/brief-names.test.mjs`): every capitalised name in backticks is one an entry exports, every camelCase name one the declarations hold. The `V2ElementType` line above would have failed it.
+
 ## [4.232.1] - 2026-12-05
 
 ### Changed
