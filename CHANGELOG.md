@@ -5,6 +5,8 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.234.1] - 2026-12-05
+
 ### Fixed
 
 - **The sign-in core answers a client that comes from another copy of the package.** A page with no build step that loads the main entry and `@onlyworlds/sdk/signin` from a CDN that builds each entry on its own (jsDelivr's `+esm`) holds two copies, and the core's class checks did not see the client's errors: `finishSignIn` threw a refusal instead of returning it, and `isSignInEnded` answered false for an ended sign-in. Both now also know the other copy's `OwSignInError` and `OwApiError` by the error's name and fields. An error that is not one of those, whatever fields it carries, is answered as before. With one copy, nothing changes.
