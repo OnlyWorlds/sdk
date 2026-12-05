@@ -9,7 +9,9 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { OwV2Client, OwApiError, OwSignInError, isDemoKey } from '../dist/index.js';
 import {
   ROLE_WORDS, worldsOf, readWayIn, SIGN_IN_WORDS, signInSentence, beginSignIn, finishSignIn, hasEnded,
@@ -300,6 +302,35 @@ test('isSignInEnded: the server\'s 401 key_revoked, on an account token when the
   assert.equal(isSignInEnded(new OwSignInError('invalid_grant', 'm')), false);
   assert.equal(isSignInEnded(Object.assign(new Error('This token has been revoked.'), { status: 401, code: 'key_revoked' })), false, 'only an OwApiError');
   assert.equal(isSignInEnded(undefined), false);
+});
+
+test('two copies of the package: the core answers the other copy\'s refusal and ended sign-in as its own', async (t) => {
+  // A page that loads the main entry and the subpath from a CDN that builds each entry on its own holds
+  // two copies, each with its own error classes. A second copy of dist, inside node_modules so that its
+  // bare imports resolve, stands for the client's copy.
+  const cache = fileURLToPath(new URL('../node_modules/.cache/', import.meta.url));
+  mkdirSync(cache, { recursive: true });
+  const dir = mkdtempSync(join(cache, 'two-copies-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  cpSync(fileURLToPath(new URL('../dist/', import.meta.url)), join(dir, 'dist'), { recursive: true });
+  const other = await import(pathToFileURL(join(dir, 'dist', 'index.js')).href);
+  assert.notEqual(other.OwApiError, OwApiError, 'a second copy, not the same classes');
+  assert.equal(new other.OwApiError(401, 'key_revoked', 'm', null, null) instanceof OwApiError, false, 'instanceof cannot see across copies');
+
+  const refusal = new other.OwSignInError('cancelled', 'm', { resume: '/here' });
+  const done = await finishSignIn({ completeSignIn: async () => { throw refusal; } }, { clientId: 'tool' });
+  assert.deepEqual(
+    { ok: done.ok, reason: done.reason, sentence: done.sentence, resume: done.resume, error: done.error },
+    { ok: false, reason: 'cancelled', sentence: signInSentence('cancelled'), resume: '/here', error: refusal },
+  );
+
+  assert.equal(isSignInEnded(new other.OwApiError(401, 'key_revoked', 'm', null, null)), true);
+  assert.equal(isSignInEnded(new other.OwApiError(401, 'key_revoked', 'm', null, null), { keyKind: 'world' }), false);
+  assert.equal(isSignInEnded(new other.OwApiError(401, 'invalid_credentials', 'm', null, null)), false);
+
+  // An error that only looks like one by its fields is still not one.
+  const boom = Object.assign(new Error('x'), { reason: 'cancelled' });
+  await assert.rejects(finishSignIn({ completeSignIn: async () => { throw boom; } }, { clientId: 'tool' }), (e) => e === boom);
 });
 
 // -- The example world and the surface -------------------------------------------------------

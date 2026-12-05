@@ -359,7 +359,7 @@ export async function finishSignIn(client: Pick<OwSignInClient, 'completeSignIn'
   try {
     result = await client.completeSignIn(opts);
   } catch (err) {
-    if (!(err instanceof OwSignInError)) throw err;
+    if (!isSignInRefusal(err)) throw err;
     return { ok: false, reason: err.reason, sentence: signInSentence(err.reason), resume: err.resume ?? null, error: err };
   }
   return { ok: true, signedIn: { ...result, endsAt: endOf(result.expiresAt) } };
@@ -383,8 +383,22 @@ export function hasEnded(signedIn: { endsAt: Date | null }, now: Date = new Date
  * caller says the error came from the signed-in client. Then show `signInSentence('ended', { tool })`.
  */
 export function isSignInEnded(err: unknown, client?: Pick<OwSignInClient, 'keyKind'>): boolean {
-  if (!(err instanceof OwApiError) || err.status !== 401 || err.code !== 'key_revoked') return false;
+  if (!isApiError(err) || err.status !== 401 || err.code !== 'key_revoked') return false;
   return client === undefined || client.keyKind === 'account';
+}
+
+// The client's errors come from the client's copy of the package. A page that loads the main entry
+// and this subpath from a CDN that builds each entry on its own holds two copies, and `instanceof`
+// sees the other copy's class as a stranger. `Error` is the page's own, so the error's name and
+// fields say what it is.
+function isSignInRefusal(err: unknown): err is OwSignInError {
+  if (err instanceof OwSignInError) return true;
+  return err instanceof Error && err.name === 'OwSignInError' && typeof (err as { reason?: unknown }).reason === 'string';
+}
+
+function isApiError(err: unknown): err is OwApiError {
+  if (err instanceof OwApiError) return true;
+  return err instanceof Error && err.name === 'OwApiError' && typeof (err as { status?: unknown }).status === 'number';
 }
 
 // -- The world to look at ---------------------------------------------------
