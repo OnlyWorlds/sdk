@@ -313,7 +313,7 @@ test('two copies of the package: the core answers the other copy\'s refusal and 
   const dir = mkdtempSync(join(cache, 'two-copies-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   cpSync(fileURLToPath(new URL('../dist/', import.meta.url)), join(dir, 'dist'), { recursive: true });
-  writeFileSync(join(dir, 'package.json'), '{ "type": "module" }\n'); // as the package's own says, for Node before 22
+  writeFileSync(join(dir, 'package.json'), '{ "type": "module" }\n'); // as the package's own says: Node 18 reads it as CommonJS without
   const other = await import(pathToFileURL(join(dir, 'dist', 'index.js')).href);
   assert.notEqual(other.OwApiError, OwApiError, 'a second copy, not the same classes');
   assert.equal(new other.OwApiError(401, 'key_revoked', 'm', null, null) instanceof OwApiError, false, 'instanceof cannot see across copies');
