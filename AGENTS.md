@@ -13,10 +13,10 @@ It is generated from the same canonical YAML as the types, so it cannot drift.
 plus the canonical constants (element types, icons, colour groups, field schema).
 OnlyWorlds is an open standard for portable world data — 22 element types, UUID-linked.
 
-**Use the v2 surface.** `OwV2Client` + the `V2ElementType` slug union + the generated
+**Use the v2 surface.** `OwV2Client` + the `ElementType` slug union + the generated
 interfaces in `types.generated.ts` (emitted from the canonical schema YAML, validated
-against live data). The v1 surface (`OnlyWorldsClient`, the `ElementType` enum) is not in
-4.x — it was removed at 4.0.0 and lives only in 3.x. Do not build new work on it.
+against live data). The v1 surface (`OnlyWorldsClient`, and the `ElementType` enum that 3.x
+had beside its `V2ElementType` alias) is not in 4.x — it was removed at 4.0.0 and lives only in 3.x. Do not build new work on it.
 
 **SDK vs MCP server — pick correctly**:
 - Known, deterministic operations (CRUD, sync, bulk) → **this SDK**. Typed calls, typed

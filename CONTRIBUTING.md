@@ -16,6 +16,7 @@ The commands CI runs, in an order that works locally (CI's jobs run in parallel,
 npm ci                                                      # install exactly what package-lock.json pins
 node scripts/public-words.mjs --commits origin/main..HEAD   # commits: your commit messages
 npm run build                                               # build: writes dist/
+node scripts/verify-promise.mjs                             # build: every public name listed, every deprecation dated
 node scripts/public-words.mjs                               # test: the words of the published files
 node --test                                                 # test: every test, against dist/
 npm run schema:verify                                       # schema: the vendored schema is the pinned one
@@ -24,6 +25,8 @@ node scripts/verify-wire.mjs                                # wire: dist/ agains
 ```
 
 `node --test` and `verify-wire.mjs` run the built `dist/`, never `src/`. After any source edit, run `npm run build` again first, or the tests pass or fail on the old code. `npm test` does both: it builds, then runs `node --test`. The tests also compile every `typescript` block in `README.md` against the build, so a README edit can fail them.
+
+A change that adds a public name (an export, or a member of an exported class or interface) fails `verify-promise.mjs` until `node scripts/verify-promise.mjs --write` has listed it in `scripts/public-names.json`: commit that file with the change. A public name is never removed or renamed within a major; one that will go is marked `@deprecated`, opening with `Since X.Y.Z.` and naming the major it leaves in.
 
 A plain run skips the seven tests in `test/live-practice.test.mjs` and one TypeScript version check; on Node 22 nothing else skips. CI runs both in jobs of their own, and you can too:
 
