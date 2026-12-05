@@ -5,7 +5,11 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.233.0] - 2026-12-05
+
 ### Changed
+
+- **The schema pin is v0.34.1-dist.152** (canonical 00.34.01 unchanged, no generated type moved): the Markdown profile, a world as a vault of Markdown notes that Obsidian reads and how such a vault is read back, and its fixture of 202 cases, vendored with the rest. No reader of it is in this package yet.
 
 - **`AGENTS.md` names the slug union as 4.x exports it.** It told builders to use `V2ElementType`, a 3.x alias gone since 4.0.0, and to avoid `ElementType`, which in 4.x is that union; it now says `ElementType`.
 
