@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.231.3] - 2026-12-05
+
+### Changed
+
+- `TOOLS` is baked at the tools list's `56f7b5c`, which adds OnlyWorlds Parlor, a chat room inside your world: it opens a world and needs an account (on a public page its row says "Needs an account"), and it has no element link, so on an element `openersFor` with `TOOLS` gives its row the world's link with the state "Opens the world".
+
 ## [4.231.2] - 2026-12-04
 
 ### Fixed
