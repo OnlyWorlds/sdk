@@ -43,6 +43,7 @@ const PATTERNS = [
   [/\bh[0-9]{1,3} #[0-9]+/g, 'the date of the ruling'],
   [/\bh[0-9]{1,3}(?= [0-9]{4}-[0-9]{2}-[0-9]{2})/g, 'the date alone'],
   [/\b(?:[Kk]eel|OW [A-Z][a-z]+) #[0-9]+/g, 'the date, or what changed'],
+  [/\b[Kk]eel PR #?[0-9]{1,5}\b/g, "the date, or what changed: the platform's repository is private, so its pull requests lead no reader anywhere"],
   [/(?<![\w/.&-])#[0-9]{4,5}\b/g, 'the date of the ruling'],
   [/\bD[0-9]{2,3}[a-z]?\b/g, 'nothing: an internal decision id'],
   [/[A-Za-z]:[/\\]Users[/\\]/g, "nothing: a path on a maintainer's machine"],
