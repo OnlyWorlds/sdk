@@ -1,6 +1,6 @@
 /**
  * What a TypeScript project is handed, read the way its compiler reads it: a consumer file that imports
- * the package's root and its `/waymark`, `/convert`, `/folder`, `/mcp` and `/calendar` subpaths is type-checked against the built declarations under each
+ * the package's root and its `/waymark`, `/convert`, `/folder`, `/mcp`, `/calendar` and `/signin` subpaths is type-checked against the built declarations under each
  * module resolution a project can be set to. `node` (the older one, and the only settled one before
  * TypeScript 4.7) does not read `exports`, so a subpath's types reach it through `typesVersions`: without
  * that map the root's types are found and `@onlyworlds/sdk/waymark` is not.
@@ -46,6 +46,8 @@ import { folderMcpTools } from '@onlyworlds/sdk/mcp';
 import type { OwMcpCallToolResult } from '@onlyworlds/sdk/mcp';
 import { formatStep, readCalendarValue, speakingCalendar } from '@onlyworlds/sdk/calendar';
 import type { CalendarConfig } from '@onlyworlds/sdk/calendar';
+import { readWayIn, worldsOf } from '@onlyworlds/sdk/signin';
+import type { OwWayIn } from '@onlyworlds/sdk/signin';
 
 const config: OwClientConfig = {};
 const client = new OwV2Client(config);
@@ -74,6 +76,10 @@ export async function names(): Promise<string[]> {
   void polled.data;
   const moved: number = polled.unchanged ? 0 : polled.data.length;
   void rows; void moved;
+  // The sign-in core takes a client from the main entry.
+  const pasted: OwWayIn = readWayIn('0000000001');
+  const mine = (await worldsOf(client)).yours.map((r) => r.name);
+  void pasted; void mine;
   return [kind];
 }
 `;
@@ -98,7 +104,7 @@ function check(resolution, module) {
 }
 
 test('the package gives types for a subpath, and this test reads which from its exports', () => {
-  assert.deepEqual(typed, [['waymark', 'dist/waymark.d.ts'], ['convert', 'dist/convert.d.ts'], ['folder', 'dist/folder.d.ts'], ['mcp', 'dist/mcp.d.ts'], ['calendar', 'dist/calendar.d.ts']], 'a new typed subpath: give the consumer file below an import of it');
+  assert.deepEqual(typed, [['waymark', 'dist/waymark.d.ts'], ['convert', 'dist/convert.d.ts'], ['folder', 'dist/folder.d.ts'], ['mcp', 'dist/mcp.d.ts'], ['calendar', 'dist/calendar.d.ts'], ['signin', 'dist/signin.d.ts']], 'a new typed subpath: give the consumer file below an import of it');
 });
 
 test('every subpath with types is in typesVersions, naming the same file as exports', () => {

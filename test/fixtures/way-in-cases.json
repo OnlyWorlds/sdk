@@ -1,0 +1,629 @@
+{
+ "about": "readWayIn's cases: each a pasted text (input), what it reads as (expect: kind and fields, compared whole), and the server source that makes it so, at keel's main as read for this file (null where the reading is this package's own).",
+ "keel": "188f9dab",
+ "cases": [
+  {
+   "name": "nothing",
+   "input": "",
+   "expect": {
+    "kind": "none",
+    "reason": "empty"
+   },
+   "keel": null,
+   "why": "nothing pasted"
+  },
+  {
+   "name": "whitespace alone",
+   "input": " \t\n　",
+   "expect": {
+    "kind": "none",
+    "reason": "empty"
+   },
+   "keel": null,
+   "why": "White_Space at both ends is stripped, then nothing is left"
+  },
+  {
+   "name": "a world write key",
+   "input": "ow_w_Zq3xV9pL2mN8rT4wY6uB1cD5fG7hJ0kS-_aEeIoUyQs",
+   "expect": {
+    "kind": "key",
+    "keyKind": "write",
+    "demo": false,
+    "key": "ow_w_Zq3xV9pL2mN8rT4wY6uB1cD5fG7hJ0kS-_aEeIoUyQs"
+   },
+   "keel": "keel worlds/service.py:19-21 at 188f9dab",
+   "why": "ow_w_ and token_urlsafe(32): 48 characters"
+  },
+  {
+   "name": "a world read key",
+   "input": "ow_r_Zq3xV9pL2mN8rT4wY6uB1cD5fG7hJ0kS-_aEeIoUyQs",
+   "expect": {
+    "kind": "key",
+    "keyKind": "read",
+    "demo": false,
+    "key": "ow_r_Zq3xV9pL2mN8rT4wY6uB1cD5fG7hJ0kS-_aEeIoUyQs"
+   },
+   "keel": "keel worlds/service.py:19-21 at 188f9dab",
+   "why": "ow_r_ and token_urlsafe(32)"
+  },
+  {
+   "name": "an account token",
+   "input": "ow_a_Zq3xV9pL2mN8rT4wY6uB1cD5fG7hJ0kS-_aEeIoUyQs",
+   "expect": {
+    "kind": "key",
+    "keyKind": "account",
+    "demo": false,
+    "key": "ow_a_Zq3xV9pL2mN8rT4wY6uB1cD5fG7hJ0kS-_aEeIoUyQs"
+   },
+   "keel": "keel accounts/models.py:240 at 188f9dab",
+   "why": "ow_a_; accounts/service.py:17 gives its 43 characters"
+  },
+  {
+   "name": "a key with whitespace around it",
+   "input": "  ow_r_Zq3xV9pL2mN8rT4wY6uB1cD5fG7hJ0kS-_aEeIoUyQs\n",
+   "expect": {
+    "kind": "key",
+    "keyKind": "read",
+    "demo": false,
+    "key": "ow_r_Zq3xV9pL2mN8rT4wY6uB1cD5fG7hJ0kS-_aEeIoUyQs"
+   },
+   "keel": "keel worlds/service.py:19-21 at 188f9dab",
+   "why": "trimmed before it is read"
+  },
+  {
+   "name": "a write key one character short",
+   "input": "ow_w_q3xV9pL2mN8rT4wY6uB1cD5fG7hJ0kS-_aEeIoUyQs",
+   "expect": {
+    "kind": "none",
+    "reason": "bad_shape"
+   },
+   "keel": "keel worlds/service.py:21 at 188f9dab",
+   "why": "47 characters: token_urlsafe(32) always gives 43 after the prefix"
+  },
+  {
+   "name": "a write key one character long",
+   "input": "ow_w_Zq3xV9pL2mN8rT4wY6uB1cD5fG7hJ0kS-_aEeIoUyQsx",
+   "expect": {
+    "kind": "none",
+    "reason": "bad_shape"
+   },
+   "keel": "keel worlds/service.py:21 at 188f9dab",
+   "why": "49 characters"
+  },
+  {
+   "name": "a read key with a character outside urlsafe",
+   "input": "ow_r_q3xV9pL2mN8rT4wY6uB1cD5fG7hJ0kS-_aEeIoUyQs.",
+   "expect": {
+    "kind": "none",
+    "reason": "bad_shape"
+   },
+   "keel": "keel worlds/service.py:21 at 188f9dab",
+   "why": "token_urlsafe gives A-Z a-z 0-9 - _ only"
+  },
+  {
+   "name": "an account token cut by a space",
+   "input": "ow_a_Zq3xV9pL2mN8rT4wY6uB 1cD5fG7hJ0kS-_aEeIoUyQs",
+   "expect": {
+    "kind": "none",
+    "reason": "bad_shape"
+   },
+   "keel": "keel accounts/service.py:17 at 188f9dab",
+   "why": "a space inside is no part of a token"
+  },
+  {
+   "name": "a key prefix in upper case",
+   "input": "OW_W_Zq3xV9pL2mN8rT4wY6uB1cD5fG7hJ0kS-_aEeIoUyQs",
+   "expect": {
+    "kind": "none",
+    "reason": "unknown"
+   },
+   "keel": "keel core/auth.py:207 at 188f9dab",
+   "why": "the prefixes are case-sensitive: the server reads OW_W_ as a classic key, which it is not"
+  },
+  {
+   "name": "a public demo key",
+   "input": "0000000001",
+   "expect": {
+    "kind": "key",
+    "keyKind": "legacy",
+    "demo": true,
+    "key": "0000000001"
+   },
+   "keel": "keel core/auth.py:72 at 188f9dab",
+   "why": "the demo range 0000000000 to 0000000009"
+  },
+  {
+   "name": "the first demo key",
+   "input": "0000000000",
+   "expect": {
+    "kind": "key",
+    "keyKind": "legacy",
+    "demo": true,
+    "key": "0000000000"
+   },
+   "keel": "keel core/auth.py:72 at 188f9dab",
+   "why": "the demo range starts at 0"
+  },
+  {
+   "name": "ten digits past the demo range",
+   "input": "0000000010",
+   "expect": {
+    "kind": "key",
+    "keyKind": "legacy",
+    "demo": false,
+    "key": "0000000010"
+   },
+   "keel": "keel core/auth.py:72 at 188f9dab",
+   "why": "a classic key, not a demo one"
+  },
+  {
+   "name": "ten digits",
+   "input": "4815162342",
+   "expect": {
+    "kind": "key",
+    "keyKind": "legacy",
+    "demo": false,
+    "key": "4815162342"
+   },
+   "keel": "keel core/auth.py:207 at 188f9dab",
+   "why": "any key that is not ow_r_ or ow_w_ is looked up as a classic key; ten digits are read as one, never as a slug"
+  },
+  {
+   "name": "nine digits",
+   "input": "481516234",
+   "expect": {
+    "kind": "none",
+    "reason": "unknown"
+   },
+   "keel": null,
+   "why": "a classic key is ten digits"
+  },
+  {
+   "name": "a bare join code",
+   "input": "ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+   "expect": {
+    "kind": "invite",
+    "code": "ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+    "worldId": null
+   },
+   "keel": "keel accounts/agents.py:63-65 at 188f9dab",
+   "why": "ow_j_ and token_urlsafe(24): 37 characters"
+  },
+  {
+   "name": "a join code one character short",
+   "input": "ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_",
+   "expect": {
+    "kind": "none",
+    "reason": "bad_shape"
+   },
+   "keel": "keel accounts/agents.py:65 at 188f9dab",
+   "why": "36 characters"
+  },
+  {
+   "name": "a refresh token",
+   "input": "ow_f_Zq3xV9pL2mN8rT4wY6uB1cD5fG7hJ0kS-_aEeIoUyQs",
+   "expect": {
+    "kind": "none",
+    "reason": "refresh_token"
+   },
+   "keel": "keel accounts/models.py:1355 at 188f9dab",
+   "why": "the MCP door refresh token, never pasted by a person"
+  },
+  {
+   "name": "a seat secret",
+   "input": "ow_s_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+   "expect": {
+    "kind": "none",
+    "reason": "seat_secret"
+   },
+   "keel": "keel accounts/agents.py:64 at 188f9dab",
+   "why": "sent as the PIN beside its seat key, not a way in alone"
+  },
+  {
+   "name": "a PIN",
+   "input": "1234",
+   "expect": {
+    "kind": "none",
+    "reason": "pin"
+   },
+   "keel": "keel core/pins.py:19 at 188f9dab",
+   "why": "^\\d{4}$"
+  },
+  {
+   "name": "five digits",
+   "input": "12345",
+   "expect": {
+    "kind": "none",
+    "reason": "unknown"
+   },
+   "keel": "keel core/pins.py:19 at 188f9dab",
+   "why": "a PIN is four digits"
+  },
+  {
+   "name": "an Anthropic key",
+   "input": "sk-ant-api03-abcdef",
+   "expect": {
+    "kind": "none",
+    "reason": "other_ai_key"
+   },
+   "keel": "keel accounts/own_ai.py:60 at 188f9dab",
+   "why": "sk-ant-"
+  },
+  {
+   "name": "an OpenAI key",
+   "input": "sk-proj-abcdef",
+   "expect": {
+    "kind": "none",
+    "reason": "other_ai_key"
+   },
+   "keel": "keel accounts/own_ai.py:62 at 188f9dab",
+   "why": "sk-"
+  },
+  {
+   "name": "a world id",
+   "input": "0695db52-5433-7332-8000-db7fe10da375",
+   "expect": {
+    "kind": "world",
+    "worldId": "0695db52-5433-7332-8000-db7fe10da375"
+   },
+   "keel": "keel core/address.py:48 at 188f9dab",
+   "why": "the hyphenated form"
+  },
+  {
+   "name": "a world id in upper case",
+   "input": "0695DB52-5433-7332-8000-DB7FE10DA375",
+   "expect": {
+    "kind": "world",
+    "worldId": "0695db52-5433-7332-8000-db7fe10da375"
+   },
+   "keel": "keel core/address.py:48 at 188f9dab",
+   "why": "hex in either case, given lowercase"
+  },
+  {
+   "name": "thirty-two hex digits with no hyphens",
+   "input": "0695db52543373328000db7fe10da375",
+   "expect": {
+    "kind": "none",
+    "reason": "unknown"
+   },
+   "keel": "keel core/address.py:71-74 at 188f9dab",
+   "why": "no id: the site reads it as a slug"
+  },
+  {
+   "name": "an invite link",
+   "input": "https://www.onlyworlds.com/join#ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+   "expect": {
+    "kind": "invite",
+    "code": "ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+    "worldId": null
+   },
+   "keel": "keel accounts/agents.py:487-491 at 188f9dab",
+   "why": "/join, the code in the fragment"
+  },
+  {
+   "name": "an invite link with its preview",
+   "input": "https://www.onlyworlds.com/join/0695db52-5433-7332-8000-db7fe10da375#ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+   "expect": {
+    "kind": "invite",
+    "code": "ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+    "worldId": "0695db52-5433-7332-8000-db7fe10da375"
+   },
+   "keel": "keel accounts/agents.py:487-491 at 188f9dab",
+   "why": "/join/<world id> when the preview is on"
+  },
+  {
+   "name": "an invite link with its world id in upper case",
+   "input": "https://www.onlyworlds.com/join/0695DB52-5433-7332-8000-DB7FE10DA375#ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+   "expect": {
+    "kind": "invite",
+    "code": "ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+    "worldId": "0695db52-5433-7332-8000-db7fe10da375"
+   },
+   "keel": "keel accounts/agents.py:487-491 at 188f9dab",
+   "why": "the id given lowercase"
+  },
+  {
+   "name": "an invite link to the Dashboard",
+   "input": "https://dashboard.onlyworlds.com/join#ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+   "expect": {
+    "kind": "invite",
+    "code": "ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+    "worldId": null
+   },
+   "keel": "keel accounts/agents.py:494-517 at 188f9dab",
+   "why": "the Dashboard origin, the same path"
+  },
+  {
+   "name": "an invite link to the Dashboard with its preview",
+   "input": "https://dashboard.onlyworlds.com/join/0695db52-5433-7332-8000-db7fe10da375#ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+   "expect": {
+    "kind": "invite",
+    "code": "ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+    "worldId": "0695db52-5433-7332-8000-db7fe10da375"
+   },
+   "keel": "keel accounts/agents.py:494-517 at 188f9dab",
+   "why": "the same two paths"
+  },
+  {
+   "name": "a hand-off to Atlas",
+   "input": "https://atlas.onlyworlds.com/#/join/ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+   "expect": {
+    "kind": "invite",
+    "code": "ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+    "worldId": null
+   },
+   "keel": "keel web/agents.py:64 at 188f9dab",
+   "why": "its door: #/join/<code>"
+  },
+  {
+   "name": "a hand-off to Lantern",
+   "input": "https://lantern.onlyworlds.com/#/join/ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+   "expect": {
+    "kind": "invite",
+    "code": "ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+    "worldId": null
+   },
+   "keel": "keel web/agents.py:62 at 188f9dab",
+   "why": "its door: #/join/<code>"
+  },
+  {
+   "name": "an invite link with whitespace around it",
+   "input": "\t https://www.onlyworlds.com/join#ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_- \n",
+   "expect": {
+    "kind": "invite",
+    "code": "ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+    "worldId": null
+   },
+   "keel": "keel accounts/agents.py:509-517 at 188f9dab",
+   "why": "the server hashes a code as received, so the reader strips whitespace"
+  },
+  {
+   "name": "an invite link without www",
+   "input": "https://onlyworlds.com/join#ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+   "expect": {
+    "kind": "none",
+    "reason": "unknown"
+   },
+   "keel": "keel accounts/agents.py:509-517 at 188f9dab",
+   "why": "the site link is on www.onlyworlds.com"
+  },
+  {
+   "name": "an invite link over http",
+   "input": "http://www.onlyworlds.com/join#ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+   "expect": {
+    "kind": "none",
+    "reason": "unknown"
+   },
+   "keel": "keel accounts/agents.py:509-517 at 188f9dab",
+   "why": "https only"
+  },
+  {
+   "name": "an invite link with the code in the query",
+   "input": "https://www.onlyworlds.com/join?code=ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+   "expect": {
+    "kind": "none",
+    "reason": "unknown"
+   },
+   "keel": "keel accounts/agents.py:509-517 at 188f9dab",
+   "why": "the code is always in the fragment: no ?code= shape exists"
+  },
+  {
+   "name": "an invite link whose code is cut",
+   "input": "https://www.onlyworlds.com/join#ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_",
+   "expect": {
+    "kind": "none",
+    "reason": "bad_shape"
+   },
+   "keel": "keel accounts/agents.py:65 at 188f9dab",
+   "why": "the code is 37 characters"
+  },
+  {
+   "name": "an invite link whose path holds no id",
+   "input": "https://www.onlyworlds.com/join/moppetopia#ow_j_p7Qw2Er9Ty4Ui1Op6As3Df8Gh5Jk0L_-",
+   "expect": {
+    "kind": "none",
+    "reason": "unknown"
+   },
+   "keel": "keel accounts/agents.py:487-491 at 188f9dab",
+   "why": "/join/<world id> takes the id only"
+  },
+  {
+   "name": "a world address",
+   "input": "https://www.onlyworlds.com/w/0695db52-5433-7332-8000-db7fe10da375",
+   "expect": {
+    "kind": "address",
+    "address": {
+     "form": "human",
+     "world": "0695db52-5433-7332-8000-db7fe10da375",
+     "worldIsSlug": false,
+     "type": null,
+     "id": null,
+     "lens": null,
+     "moment": null,
+     "canonical": true
+    }
+   },
+   "keel": "keel core/address.py:37 at 188f9dab",
+   "why": "the site prefix"
+  },
+  {
+   "name": "a world address by its slug",
+   "input": "https://www.onlyworlds.com/w/moppetopia",
+   "expect": {
+    "kind": "address",
+    "address": {
+     "form": "human",
+     "world": "moppetopia",
+     "worldIsSlug": true,
+     "type": null,
+     "id": null,
+     "lens": null,
+     "moment": null,
+     "canonical": false
+    }
+   },
+   "keel": "keel core/address.py:49-51 at 188f9dab",
+   "why": "the site address takes a slug"
+  },
+  {
+   "name": "an element text address",
+   "input": "ow://0695db52-5433-7332-8000-db7fe10da375/character/01a1205e-5d42-79de-9fbf-a0b02dd81454",
+   "expect": {
+    "kind": "address",
+    "address": {
+     "form": "text",
+     "world": "0695db52-5433-7332-8000-db7fe10da375",
+     "worldIsSlug": false,
+     "type": "character",
+     "id": "01a1205e-5d42-79de-9fbf-a0b02dd81454",
+     "lens": null,
+     "moment": null,
+     "canonical": true
+    }
+   },
+   "keel": "keel core/address.py:38 at 188f9dab",
+   "why": "the text prefix"
+  },
+  {
+   "name": "an element text address with no world",
+   "input": "ow://character/01a1205e-5d42-79de-9fbf-a0b02dd81454",
+   "expect": {
+    "kind": "address",
+    "address": {
+     "form": "text",
+     "world": null,
+     "worldIsSlug": false,
+     "type": "character",
+     "id": "01a1205e-5d42-79de-9fbf-a0b02dd81454",
+     "lens": null,
+     "moment": null,
+     "canonical": true
+    }
+   },
+   "keel": "keel core/address.py:38 at 188f9dab",
+   "why": "names no world: carried as parseOwLink reads it"
+  },
+  {
+   "name": "a world address without www",
+   "input": "https://onlyworlds.com/w/0695db52-5433-7332-8000-db7fe10da375",
+   "expect": {
+    "kind": "none",
+    "reason": "unknown"
+   },
+   "keel": "keel core/address.py:165-172 at 188f9dab",
+   "why": "not_an_address: another host"
+  },
+  {
+   "name": "a world address over http",
+   "input": "http://www.onlyworlds.com/w/0695db52-5433-7332-8000-db7fe10da375",
+   "expect": {
+    "kind": "none",
+    "reason": "unknown"
+   },
+   "keel": "keel core/address.py:165-172 at 188f9dab",
+   "why": "not_an_address: http"
+  },
+  {
+   "name": "a text address in upper case",
+   "input": "OW://0695db52-5433-7332-8000-db7fe10da375",
+   "expect": {
+    "kind": "none",
+    "reason": "bad_address",
+    "addressReason": "uppercase"
+   },
+   "keel": "keel core/address.py:169-170 at 188f9dab",
+   "why": "the prefix in another case"
+  },
+  {
+   "name": "an address with a type that is not one of the 22",
+   "input": "ow://0695db52-5433-7332-8000-db7fe10da375/dragon/01a1205e-5d42-79de-9fbf-a0b02dd81454",
+   "expect": {
+    "kind": "none",
+    "reason": "bad_address",
+    "addressReason": "unknown_type"
+   },
+   "keel": "keel core/address.py:95-100 at 188f9dab",
+   "why": "unknown_type"
+  },
+  {
+   "name": "the MCP address",
+   "input": "https://www.onlyworlds.com/mcp",
+   "expect": {
+    "kind": "none",
+    "reason": "mcp_address"
+   },
+   "keel": "keel config/urls.py:190 at 188f9dab",
+   "why": "for an AI client settings"
+  },
+  {
+   "name": "the MCP address with a slash",
+   "input": "https://www.onlyworlds.com/mcp/",
+   "expect": {
+    "kind": "none",
+    "reason": "mcp_address"
+   },
+   "keel": "keel config/urls.py:191 at 188f9dab",
+   "why": "the same page"
+  },
+  {
+   "name": "a shared page",
+   "input": "https://show.onlyworlds.com/salt-reaches",
+   "expect": {
+    "kind": "none",
+    "reason": "shared_page"
+   },
+   "keel": "keel sharing/api.py:144 at 188f9dab",
+   "why": "a frozen page in its own slug space"
+  },
+  {
+   "name": "a shared page with no scheme",
+   "input": "show.onlyworlds.com/salt-reaches",
+   "expect": {
+    "kind": "none",
+    "reason": "shared_page"
+   },
+   "keel": "keel sharing/models.py:4 at 188f9dab",
+   "why": "as it is often written"
+  },
+  {
+   "name": "an account page",
+   "input": "https://www.onlyworlds.com/account/worlds/0695db52-5433-7332-8000-db7fe10da375",
+   "expect": {
+    "kind": "none",
+    "reason": "account_page"
+   },
+   "keel": "keel config/urls.py:199 at 188f9dab",
+   "why": "the account site, portal/urls.py:20 for a world page"
+  },
+  {
+   "name": "an account page with no scheme",
+   "input": "www.onlyworlds.com/account/worlds/0695db52-5433-7332-8000-db7fe10da375",
+   "expect": {
+    "kind": "none",
+    "reason": "account_page"
+   },
+   "keel": "keel config/urls.py:199 at 188f9dab",
+   "why": "as it is often written"
+  },
+  {
+   "name": "a slug alone",
+   "input": "moppetopia",
+   "expect": {
+    "kind": "none",
+    "reason": "unknown"
+   },
+   "keel": "keel core/address.py:49-51 at 188f9dab",
+   "why": "a slug opens nothing without the site address"
+  },
+  {
+   "name": "words",
+   "input": "my world key",
+   "expect": {
+    "kind": "none",
+    "reason": "unknown"
+   },
+   "keel": null,
+   "why": "anything else"
+  }
+ ]
+}

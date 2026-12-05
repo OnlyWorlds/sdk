@@ -5,6 +5,21 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Added
+
+- **`@onlyworlds/sdk/signin`**, a subpath with what every tool that offers Sign in with OnlyWorlds does the same way, with no screen:
+- `ROLE_WORDS`: one word for each role a world row can carry (Owner, Co-builder, Contributor, Guest).
+- `worldsOf(client)`: the account's worlds read once, as `yours` and `shared`, each by name (trimmed and folded, by code point), then by id, each row with its role and role word.
+- `readWayIn(text)`: what a pasted text is, by its shape alone and sending nothing: a key, a world's id, an invite (a join code or any of its links), a world's address, or `none` with a reason code.
+- `SIGN_IN_WORDS`: the sign-in's words, said once.
+- `signInSentence(reason, { tool })`: the sentence for a cancelled, a refused and an ended sign-in; null for every other reason.
+- `beginSignIn(client, opts)`: the client's `signInWithOnlyWorlds`, as it is.
+- `finishSignIn(client, opts)`: the client's `completeSignIn`, its refusal answered as `{ ok: false, reason, sentence, resume, error }` and its success with `endsAt` as a date.
+- `hasEnded(signedIn, now)`: whether a finished sign-in's token has reached its end.
+- `isSignInEnded(err, client)`: whether an error is the server's 401 `key_revoked` on an account token.
+- `EXAMPLE_WORLD`: the public demo world's id, name and read-only key.
+- The types `OwSignInClient`, `OwWorldRole`, `OwAccountWorldRow`, `OwAccountWorldsOf`, `OwWayIn`, `OwWayInRefusal`, `OwSignInMoment`, `OwSignInFinished` and `OwFinishSignIn`.
+
 ## [4.233.0] - 2026-12-05
 
 ### Changed

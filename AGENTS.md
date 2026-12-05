@@ -93,6 +93,12 @@ had beside its `V2ElementType` alias) is not in 4.x — it was removed at 4.0.0 
   tokenName })` (or `username`) mints an `ow_a_` account token named for the device and ends
   the sign-in session; only the token comes back. Refusals: `OwSignInError` with `reason`
   (`invalid_credentials`, `email_unverified`, `rate_limited`, `offline`, `mint_failed`, `failed`).
+- The sign-in core, `@onlyworlds/sdk/signin`: `beginSignIn(client, opts)` and
+  `finishSignIn(client, opts)` wrap the client's Sign in with OnlyWorlds, the second answering a
+  refusal as `{ ok: false, reason, sentence, resume }`; `worldsOf(client)` (account token) gives
+  `yours` and `shared` in name order with `ROLE_WORDS`; `readWayIn(text)` reads a pasted key,
+  world id, invite or address by its shape, sending nothing; `SIGN_IN_WORDS`, `signInSentence`,
+  `hasEnded`, `isSignInEnded` and `EXAMPLE_WORLD` (the public demo world). No screen is drawn.
 - A new world (since 4.66.0, account token): `account.createAccountWorld({ name, pin?, keyName?,
   source?, producer? })` makes it with one write key, returned once in `key`. `pin` only while
   the account has none (it becomes the account PIN); either mistake is a 422 with

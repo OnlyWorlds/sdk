@@ -13,9 +13,9 @@ import { buildSync } from 'esbuild';
 
 const DIST = fileURLToPath(new URL('../dist/index.js', import.meta.url));
 
-function bundle(name, { external = ['fflate'] } = {}) {
+function bundle(name, { external = ['fflate'], from = DIST } = {}) {
   return buildSync({
-    stdin: { contents: `import { ${name} } from ${JSON.stringify(DIST)}; console.log(${name});`, resolveDir: dirname(DIST), loader: 'js' },
+    stdin: { contents: `import { ${name} } from ${JSON.stringify(from)}; console.log(${name});`, resolveDir: dirname(from), loader: 'js' },
     bundle: true, external, minify: true, format: 'esm', platform: 'neutral', write: false, logLevel: 'silent',
   }).outputFiles[0].text;
 }
@@ -78,3 +78,26 @@ for (const name of ['trailByPlace', 'mapSpace', 'layoutOf', 'layoutByLinks3d']) 
 test('the control: a bundle that reads a world file carries the zip library', () => {
   assert.ok(FFLATE.test(bundle('readWorldFile', { external: [] })));
 });
+
+// The sign-in subpath: a tool that only reads pasted text carries none of the sentences, and a tool that
+// only signs in carries none of the readers' tables; the main entry carries none of the subpath.
+const SIGNIN = fileURLToPath(new URL('../dist/signin.js', import.meta.url));
+const SENTENCE = 'Nothing here needs an account.';
+for (const name of ['readWayIn', 'worldsOf', 'finishSignIn', 'isSignInEnded', 'EXAMPLE_WORLD']) {
+  test(`a bundle of ${name} alone from the sign-in subpath leaves the sign-in words and the layout tables out`, () => {
+    const text = bundle(name, { from: SIGNIN });
+    assert.ok(!text.includes(SENTENCE));
+    assert.ok(!text.includes(ANCHOR_DIGITS) && !text.includes(DIRECTION_DIGITS) && !text.includes('location, object, zone'));
+  });
+}
+
+test('the control: a bundle of SIGN_IN_WORDS keeps the words', () => {
+  assert.ok(bundle('SIGN_IN_WORDS', { from: SIGNIN }).includes(SENTENCE));
+});
+
+for (const name of ['OwV2Client', 'parseOwLink', 'detectKeyKind']) {
+  test(`a bundle of ${name} alone from the main entry carries none of the sign-in subpath`, () => {
+    const text = bundle(name);
+    assert.ok(!text.includes(SENTENCE) && !text.includes('Co-builder') && !text.includes('0695db52-5433-7332-8000-db7fe10da375'));
+  });
+}

@@ -2325,6 +2325,9 @@ const UNION_OWN = {
   'type OwConvertErrorReason': 'the import door\'s own refusals, held by test/convert-kanka.test.mjs',
   'OwConvertMadeName.source': 'the import doors\' made-name kinds, the same words as the Python package\'s MadeName.source',
   'OwKankaModule.status': 'the Kanka door\'s data file (src/convert/kanka.json, report.how), held by test/convert-kanka.test.mjs',
+  'type OwWorldRole': 'the sign-in core\'s role words: the account world row\'s owner and the member roles (OwMemberRole), held by test/signin-core.test.mjs',
+  'type OwWayInRefusal': 'the sign-in core\'s own reasons a pasted text is no way in, held by test/signin-core.test.mjs to its file of cases',
+  'OwWayIn.keyKind': 'detectKeyKind\'s four key kinds that read as a key, held by test/signin-core.test.mjs to its file of cases',
 };
 {
   const { unions, unseen } = sdkUnions();

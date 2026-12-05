@@ -29,6 +29,10 @@ const NOT_EXPORTED = {
   'convert.d.ts': {},
   'folder.d.ts': {},
   'mcp.d.ts': {},
+  'signin.d.ts': Object.fromEntries([
+    'ElementType', 'OwMemberRole', 'OwAccountWorld', 'OwSignInReason', 'OwSignInStorage', 'OwSignInBegin', 'OwSignInBegun',
+    'OwSignInComplete', 'OwAiToken', 'OwSignInResult', 'OwKeyKind', 'OwAddressForm', 'OwAddressReason', 'OwAddressReading',
+  ].map((n) => [n, 'exported from the main entry'])),
   'waymark.d.ts': {
     OwElementMark: 'exported from the main entry',
     OwTool: 'exported from the main entry',

@@ -101,7 +101,37 @@ await writer.patch('character', id, { image_url: image.url });
 - **A world on the account.** The account token lists the account's worlds (`listAccountWorlds()`), mints keys (`mintWorldKey`) and makes a world with its one write key (`createAccountWorld`, the key shown once); an account's first world sends `pin`, which becomes the account PIN. [A world on the account](https://docs.onlyworlds.com/docs/development/typescript-accounts#a-world-on-the-account)
 - **Invite links.** The owner makes, lists and revokes links with the account token (`createWorldLink`, `listWorldLinks`, `revokeWorldLink`); the invited person previews the code with `previewJoin` and accepts it with `acceptJoin`. [Invite links](https://docs.onlyworlds.com/docs/development/typescript-accounts#invite-links)
 - **Who is in a world.** `client.me()` says who a key is (its `membership` is what `created_by` holds on what it creates, and `reading_aids.charter` is the house rules, to read first), and `client.members()` lists the roster, the owner's row with id `null`. [Who is in a world](https://docs.onlyworlds.com/docs/development/typescript-accounts#who-is-in-a-world)
+- **Sign in with OnlyWorlds.** `@onlyworlds/sdk/signin` holds what every tool with a sign-in does the same way, with no screen; see [the sign-in core](#the-sign-in-core) below.
 - **Proposals.** A member can `propose` a change for the owner or a co-builder to accept or decline from `worldProposals()`. Under the world's switch an AI seat's edit throws `OwProposedError` (202) instead of writing; a person's key is never held. [Proposed changes](https://docs.onlyworlds.com/docs/development/typescript-accounts#proposed-changes)
+
+## The sign-in core
+
+`@onlyworlds/sdk/signin` is for a tool that offers Sign in with OnlyWorlds beside its own ways in. It draws nothing; it keeps the order, the words and the readings the same in every tool.
+
+```typescript
+import { OwV2Client } from '@onlyworlds/sdk';
+import { finishSignIn, readWayIn, worldsOf } from '@onlyworlds/sdk/signin';
+
+// On the return page: a refusal is answered, never thrown.
+const done = await finishSignIn(new OwV2Client(), { clientId: 'my-tool' });
+if (done.ok) {
+  const signedIn = new OwV2Client({ apiKey: done.signedIn.token });
+  const { yours, shared } = await worldsOf(signedIn);
+  for (const w of [...yours, ...shared]) console.log(w.name, w.roleWord);
+} else {
+  console.log(done.sentence ?? done.reason);
+}
+
+// What a person pasted, read from its shape alone: nothing is sent.
+const pasted = readWayIn('0000000001');
+if (pasted.kind === 'key') console.log(pasted.keyKind, pasted.demo); // legacy true
+```
+
+- `beginSignIn(client, opts)` and `finishSignIn(client, opts)` are the client's `signInWithOnlyWorlds` and `completeSignIn`; `finishSignIn` answers `{ ok: true, signedIn }` (the token, the account and `endsAt`) or `{ ok: false, reason, sentence, resume }`.
+- `worldsOf(client)` reads the account's worlds once and gives `yours` and `shared`, each by name (trimmed, without regard to case, by code point), then by id, with each world's role and its word from `ROLE_WORDS`.
+- `readWayIn(text)` tells a key, a world's id, an invite link or code and a world's address apart; anything else is `none` with a `reason`.
+- `SIGN_IN_WORDS` and `signInSentence(reason, { tool })` are the sign-in's words and its three sentences: cancelled, refused and ended.
+- `hasEnded(signedIn)` and `isSignInEnded(err, client)` say when a sign-in has ended. `EXAMPLE_WORLD` is the public demo world, to look at before anything is given.
 
 ## Finding and asking
 
