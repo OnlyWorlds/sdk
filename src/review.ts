@@ -40,7 +40,7 @@ export interface OwProposedMark {
 
 const DAY = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 
-/** Today as the profile writes a day, in UTC: keel reads a proposal as lapsed from midnight UTC of its `expires` day. */
+/** Today as the profile writes a day, in UTC: the server reads a proposal as lapsed from midnight UTC of its `expires` day. */
 function todayDay(): string {
   return new Date().toISOString().slice(0, 10);
 }

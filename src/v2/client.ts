@@ -1,8 +1,8 @@
 /**
- * keel v2 engine absorbed from an earlier v2 client (ow-v2-client v0.9.0),
+ * The server's v2 engine absorbed from an earlier v2 client (ow-v2-client v0.9.0),
  * wire-corrected against live staging fixtures 2026-07-18.
  *
- * OwV2Client -- thin typed fetch client for the keel v2 API.
+ * OwV2Client -- thin typed fetch client for the server's v2 API.
  *
  * Deliberately thin: no caching, no sync state, no retry policy -- those belong
  * to callers (sync engines, tools, games). What IS encoded here is the wire
@@ -34,7 +34,7 @@ const DEFAULT_BASE_URL = 'https://www.onlyworlds.com/api/v2';
 const DEFAULT_PAGE_SIZE = 100;
 const DEFAULT_CHANGES_PAGE_SIZE = 100;
 
-/** A join code is the part of an invite link after `#`: an empty or blank one, or no string, is refused before anything is sent (keel would answer it 404 as a bad code). */
+/** A join code is the part of an invite link after `#`: an empty or blank one, or no string, is refused before anything is sent (the server would answer it 404 as a bad code). */
 function joinCode(method: string, code: unknown): void {
   if (typeof code !== 'string' || code.trim() === '') {
     throw new TypeError(`${method}: the code is empty (it is the part of the invite link after #). Nothing was sent.`);
@@ -253,7 +253,7 @@ export class OwV2Client {
    * empty means the serving is partial (`cut.proposed` also counts proposed elements left out because
    * the component was not named). `compact: true` leaves out every empty section and an empty `cut`,
    * the frame and every null kept, and leaves out each element body's empty fields (`null`, `""`,
-   * `[]`, `{}`; `id`, `type` and `name` always stay), answered as `OwDraughtCompact`; left out, `compact=false` is sent, so the answer is the fixed `OwDraught` shape whatever the server's own default (keel's is `false` until 2027-05-02, when it becomes `true`; the MCP tool `get_draught` defaults to `true` already). A Message
+   * `[]`, `{}`; `id`, `type` and `name` always stay), answered as `OwDraughtCompact`; left out, `compact=false` is sent, so the answer is the fixed `OwDraught` shape whatever the server's own default (the server's is `false` until 2027-05-02, when it becomes `true`; the MCP tool `get_draught` defaults to `true` already). A Message
    * without the room mark is placed as any Narrative unless `messages` is named, when it is there
    * and in no other section; a room-marked Message is in `messages` or nowhere. `lens` (a lens id)
    * adds `lenses`, one frame with that lens read for this key's own view (beside `depth` or `budget`
@@ -338,7 +338,7 @@ export class OwV2Client {
   /**
    * POST /{type}/ -- create one element, minting an id on the client when you leave id out.
    * With an `idempotencyKey`, the minted id is derived from the key (a UUIDv5, the same one the
-   * Python package mints), so a retry with the same key and element sends the same body and keel
+   * Python package mints), so a retry with the same key and element sends the same body and the server
    * replays its first answer: nothing is written twice, and the stored 201 comes back. Without a
    * key, a fresh UUIDv7. You may still supply your own id. A new create meant to write again
    * (an undo that re-creates) needs a new key, or none: within 24 h a reused key only replays.
@@ -465,7 +465,7 @@ export class OwV2Client {
    * response carries wasReplay:true (read from the Idempotent-Replay header).
    * After an atomic:true request with errors:true NOTHING was written, yet the slots of
    * the items that would have succeeded still say 201 with the ids and timestamps they
-   * would have had (keel's "counterfactual 201s"): do not record those ids as created.
+   * would have had (the server's "counterfactual 201s"): do not record those ids as created.
    * An AI seat's item on an existing element, in a world that takes its writes as
    * proposals, answers a slot `{status: 202, id, proposal}`: never thrown, the
    * element unchanged, the slot's `proposal` the row a keeper decides.
@@ -521,11 +521,11 @@ export class OwV2Client {
    * Reset rule: a 409 `resync_required` (err.isResyncRequired) means the key's
    * view changed (a guest's slice, an element unhidden from a contributor, or its role): drop
    * the cursor and walk from zero. For what the local copy holds that the walk no longer names,
-   * read err.resyncReason (while keel's hidden mark is on): `role`, keep it; `view`,
-   * drop it (as for a delete row with reason `hidden`). Without a reason, keep it (keel's own
+   * read err.resyncReason (while the server's hidden mark is on): `role`, keep it; `view`,
+   * drop it (as for a delete row with reason `hidden`). Without a reason, keep it (the server's own
    * words; sharing is forward-only). Never empty a copy on your own.
    * Citizenship: heaviest route on the platform; default page size is polite.
-   * keel sends the cursor of a page at the head as a number (an empty page, for a key
+   * The server sends the cursor of a page at the head as a number (an empty page, for a key
    * whose cursor carries no epoch); it is handed back as a string, like every cursor here.
    * `after`: only the changes made at or after an ISO 8601 time (`updated_at` of an
    * upsert, `deleted_at` of a delete; no offset means UTC). A filter, not a position: the order,
@@ -533,7 +533,7 @@ export class OwV2Client {
    * back as `since` with the same `after` until `has_more` is false (`changesAll` does). "Since
    * yesterday" by the clock; a kept cursor is still the exact "since my last visit". Anything
    * that is not a date and time is a 422 naming `after`.
-   * An account token (since 4.229.0, keel's of 2026-12-01) reads the feed of the world the client's
+   * An account token (since 4.229.0, the server's of 2026-12-01) reads the feed of the world the client's
    * `world` names (`world=<id>`), as the person's own access there: a guest's or a contributor's
    * slice as for their key, a world they cannot read a 404. Without `world` set it is a TypeError
    * before sending. Keep a cursor and a tag per world and per signed-in person, never shared.
@@ -553,16 +553,16 @@ export class OwV2Client {
    * poll's, so a missed tick never drops a change) and walk changesAll only when it moved;
    * a head below yours means the server rewound: walk again from zero. `epoch` is a
    * guest's or a contributor's view epoch (null for other keys): it can move with `head` unchanged, so walk on
-   * either move. `epoch_reason` (while keel's hidden mark is on; absent otherwise)
+   * either move. `epoch_reason` (while the server's hidden mark is on; absent otherwise)
    * says why the epoch last moved, `role` or `view` (see OwChangesPage.epoch_reason).
-   * keel returns the owner's cursor as a number; it is handed back as a
+   * The server returns the owner's cursor as a number; it is handed back as a
    * string, like every cursor here.
    *
-   * Conditional (4.57.0): keel tags the answer with an ETag that covers the head and
+   * Conditional (4.57.0): the server tags the answer with an ETag that covers the head and
    * the epoch, so a view change moves it too. The client keeps the last tag and sends it as
-   * If-None-Match on its next head read. When nothing moved, keel answers 304 with no body, and
+   * If-None-Match on its next head read. When nothing moved, the server answers 304 with no body, and
    * this returns the `head`, `cursor` and `epoch` from the last 200 with `unchanged: true`
-   * (no `epoch_reason`); every 200 says `unchanged: false`. keel refunds a 304 against the
+   * (no `epoch_reason`); every 200 says `unchanged: false`. The server refunds a 304 against the
    * request budget, so a poll that mostly sees nothing costs little. A poller: read the head,
    * sleep when `unchanged`, walk changesAll when `head` or `epoch` moved past what you applied.
    * The interval is yours; the client never sleeps or polls on its own. The tag is kept per
@@ -715,7 +715,7 @@ export class OwV2Client {
    * size in bytes, label (or null), who added it (`added_by.agent` is true when an agent did,
    * `added_by.owner` when the world's current owner did) and when. Any key that may read the element; a file is seen by whoever may see its
    * element, and an element the key cannot see answers 404 `not_found`. Returns the rows
-   * (keel sends them as `{ data }`, with no paging). Files never ride on the element: they
+   * (the server sends them as `{ data }`, with no paging). Files never ride on the element: they
    * are not in its body, its `change_seq` or /changes.
    */
   async listFiles(type: ElementType | string, id: string): Promise<OwFileRow[]> {
@@ -740,7 +740,7 @@ export class OwV2Client {
    * is sent, when the extension is not one of .pdf .txt .md .markdown .json .csv .yaml .yml
    * .toml .zip); `size` is the file's size in bytes; `label` (at most 80 characters) is a
    * field of the element's type the file belongs to, or your own words. Short-lived (`exp`,
-   * 10 minutes) and single-use. Sends no Idempotency-Key, by keel's rule: the single-use
+   * 10 minutes) and single-use. Sends no Idempotency-Key, by the server's rule: the single-use
    * ticket is the idempotency, and a second call is a second ticket.
    *
    * Use it directly to send the bytes yourself: POST them, raw, to `upload_url` with
@@ -765,7 +765,7 @@ export class OwV2Client {
     const kind = req.kind ?? requireFileKind(name);
     const body: Record<string, unknown> = { name, kind, size };
     if (req.label !== undefined) body.label = req.label;
-    // An agent client declares itself here, the one files route keel's document lists it on:
+    // An agent client declares itself here, the one files route the API document lists it on:
     // the upload's added_by.agent then reads true.
     return this.request('POST', `/${seg('type', type)}/${seg('id', id)}/files`, { body, write: true }) as Promise<OwFileTicket>;
   }
@@ -913,7 +913,7 @@ export class OwV2Client {
   async redeemJoin(code: string, opts: { name?: string; agentName?: string; character?: string } = {}): Promise<OwJoined> {
     joinCode('redeemJoin', code);
     only('redeemJoin', opts, ['name', 'agentName', 'character']);
-    // keel's document types the three as strings, never null: a null option is left out, as undefined is.
+    // The API document types the three as strings, never null: a null option is left out, as undefined is.
     const body: Record<string, unknown> = { code };
     if (opts.name != null) body.name = opts.name;
     if (opts.agentName != null) body.agent_name = opts.agentName;
@@ -930,7 +930,7 @@ export class OwV2Client {
    * `email` and `username`; both or neither is a TypeError before anything is sent.
    *
    * Works on a client with no key, and sends no key whatever this client holds. Three
-   * requests: a sign-in at keel's sign-in service (`{baseUrl}/auth/app/v1/auth/login`), which
+   * requests: a sign-in at the server's sign-in service (`{baseUrl}/auth/app/v1/auth/login`), which
    * answers with a short-lived session; `POST /account/tokens` with that session, which mints
    * the token; then the session is ended, whether the mint worked or not. Only the token is
    * kept: the password is sent once and held nowhere, and the session never leaves this call.
@@ -939,9 +939,9 @@ export class OwV2Client {
    *
    * A refusal is an `OwSignInError` whose `reason` says why: `invalid_credentials` (wrong
    * email, username or password), `email_unverified` (the account's email address is not
-   * confirmed yet), `rate_limited` (too many attempts; `retryAfter` when keel sent it),
-   * `offline` (keel was not reached), `mint_failed` (signed in, but no token was made) or
-   * `failed` (anything else, with keel's message). The password is never in an error.
+   * confirmed yet), `rate_limited` (too many attempts; `retryAfter` when the server sent it),
+   * `offline` (the server was not reached), `mint_failed` (signed in, but no token was made) or
+   * `failed` (anything else, with the server's message). The password is never in an error.
    */
   async signInWithPassword(opts: {
     email?: string;
@@ -964,7 +964,7 @@ export class OwV2Client {
     }
 
     const auth = `${this.baseUrl}/auth/app/v1`;
-    // Any text keel sends back is shown only if it does not hold the password.
+    // Any text the server sends back is shown only if it does not hold the password.
     const safe = (text: unknown, fallback: string): string =>
       typeof text === 'string' && text !== '' && !text.includes(password) ? text : fallback;
 
@@ -1037,7 +1037,7 @@ export class OwV2Client {
       const row = await readJsonBody(minted) as Record<string, unknown> | null;
       const token = row?.token;
       if (minted.status !== 201 || typeof token !== 'string' || token === '') {
-        // keel's envelope: { error: { code, message, ... } }.
+        // The server's envelope: { error: { code, message, ... } }.
         const err = row && typeof row.error === 'object' && row.error !== null
           ? row.error as { code?: unknown; message?: unknown } : undefined;
         const said = err?.code;
@@ -1178,7 +1178,7 @@ export class OwV2Client {
    * `role` is at most your own (the owner may give any; default contributor, or your own role
    * when that is lower); `character` is `new` (default: a Character of its own), `none`, or
    * `mine` (members only: it plays the Character you play). 201 with `key`, `pin` and the
-   * `.env` lines in `env`, shown in this answer only. Sends no Idempotency-Key, by keel's rule:
+   * `.env` lines in `env`, shown in this answer only. Sends no Idempotency-Key, by the server's rule:
    * a replay would have to keep the key. If the answer is lost, listSeats shows the seat without
    * its key: rekeySeat gives it a new one (or removeSeat and make another). Needs the client's `ow_a_` token.
    */
@@ -1212,7 +1212,7 @@ export class OwV2Client {
    * POST /account/worlds/{worldId}/seats/{seatId}/key -- a new key and secret for a seat whose AI
    * lost its own: its sponsor or the world's owner may. The old key and secret stop at once;
    * nothing else about the seat changes. 201 with the same shape as createSeat (`key`, `pin`,
-   * `env`), shown in this answer only. No Idempotency-Key, by keel's rule: if this answer is lost
+   * `env`), shown in this answer only. No Idempotency-Key, by the server's rule: if this answer is lost
    * too, ask for another new key. Needs the client's `ow_a_` token.
    */
   async rekeySeat(worldId: string, seatId: string): Promise<OwSeatCreated> {
@@ -1250,7 +1250,7 @@ export class OwV2Client {
    * in the row's list is kept, hidden or not. A lens in the list that you cannot see stays at its
    * place, outside the 20, and the answer's `lenses` is the list as you are shown it, with
    * `x_served_trimmed` naming `lenses` when one was kept. The answer is `{id, role, kind, lenses}`
-   * (keel's `MemberLenses`), `id` null and `role` and `kind` `owner` for the owner's own list. The body is `{ lenses }` and
+   * (the server's `MemberLenses`), `id` null and `role` and `kind` `owner` for the owner's own list. The body is `{ lenses }` and
    * nothing else: a role, Character or sponsor change is not sent here. Needs the client's `ow_a_` token.
    */
   async setMemberLenses(worldId: string, memberId: string, lensIds: string[] | null): Promise<OwMemberLenses> {
@@ -1309,7 +1309,7 @@ export class OwV2Client {
    * contributor, a guest, an AI seat or a player seat, whose read key is enough). `fields` is
    * cleaned as patch() cleans a body (a read body's server keys stripped; a known-of stub is a
    * TypeError before sending) and names only fields this key's view of the element holds;
-   * `evidence` is 1 to 2,000 characters; `expires` 1 to 365 days out (keel's default 30). keel
+   * `evidence` is 1 to 2,000 characters; `expires` 1 to 365 days out (the server's default 30). The server
    * keeps `base`, the element's values for those fields now. With an `idempotencyKey`, a retry
    * with the same key and body replays the first answer for 24 h: no second proposal. Returns the
    * row. Refusals: 422 `field_not_visible` (`err.isFieldNotVisible`), 422 `too_many_open`
@@ -1333,7 +1333,7 @@ export class OwV2Client {
     checkKinds(type, fields, 'propose');
     const body: Record<string, unknown> = { fields: sanitizePayload(fields), evidence: input.evidence };
     if (input.expires !== undefined) body.expires = input.expires;
-    // X-OW-Client is a header keel's document lists here (kept as the row's `client`); X-OW-Agent is not.
+    // X-OW-Client is a header the API document lists here (kept as the row's `client`); X-OW-Agent is not.
     const out = await this.request('POST', proposalsPath(type, id), {
       elementWrite: true,
       body,
@@ -1344,13 +1344,13 @@ export class OwV2Client {
 
   /**
    * GET /{type}/{id}/proposals -- one element's proposals, newest first: every row for the
-   * owner's and a co-builder's keys, a member's own for any other. `state` is `open` by keel's
+   * owner's and a co-builder's keys, a member's own for any other. `state` is `open` by the server's
    * default (not past `expires`), or `lapsed`, `accepted`, `declined`, `all`; `since` keeps rows
    * whose `updated_at` is at or after it; `limit` defaults to the client's pageSize. Any member
    * key that reads the element, a read key included; the owner's read key reads every row.
    *
    * A poll (4.221.0): every 200 carries `etag`; pass it back as `ifNoneMatch` and, while nothing in
-   * the list moved, keel answers 304 (refunded against the request budget) and this returns
+   * the list moved, the server answers 304 (refunded against the request budget) and this returns
    * `{ unchanged: true, etag }` with no rows. The caller holds the tag; the client keeps none.
    */
   listProposals(type: ElementType | string, id: string, opts: OwProposalQuery & { ifNoneMatch: string }): Promise<(OwProposalList & OwListTagged) | OwListUnchanged>;
@@ -1368,14 +1368,14 @@ export class OwV2Client {
    * apart by `kind`: `proposal`, a proposed change to an element (OwProposal), and
    * `new_element`, an element written as proposed, carrying `x_review_proposed`
    * (OwProposedNewElement: settle it with reviewNewElement). A marked element is listed under
-   * `open`, `lapsed` and `all`, never `accepted` or `declined`; keel reads at most the 500 newest.
+   * `open`, `lapsed` and `all`, never `accepted` or `declined`; the server reads at most the 500 newest.
    * Every row for the owner's and a co-builder's keys, a member's own for any other. The query is
    * listProposals', plus `element` (one element's rows, by id). The cursor is opaque: pass
    * `next_cursor` back as it came. Any member key, a read key included; the owner's read key (or
    * write key, no PIN needed) reads every row; a demo key and the keyless public view get a 404.
    *
    * A poll (4.221.0), as listProposals': every 200 carries `etag`, and `ifNoneMatch` with it answers
-   * `{ unchanged: true, etag }` while nothing moved. keel's tag covers the whole queue the key sees
+   * `{ unchanged: true, etag }` while nothing moved. The server's tag covers the whole queue the key sees
    * (a new proposal or mark, a settled one or a lapse moves it), whatever `element` or `state` asks.
    */
   worldProposals(opts: OwWorldProposalQuery & { ifNoneMatch: string }): Promise<(OwWorldProposalList & OwListTagged) | OwListUnchanged>;
@@ -1442,13 +1442,13 @@ export class OwV2Client {
     if (opts?.decision !== 'accept' && opts?.decision !== 'decline') {
       throw new TypeError(`reviewNewElement: decision must be 'accept' or 'decline', got ${JSON.stringify(opts?.decision) ?? String(opts?.decision)}. Nothing was sent.`);
     }
-    // keel takes `{decision: accept}` or `{decision: decline, reason?}`: a reason with an accept is its 422
+    // The server takes `{decision: accept}` or `{decision: decline, reason?}`: a reason with an accept is its 422
     if (opts.reason !== undefined && opts.decision !== 'decline') {
       throw new TypeError('reviewNewElement: a reason goes with a decline only. Nothing was sent.');
     }
     const body: Record<string, unknown> = { decision: opts.decision };
     if (opts.reason !== undefined) body.reason = opts.reason;
-    // X-OW-Client is a header keel's document lists here; X-OW-Agent is not.
+    // X-OW-Client is a header the API document lists here; X-OW-Agent is not.
     const path = `/${seg('type', type)}/${seg('id', id)}/review`;
     const answer = await this.request('POST', path, { elementWrite: true, body });
     // the key the decision settles: an accept answers { element }, a decline { deleted }
@@ -1477,7 +1477,7 @@ export class OwV2Client {
 
   /**
    * POST /account/worlds -- make a world on the account, with its one write key. `name` is required
-   * (1 to 255 characters, not blank; keel trims it). `pin` is the account PIN, 4 digits. An account
+   * (1 to 255 characters, not blank; the server trims it). `pin` is the account PIN, 4 digits. An account
    * with no PIN must send one (1000-9999): it becomes the account PIN and the write wall on every
    * world of the account; left out, a 422 with `param: 'pin'` (`err.param`) and nothing made. An
    * account with a PIN may send it to have it checked before the world is made: a wrong one is a 401
@@ -1489,7 +1489,7 @@ export class OwV2Client {
    * makes the world from a folder: kept on the World as given, served by getWorld() as `origin`.
    * Only the keys given are sent, `keyName` as `key_name`. 201: the world's row, as
    * listAccountWorlds lists it, with the full write key once in `key`. Account token only. Sends no
-   * Idempotency-Key (keel takes one since 2026-11-07, and a replay answers the world without `key`):
+   * Idempotency-Key (the server takes one since 2026-11-07, and a replay answers the world without `key`):
    * if the answer is lost, the world is in listAccountWorlds, and mintWorldKey gives it a key.
    */
   async createAccountWorld(opts: OwCreateAccountWorldInput): Promise<OwCreatedAccountWorld> {
@@ -1674,7 +1674,7 @@ export class OwV2Client {
     // uses are required here: without them the same route mints a full account token
     const body = aiTokenParams('mintAiToken', uses ?? null, opts.lifetimeMinutes);
     if (opts.name !== undefined) {
-      // keel counts code points (Python's len), not UTF-16 units
+      // The server counts code points (Python's len), not UTF-16 units
       if (typeof opts.name !== 'string' || [...opts.name].length > 255) {
         throw new TypeError(`mintAiToken: name is a string of at most 255 characters, got ${JSON.stringify(opts.name)}. Nothing was sent.`);
       }
@@ -1714,7 +1714,7 @@ export class OwV2Client {
    * state, on success and on refusal; a return with another state leaves the sign-in pending;
    * the SDK keeps no token: the tool does. Refusals are `OwSignInError`: `state_mismatch` (no
    * pending sign-in, a different state, or the wrong page; nothing sent), `cancelled` (the person
-   * pressed Cancel on onlyworlds.com; nothing sent), `invalid_grant` (keel's 400: used, expired, or
+   * pressed Cancel on onlyworlds.com; nothing sent), `invalid_grant` (the server's 400: used, expired, or
    * another client's code), `rate_limited`, `offline`, `failed`. Each carries `resume` (the one given to
    * `signInWithOnlyWorlds`, or null) and, when the server answered, its `status`, `code` and, when its
    * answer named a field, `param`: a 422 that refused the AI door token asked here names `ai_uses` or
@@ -1760,7 +1760,7 @@ export class OwV2Client {
    * found for them (`slice`: id, lowercase type, name, optional anchor; build it from
    * lookupWorld's hits), sorted by the same proxy as ask into rows to review: `make`, `add_to`,
    * `link`, `ask`. Nothing is written; the app applies what the user accepts. Every id in a
-   * row is from the slice; keel moves any other row to `not_proposed` with its reason.
+   * row is from the slice; the server moves any other row to `not_proposed` with its reason.
    * The same account token, token rating (it spends the tokens it uses), own AI key and `paid_by`,
    * and refusals as ask. 422
    * names the param: notes 1 to 8, each up to 4,000 characters and 16,000 in all (text
@@ -1886,12 +1886,12 @@ export class OwV2Client {
       allowEmpty?: boolean;
       replayAware?: boolean;
       /** A `change_seq` to send as `If-Match`; a whole number, else TypeError before sending. */
-      /** A write keel's document lists X-OW-Agent on (the element writes, the links route, bulk, adopt, the file ticket): where an agent client sends it. Hide, unhide, setMyCharacter and mintWorldKey are not, and keel reads no agent there. */
+      /** A write the API document lists X-OW-Agent on (the element writes, the links route, bulk, adopt, the file ticket): where an agent client sends it. Hide, unhide, setMyCharacter and mintWorldKey are not, and the server reads no agent there. */
       write?: boolean;
-      /** One of the writes keel reads X-OW-Client on (create, put, patch, delete, links, bulk, adopt, propose, accept, review, and an AI use's call): where the client's name goes. */
+      /** One of the writes the server reads X-OW-Client on (create, put, patch, delete, links, bulk, adopt, propose, accept, review, and an AI use's call): where the client's name goes. */
       elementWrite?: boolean;
       /**
-       * A write keel may answer 202 with `{proposal}` (put, patch, links): a 202 then
+       * A write the server may answer 202 with `{proposal}` (put, patch, links): a 202 then
        * throws an OwProposedError instead of returning a body that is not the element.
        */
       proposable?: boolean;
@@ -1908,14 +1908,14 @@ export class OwV2Client {
       /** Passed to fetch as given: a browser finishes the request after the page closes. */
       keepalive?: boolean;
       /**
-       * A GET keel serves an account token, or no key, with `world=<id>` (element list and get, search,
+       * A GET the server serves an account token, or no key, with `world=<id>` (element list and get, search,
        * the world GET). On a client with `world` set, `world=<id>` is added to the query. On an
        * account client every other route but /account, and on a keyless client every other route
        * that needs a credential, is a TypeError before sending.
        */
       worldRead?: boolean;
       /**
-       * A route keel's document declares the account token on beside the world key (worldLenses,
+       * A route the API document declares the account token on beside the world key (worldLenses,
        * setMyLenses, members): an account client sends it with its Bearer token. `'path'`: the path names the
        * world, and nothing is added. `'world'`: the world is named with `world=<id>`, added from the
        * client's `world`, and an account client without `world` set is a TypeError before sending.
@@ -1962,7 +1962,7 @@ export class OwV2Client {
       } else if (this.keyKind !== 'none') {
         // A keyless client reaches here only for a world read with `world` set: no credential at all.
         headers['API-Key'] = this.apiKey;
-        // The PIN only where keel checks it (ruled 2026-10-22): keel verifies a PIN
+        // The PIN only where the server checks it (ruled 2026-10-22): the server verifies a PIN
         // wherever it is sent (argon2, 64 MiB each), and scripts reading with it OOM-killed staging on
         // a cold cache (2026-10-22). Sent on every write (any method but GET), on GET /me, the
         // test-connection read, and on every request of a 10-digit legacy key, which
@@ -1977,10 +1977,10 @@ export class OwV2Client {
     if (opts.ifMatch !== undefined) headers['If-Match'] = `"${opts.ifMatch}"`;
     if (opts.ifNoneMatch !== undefined) headers['If-None-Match'] = opts.ifNoneMatch;
     // X-OW-Agent: presence is the declaration, the value is never stored. Opt-in only, and
-    // on the element writes alone, the operations keel's document declares it on.
+    // on the element writes alone, the operations the API document declares it on.
     if (this.agent && opts.write) headers['X-OW-Agent'] = '1';
-    // X-OW-Client: the client's own name, on the element writes and the AI use's call, where keel reads it, never on a
-    // read, nor on the other writes (hide, the file ticket, setMyCharacter, a key), where keel ignores it.
+    // X-OW-Client: the client's own name, on the element writes and the AI use's call, where the server reads it, never on a
+    // read, nor on the other writes (hide, the file ticket, setMyCharacter, a key), where the server ignores it.
     if (opts.elementWrite) headers['X-OW-Client'] = this.clientName;
 
     // Encoded before the try: a body JSON cannot hold (a BigInt, a cycle) throws its own TypeError,
@@ -2057,11 +2057,11 @@ const READ_ONLY_FIELDS = ['world', 'type', 'created_at', 'updated_at', 'change_s
 
 /**
  * The world's own read-only keys, stripped by patchWorld on top of READ_ONLY_FIELDS: the public
- * page's two (set on the world page), `public_read` (the same 422, keel's recipe) and
+ * page's two (set on the world page), `public_read` (the same 422, the server's recipe) and
  * `agent_narrator_rule` (the owner's switch on the world page; a 422 naming it, measured on
  * staging 2026-10-22), and `agent_writes_proposed` (the owner's switch on the world page,
- * readOnly in keel's `World`), `origin` (served on GET, an unknown key on PATCH, a 422;
- * it is written as the plain keys `source` and `producer`, which pass) and `id` (readOnly in keel's
+ * readOnly in the server's `World`), `origin` (served on GET, an unknown key on PATCH, a 422;
+ * it is written as the plain keys `source` and `producer`, which pass) and `id` (readOnly in the server's
  * `World`, and not a key PATCH takes: the same 422). `owner_character` is accepted by the server and
  * left in. The extension keys (`x_*`, `atlas_*`, `shadow_*`) pass, as on an element write. Kept
  * apart so an element write never loses a field of these names.
@@ -2075,7 +2075,7 @@ const PATH_TYPE = /^[a-z][a-z0-9_]*$/;
 const PATH_VALUE = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
 
 /**
- * One caller value as one path segment, or a TypeError before anything is sent. keel decodes an escaped
+ * One caller value as one path segment, or a TypeError before anything is sent. The server decodes an escaped
  * slash before it routes (`/character/<id>%2Fhidden` reaches the hide route), so escaping alone cannot
  * keep a value in its segment: a value that is not one segment is refused, and what passes is escaped too.
  */
@@ -2111,21 +2111,21 @@ async function proposedFromResponse(res: Response, method: string, path: string)
  * beyond `world` (world identity comes from the key), the server 422s on
  * created_at / type / change_seq. Round-tripped read bodies carry all five, so
  * stripping (rather than throwing) keeps a read body directly writable.
- * `known_of` is an unknown field to keel's write path (a 422) and
+ * `known_of` is an unknown field to the server's write path (a 422) and
  * is stripped too; a body where it is `true` never gets here (refuseKnownOf).
  */
-/** The deepest request body keel's reader takes, its top counted as 1 (it answers 422 past it). */
+/** The deepest request body the server's reader takes, its top counted as 1 (it answers 422 past it). */
 const BODY_MAX_DEPTH = 256;
 
 /**
  * A request body as the JSON text sent, or a TypeError before anything is sent, in the Python
- * package's words, for the two bodies keel cannot read as written:
+ * package's words, for the two bodies the server cannot read as written:
  *
  * - nested more than `BODY_MAX_DEPTH` (256) deep, counted in the text itself (an object or array at
- *   the top is depth 1): keel's reader of a body takes no more and answers 422. A body too deep for
- *   `JSON.stringify` to walk is the same refusal. What keel stores is held to the standard's 200,
- *   counted from the level a value is stored at (an element, inside a `bulk` item too), and keel
- *   refuses past that by name: so no value keel would store is refused here.
+ *   the top is depth 1): the server's reader of a body takes no more and answers 422. A body too deep for
+ *   `JSON.stringify` to walk is the same refusal. What the server stores is held to the standard's 200,
+ *   counted from the level a value is stored at (an element, inside a `bulk` item too), and the server
+ *   refuses past that by name: so no value the server would store is refused here.
  * - a non-finite number (NaN, either infinity) anywhere in it, named with its place. `JSON.stringify`
  *   writes one as `null`, and a `null` clears the field without a word.
  *
@@ -2186,13 +2186,13 @@ function sanitizePayload<T extends Record<string, unknown>>(payload: T): Record<
 /**
  * An element write of a known-of stub is a TypeError before
  * anything is sent. A stub's empty fields are not the element's values: stripping the
- * marker and sending the rest would turn keel's 422 into a write that blanks the
+ * marker and sending the rest would turn the server's 422 into a write that blanks the
  * element (a PUT replaces it whole; a PATCH clears every field it names) for anyone
  * whose key may write it, such as an owner pushing a copy a player made.
  */
 /**
- * Refuse, before sending, a value keel would store as something else, as the Python package's
- * `check_kinds` does. keel is lenient by design: it stores `int(value)` for an integer field
+ * Refuse, before sending, a value the server would store as something else, as the Python package's
+ * `check_kinds` does. The server is lenient by design: it stores `int(value)` for an integer field
  * (`2.5` as `2`, `"7"` as `7`, `true` as `1`) and the text of any other value in a text field (a
  * list as `"['a', 'b']"`, `12` as `"12"`), each with a 200 (measured on production 2026-11-28). So
  * an integer field takes a whole number (never a boolean), a text field a string, each or `null`.
@@ -2229,7 +2229,7 @@ function shownValue(value: unknown): string {
 }
 
 /**
- * One conditional list read (4.221.0): the page with its tag, or `{ unchanged: true }` on keel's 304.
+ * One conditional list read (4.221.0): the page with its tag, or `{ unchanged: true }` on the server's 304.
  * A module function, not a method, so the client's method set stays its public calls.
  */
 async function taggedList<T extends object>(
@@ -2302,7 +2302,7 @@ function readReplayHeader(headers: Headers): boolean {
  * which carry nibble 7 too but are seconds-first), so never order elements by id:
  * use created_at for creation order (change_seq is last-write order). v7 is a DEFAULT, never a
  * requirement -- caller-supplied v4 ids stay valid forever (ruling,
- * 2026-09-28; keel mints v7 server-side too, layout per keel core/ids.py).
+ * 2026-09-28; the server mints v7 server-side too, layout per the server's core/ids.py).
  */
 function mintUuid(now: number = Date.now()): string {
   const c: Crypto | undefined = (globalThis as { crypto?: Crypto }).crypto;
@@ -2347,9 +2347,9 @@ export const FILE_EXTENSIONS: Readonly<Record<string, OwFileKind>> = Object.free
 });
 
 /**
- * The kind a file name's extension gives, read as keel reads it: the last path part, then
+ * The kind a file name's extension gives, read as the server reads it: the last path part, then
  * what follows its last dot, which must have something before it. `undefined` when there is
- * none or keel takes no file with it (uploadFile then refuses before any request).
+ * none or the server takes no file with it (uploadFile then refuses before any request).
  */
 export function fileKindOf(name: string): OwFileKind | undefined {
   const base = name.split(/[\\/]/).pop() ?? '';
@@ -2358,7 +2358,7 @@ export function fileKindOf(name: string): OwFileKind | undefined {
   return Object.prototype.hasOwnProperty.call(FILE_EXTENSIONS, ext) ? FILE_EXTENSIONS[ext] : undefined;
 }
 
-/** fileKindOf, or a TypeError naming the extensions keel takes. */
+/** fileKindOf, or a TypeError naming the extensions the server takes. */
 function requireFileKind(name: string): OwFileKind {
   const kind = fileKindOf(name);
   if (!kind) {
@@ -2483,7 +2483,7 @@ function worldOf(value: unknown, keyKind: OwKeyKind): string | undefined {
   return value;
 }
 
-/** keel's rule for X-OW-Client, exact here: keel trims and stores null for anything else, this package refuses it. */
+/** The server's rule for X-OW-Client, exact here: the server trims and stores null for anything else, this package refuses it. */
 const CLIENT_NAME_RULE = /^[a-z0-9-]{1,32}$/;
 const DEFAULT_CLIENT_NAME = 'sdk';
 
@@ -2496,7 +2496,7 @@ function clientNameOf(value: unknown): string {
 }
 
 // An empty value is dropped, except for the keys in `keepEmpty`: a list filter's empty value is a
-// filter of its own on keel (`supertype=` lists the elements with none, `characters=` a Message to
+// filter of its own on the server (`supertype=` lists the elements with none, `characters=` a Message to
 // everyone, a single link's the elements linking to nothing), so dropping it listed every element.
 function buildQuery(params: Record<string, string | number | boolean | undefined>, keepEmpty?: ReadonlySet<string>): string {
   const q = new URLSearchParams();

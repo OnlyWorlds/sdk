@@ -34,7 +34,7 @@ against live data). The v1 surface (`OnlyWorldsClient`, the `ElementType` enum) 
   `current`; the server never merges, the client decides.
 - Polling: `changesHead()` (since 4.15.0) gives `{head, cursor, epoch, unchanged}` without a
   page; walk only when `head` or `epoch` moved past what you last applied. Since 4.57.0 it
-  sends the last ETag as `If-None-Match`: a 304 (refunded by keel) comes back as the held
+  sends the last ETag as `If-None-Match`: a 304 (refunded by the server) comes back as the held
   values with `unchanged: true`. The client never sleeps or picks an interval.
 - World-meta changes do NOT appear in `/changes` — poll `GET /world` separately.
 - Extension fields: `x_<toolname>_*` is the sanctioned namespace for tool-specific state;
@@ -44,10 +44,10 @@ against live data). The v1 surface (`OnlyWorldsClient`, the `ElementType` enum) 
   `characters=<id>` on types with a `characters` link. Any other filter key — and
   `?ordering=` — returns 422 naming the accepted ones. Sort client-side.
 - Images: `uploadImage(bytes)` returns `{ url, ... }`; set `url` as `image_url`. The bytes go
-  to the edge with a single-use ticket from keel, never with the API key. `removeImage(urlOrKey)`
+  to the edge with a single-use ticket from the server, never with the API key. `removeImage(urlOrKey)`
   takes one back (its uploader or the world's owner); it leaves `image_url` on elements as is.
 - Files on elements: `listFiles(type, id)`, `uploadFile(type, id, bytes, { name?,
-  label?, onProgress? })` (ticket from keel, bytes to the upload host; the kind from the name's
+  label?, onProgress? })` (ticket from the server, bytes to the upload host; the kind from the name's
   extension), `fileDownloadLink(type, id, fileId)` (a 5-minute link: fetch it at once, never
   store it), `removeFile(type, id, fileId)`, `worldFiles()` (`used_bytes` of `cap_bytes`).
   pdf, txt, md, json, csv, yaml, toml, or a world's bundle zip; 25 MB a file, 250 MB a world.
@@ -137,7 +137,7 @@ against live data). The v1 surface (`OnlyWorldsClient`, the `ElementType` enum) 
   reads one back. No calendar or a broken one is null: show the bare number. In a page with no
   build step, import the same names from `@onlyworlds/sdk/calendar` (since 4.199.0): one file
   that imports nothing.
-- Ids: the client mints **UUIDv7** on an id-less `create` (since 4.2.0; keel mints v7 too).
+- Ids: the client mints **UUIDv7** on an id-less `create` (since 4.2.0; the server mints v7 too).
   A v4 or v7 id you supply is accepted. **Never sort elements by id**: worlds mix v7, v4
   and legacy `06x…` ids (nibble 7 too, but seconds-first). For creation order use
   `created_at`; `change_seq` is last-write order, not creation.
@@ -145,7 +145,7 @@ against live data). The v1 surface (`OnlyWorldsClient`, the `ElementType` enum) 
   returns 409 `id_conflict` (`err.isIdConflict`; retrying won't help). `/bulk` never throws:
   check each slot for `status: 409` with `error.code: 'id_conflict'`. A different 409, `idempotency_error`, means an
   Idempotency-Key was reused with another body (`err.isIdempotencyConflict`).
-- Under load keel answers 503 `server_busy` with `Retry-After` (`err.isBusy`, `err.retryAfter`
+- Under load the server answers 503 `server_busy` with `Retry-After` (`err.isBusy`, `err.retryAfter`
   in seconds). The client does not retry for you; back off and retry yourself. Works the same
   in browsers.
 - `created_by` rides every element read: the id of the membership that created it, `null` for
@@ -154,7 +154,7 @@ against live data). The v1 surface (`OnlyWorldsClient`, the `ElementType` enum) 
   they created: anything else is 403 `not_author` (`err.isNotAuthor`; retrying will not help).
   `/bulk` reports it per slot, not as a throw.
 - **If you are an agent, say so** (since 4.26.0): `new OwV2Client({ ..., agent: true })` sends
-  `X-OW-Agent` on every element write, and keel records those writes as agent-made. Every element read
+  `X-OW-Agent` on every element write, and the server records those writes as agent-made. Every element read
   carries `changed_by` and `changed_via` (the last write's membership and its door: `seat`,
   `mcp`, `declared`, `api`, `v1`, `sync`, `server`), and a `/changes` delete carries
   `deleted_by` and `deleted_via`; `isAgentDoor(door)` is true for the first three. An agent
@@ -162,7 +162,7 @@ against live data). The v1 surface (`OnlyWorldsClient`, the `ElementType` enum) 
 - **Name your tool** (since 4.56.0): `new OwV2Client({ ..., client: 'atlas' })` sends
   `X-OW-Client: atlas` on every element write (never on a read); left out, it sends `sdk`. The name
   is lower case letters, digits and hyphens, 1 to 32 characters, else a TypeError at construction.
-  keel stores it as `changed_client` on the element and `deleted_client` on a `/changes` delete:
+  The server stores it as `changed_client` on the element and `deleted_client` on a `/changes` delete:
   the client's claim, never proof, and null when none was sent.
 - **Proposals**: `propose(type, id, { fields, evidence, expires? })` suggests a change
   without making it; any member who reads the element may, a read key included. The owner or a
@@ -183,7 +183,7 @@ against live data). The v1 surface (`OnlyWorldsClient`, the `ElementType` enum) 
   `subtype`, `image_url`, the timestamps and the fields its type lists in `PUBLIC_FIELDS` are
   real; every other field reads unset, and its files are 404. Render it as known of, never
   merge its empties over a whole copy, and never write it back: `upsert`, `patch`, `create`
-  and `bulk` throw a TypeError on one before sending. keel refuses any write carrying
+  and `bulk` throw a TypeError on one before sending. The server refuses any write carrying
   `known_of` with 422 `known_of_not_writable` (`err.isKnownOfNotWritable`).
 - A world with a parlor holds its room as ordinary elements: `isRoomElement(el)` is true when the
   type and supertype, trimmed and case-blind, match one of `ROOM_PAIRS` (narrative/Message,
@@ -261,5 +261,5 @@ against live data). The v1 surface (`OnlyWorldsClient`, the `ElementType` enum) 
 
 **Auth**: prefixed keys — `ow_w_` (read+write), `ow_r_` (read-only, no PIN — the share
 primitive), `ow_a_` (account Bearer). Demo keys `0000000000`–`0000000009` are read-only
-test credentials against real data. A configured `apiPin` is sent only where keel checks it:
+test credentials against real data. A configured `apiPin` is sent only where the server checks it:
 on writes, on `me()`, and on every request of a 10-digit legacy key; other reads go without it.

@@ -1,7 +1,7 @@
 /**
  * OnlyWorlds TypeScript SDK — v2-native (4.0).
  *
- * One dialect, one source: the client speaks the keel v2 API, every type and
+ * One dialect, one source: the client speaks the server's v2 API, every type and
  * constant is generated or test-gated from the canonical schema YAML, and
  * `ElementType` is THE slug union (the v1 enum is gone — 3.x remains on npm
  * for legacy consumers, see the migration guide in docs/).
@@ -170,7 +170,7 @@ export type {
   OwWorldIndex, OwLookupHit, OwLookupReason, OwLookupLink, OwLookupElement, OwLookupOptions, OwRenderOptions,
 } from './lookup';
 
-// Ask your world: the context keel's AI proxy takes, from the elements the user sees, with proposed,
+// Ask your world: the context the server's AI proxy takes, from the elements the user sees, with proposed,
 // hidden and room elements left out unless asked (REVIEW_PROPOSED_LABEL generated from the vendored dist)
 export { buildAskContext, ASK_LIMITS, REVIEW_PROPOSED_LABEL } from './ask';
 export type { OwAskContext, OwAskContextOptions, OwAskLeftOut } from './ask';

@@ -1,6 +1,6 @@
 /**
- * keel's read answers, given from a folder snapshot: the world, a type's list, one element and the
- * search. Each is held to keel's own code (github.com/OnlyWorlds/keel, read at c6204cda):
+ * The server's read answers, given from a folder snapshot: the world, a type's list, one element and the
+ * search. Each is held to the server's own code (github.com/OnlyWorlds/keel, read at c6204cda):
  * `core/world_api.py` (the world's body), `elements/api.py` (the list's closed filter set, its
  * refusals and the one element's not-found), `elements/pagination.py` (the order and the cursor),
  * `elements/serialize.py` and `elements/resolve.py` (the body, `fields` and `expand`),
@@ -18,7 +18,7 @@ import { OUTSIDE_JSON_MAX_DEPTH, type OutsideJsonFault } from '../outside-json';
 // --- the envelope (core/errors.py) -------------------------------------------------------------
 
 const DOC_BASE = 'https://docs.onlyworlds.com/api/errors/#';
-/** The refusal's own page: the docs' errors page holds keel's codes only, and this one is the folder source's. */
+/** The refusal's own page: the docs' errors page holds the server's codes only, and this one is the folder source's. */
 export const NOT_IN_A_FOLDER_DOC ='https://docs.onlyworlds.com/docs/development/typescript#a-world-folder-as-the-source';
 
 /** The one refusal's code: what a folder cannot answer, because it lives on the platform. */
@@ -26,13 +26,13 @@ export const NOT_IN_A_FOLDER = 'not_in_a_folder';
 export const NOT_IN_A_FOLDER_STATUS = 501;
 export const NOT_IN_A_FOLDER_MESSAGE = 'A world folder cannot answer this: it lives on the platform.';
 
-/** An answer keel would give: a status and a body (a refusal is keel's error envelope). */
+/** An answer the server would give: a status and a body (a refusal is the server's error envelope). */
 export interface Answer {
   status: number;
   body: unknown;
 }
 
-/** keel's `APIError`: raised by a check, turned into the envelope at the route. */
+/** The server's `APIError`: raised by a check, turned into the envelope at the route. */
 class KeelError extends Error {
   constructor(
     readonly status: number,
@@ -74,7 +74,7 @@ export function unreadable(misnamed: { found: string; wanted: string } | null = 
       : 'This world folder has no world.json that parses with an id, so nothing in it can be read.'));
 }
 
-// --- Python's string rules, where keel's checks lean on them ---------------------------------
+// --- Python's string rules, where the server's checks lean on them ---------------------------------
 
 /** str.isspace's code points (Python's strip() and split()). All in the BMP, one UTF-16 unit each. */
 const PY_SPACE: ReadonlySet<number> = new Set([
@@ -172,7 +172,7 @@ for (const type of STANDARD_TYPE_ORDER) {
 const TYPE_SET: ReadonlySet<string> = new Set(STANDARD_TYPE_ORDER);
 export const isType = (t: string): t is ElementType => TYPE_SET.has(t);
 
-/** The fields keel keeps for itself: served when the file holds them, never made up. */
+/** The fields the server keeps for itself: served when the file holds them, never made up. */
 const SERVER_FIELDS = ['created_at', 'updated_at', 'change_seq', 'created_by', 'changed_by', 'changed_via', 'changed_client', 'doors'];
 const EXTENSION = /^(atlas_|shadow_|x_)/;
 const SERVED_TRIMMED = 'x_served_trimmed';
@@ -184,7 +184,7 @@ for (const type of STANDARD_TYPE_ORDER) {
   OUTPUT_FIELDS[type] = ['id', ...k.text, ...k.int, ...k.single, ...k.multi, ...k.generic.flatMap(([, t, i]) => [t, i]), ...SERVER_FIELDS];
 }
 
-/** `search_fields(slug)`: name, then the prose (every text field keel stores as a TextField: all but the short labels). */
+/** `search_fields(slug)`: name, then the prose (every text field the server stores as a TextField: all but the short labels). */
 const SEARCH_FIELDS = {} as Record<ElementType, string[]>;
 for (const type of STANDARD_TYPE_ORDER) {
   SEARCH_FIELDS[type] = ['name', ...KINDS[type].text.filter((f) => !['name', 'supertype', 'subtype', 'image_url'].includes(f))];
@@ -203,7 +203,7 @@ function linkValue(body: Record<string, unknown>, field: string, outputs: Readon
   return body[field];
 }
 
-/** One element as keel serves it to the world's owner, before `expand` and `fields`. */
+/** One element as the server serves it to the world's owner, before `expand` and `fields`. */
 export function serveBody(el: FolderElement): Record<string, unknown> {
   const b = el.body;
   const k = KINDS[el.type];
@@ -219,7 +219,7 @@ export function serveBody(el: FolderElement): Record<string, unknown> {
     const v = linkValue(b, f, outputs);
     if (v === undefined || v === null) out[f] = [];
     else if (Array.isArray(v)) {
-      // Each element once, in its first place (§5), and no null entry (keel leaves one out).
+      // Each element once, in its first place (§5), and no null entry (the server leaves one out).
       const kept: unknown[] = [];
       for (const x of v) if (x !== null && !kept.includes(x)) kept.push(x);
       out[f] = kept;
@@ -345,9 +345,9 @@ export class Served {
   }
 }
 
-// --- the query (Django's QueryDict, as keel reads it) -------------------------------------------
+// --- the query (Django's QueryDict, as the server reads it) -------------------------------------------
 
-/** A query as keel's routes read it: `in` by key, `.get` the last value, `.keys()` once each in first order. */
+/** A query as the server's routes read it: `in` by key, `.get` the last value, `.keys()` once each in first order. */
 export class Query {
   constructor(private readonly params: URLSearchParams) {}
 
@@ -563,7 +563,7 @@ export function getAnswer(served: Served, type: ElementType, rawId: string, q: Q
     const key = uuidKey(rawId);
     if (key === null) throw invalid('id must be a UUID.', 'id');
     const body = served.find(type, key);
-    // No tombstones in a folder, so never keel's 410: a missing id is the 404.
+    // No tombstones in a folder, so never the server's 410: a missing id is the 404.
     if (!body) throw new KeelError(404, 'not_found', 'not_found', `${type} '${key}' not found.`);
     const expand = validateExpand(type, q.get('expand'));
     const fields = validateFields(type, q.get('fields'));
@@ -674,7 +674,7 @@ function locate(body: Record<string, unknown>, fields: string[], patterns: RegEx
 
 const collator = new Intl.Collator('en');
 
-/** What a search asks, read as keel's `_clean_q`, `_clean_type` and `_clean_limit` read it. */
+/** What a search asks, read as the server's `_clean_q`, `_clean_type` and `_clean_limit` read it. */
 export interface SearchAsk {
   /** `q` trimmed, as the answer's `query` echoes it. */
   text: string;
@@ -691,7 +691,7 @@ export interface SearchHit {
   type: ElementType;
 }
 
-/** `q`, `type` and `limit` checked in keel's order; a refusal is thrown as keel raises it (read it with `keelAnswerOf`). */
+/** `q`, `type` and `limit` checked in the server's order; a refusal is thrown as the server raises it (read it with `keelAnswerOf`). */
 export function searchAsk(rawQ: unknown, rawType: string | null, rawLimit: string | number | null): SearchAsk {
   if (typeof rawQ !== 'string' || !pyStrip(rawQ)) throw invalid(`q is required: ${MIN_Q} to ${MAX_Q} characters.`, 'q');
   const text = pyStrip(rawQ);
@@ -713,7 +713,7 @@ export function searchAsk(rawQ: unknown, rawType: string | null, rawLimit: strin
   return { text, patterns: words.map(wordPattern), only, limit };
 }
 
-/** Every element of `rowsOf` that holds each word, in keel's order: tier (name hits first), the type's place, the name, the id. */
+/** Every element of `rowsOf` that holds each word, in the server's order: tier (name hits first), the type's place, the name, the id. */
 export function searchHits(rowsOf: (type: ElementType) => Iterable<Record<string, unknown>>, ask: SearchAsk): SearchHit[] {
   const { patterns, only } = ask;
   const holds = (body: Record<string, unknown>, f: string, p: RegExp) => typeof body[f] === 'string' && p.test(body[f] as string);
@@ -736,7 +736,7 @@ export function searchHits(rowsOf: (type: ElementType) => Iterable<Record<string
   return hits;
 }
 
-/** One result row as keel's search writes it: where the words were found, and the snippet around them. */
+/** One result row as the server's search writes it: where the words were found, and the snippet around them. */
 export function searchRow(hit: SearchHit, ask: SearchAsk): Record<string, unknown> {
   const { body, type } = hit;
   const [field, snip] = locate(body, SEARCH_FIELDS[type], ask.patterns);
@@ -747,7 +747,7 @@ export function searchRow(hit: SearchHit, ask: SearchAsk): Record<string, unknow
   return row;
 }
 
-/** A refusal raised by one of this module's checks as keel's envelope, or null for anything else. */
+/** A refusal raised by one of this module's checks as the server's envelope, or null for anything else. */
 export function keelAnswerOf(e: unknown): Answer | null {
   return e instanceof KeelError ? envelopeOf(e) : null;
 }

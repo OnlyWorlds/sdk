@@ -1,8 +1,8 @@
 /**
- * keel v2 engine absorbed from an earlier v2 client (ow-v2-client v0.9.0),
+ * The server's v2 engine absorbed from an earlier v2 client (ow-v2-client v0.9.0),
  * wire-corrected against live staging fixtures 2026-07-18.
  *
- * keel error envelope handling. The error contract is part of the contract:
+ * The server's error envelope handling. The error contract is part of the contract:
  * envelopes carry a machine `code` and a `doc_url` fragment anchored at
  * docs.onlyworlds.com/api/errors -- surface both, always. The live wire
  * envelope also carries `type` and `param` (fixtures P4a/P2c); both are
@@ -14,15 +14,15 @@ import { refuseUnknownOptions } from '../options';
 
 /**
  * Auth codes are distinguishable by design; client recovery UX differs per code.
- * `world_gone` is RESERVED: keel's spec promises it but the server never emits it (a deleted
+ * `world_gone` is RESERVED: the server's spec promises it but the server never emits it (a deleted
  * world's keys go with it, so the key reads as unknown: 401 `invalid_credentials`). Kept so
- * the client is ready if keel ever remembers deleted worlds' key hashes.
+ * the client is ready if the server ever remembers deleted worlds' key hashes.
  */
 export type OwAuthErrorCode = 'invalid_credentials' | 'key_revoked' | 'world_gone';
 
 export class OwApiError extends Error {
   readonly status: number;
-  /** Machine error code from the keel envelope, e.g. 'invalid_credentials'. */
+  /** Machine error code from the server's envelope, e.g. 'invalid_credentials'. */
   readonly code: string | null;
   /** Error family from the envelope, e.g. 'invalid_request', 'not_found'. */
   readonly type: string | null;
@@ -34,11 +34,11 @@ export class OwApiError extends Error {
   readonly detail: unknown;
   /**
    * Seconds to wait before retrying, from the `Retry-After` header (a delay in
-   * seconds or an HTTP date), else null. keel sends it on 503 `server_busy`
+   * seconds or an HTTP date), else null. The server sends it on 503 `server_busy`
    * (admission control) and 429 `rate_limited`. This client never retries
    * on its own; the value is here so callers can back off politely.
-   * Readable in browsers too: keel exposes `Retry-After` over CORS and its
-   * admission gate's 503 carries CORS headers (keel `4949406`, 2026-09-28).
+   * Readable in browsers too: the server exposes `Retry-After` over CORS and its
+   * admission gate's 503 carries CORS headers (server change `4949406`, 2026-09-28).
    */
   readonly retryAfter: number | null;
 
@@ -88,7 +88,7 @@ export class OwApiError extends Error {
   /**
    * Same Idempotency-Key replayed with a different payload (409 `idempotency_error`).
    * Through 4.2.0 this was true for ANY 409, which misread an id conflict as a key
-   * conflict: keel also answers 409 `id_conflict` (see isIdConflict).
+   * conflict: the server also answers 409 `id_conflict` (see isIdConflict).
    */
   get isIdempotencyConflict(): boolean {
     return this.status === 409 && this.code === 'idempotency_error';
@@ -97,7 +97,7 @@ export class OwApiError extends Error {
   /**
    * A request with this Idempotency-Key is still running (409 `idempotency_in_flight`):
    * two sends of one create or bulk overlapped. Nothing was written by this one.
-   * Wait `retryAfter` seconds (keel sends 1) and send again with the SAME key and body: once
+   * Wait `retryAfter` seconds (the server sends 1) and send again with the SAME key and body: once
    * the first has answered, that retry replays its answer. Not a key conflict (see above).
    */
   get isIdempotencyInFlight(): boolean {
@@ -120,7 +120,7 @@ export class OwApiError extends Error {
    * moved to or from guest or contributor, whose cursors have other shapes). Drop
    * the stored cursor and walk again from the start. What to do with what the local copy holds
    * that the new walk does not name is `resyncReason`'s: `role`, keep it; `view`, drop it.
-   * Without a reason (keel's hidden mark off), keep it: a reset never empties a copy (keel PR
+   * Without a reason (the server's hidden mark off), keep it: a reset never empties a copy (server PR
    * 104, ruled by Titus: sharing is forward-only). Never empty the copy on your own.
    */
   get isResyncRequired(): boolean {
@@ -129,11 +129,11 @@ export class OwApiError extends Error {
 
   /**
    * Why `/changes` refused the cursor, from the 409 `resync_required` envelope's `reason`
-   * (only while keel's hidden mark is on): `role` (this key's own role or
+   * (only while the server's hidden mark is on): `role` (this key's own role or
    * membership moved: keep what the local copy holds that the new walk does not name; it is
    * out of view now, not gone) or `view` (something left this key's view: a delete, a hide, an
    * unhide, a Character change; drop what the new walk does not name). When both happened
-   * since the cursor, keel says `role`. Undefined for any other error, or when keel sends no
+   * since the cursor, the server says `role`. Undefined for any other error, or when the server sends no
    * reason.
    */
   get resyncReason(): OwResyncReason | undefined {
@@ -144,7 +144,7 @@ export class OwApiError extends Error {
     return reason === 'role' || reason === 'view' ? reason : undefined;
   }
 
-  /** keel's admission control turned the request away (503 `server_busy`); see retryAfter. */
+  /** The server's admission control turned the request away (503 `server_busy`); see retryAfter. */
   get isBusy(): boolean {
     return this.status === 503 && this.code === 'server_busy';
   }
@@ -172,7 +172,7 @@ export class OwApiError extends Error {
   /**
    * A member key sent `viewAs` (403 `view_as_owner_only`): reading as another
    * reader is the owner's, from a key with no member. Retrying will not help. Only while
-   * keel's hidden mark is on; until then `viewAs` is an unknown parameter (422).
+   * the server's hidden mark is on; until then `viewAs` is an unknown parameter (422).
    */
   get isViewAsOwnerOnly(): boolean {
     return this.status === 403 && this.code === 'view_as_owner_only';
@@ -226,7 +226,7 @@ export class OwApiError extends Error {
    * at a table: the pick is off the link's list, hidden or deleted since the
    * link was made, or missing, or sent to a table with no list (send `name` instead); one
    * answer for all, so read previewJoin again and pick from its `characters`. The code is not
-   * spent. On createWorldLink: a `character` keel refused (not a Character of the world, a
+   * spent. On createWorldLink: a `character` the server refused (not a Character of the world, a
    * hidden one, or any `character` on a table). Never true for another param's 422, nor for
    * `character_taken` (see isCharacterTaken).
    */
@@ -259,7 +259,7 @@ export class OwApiError extends Error {
   /**
    * Which size limit a write passed, from the envelope's `limit`: a key of the API document's
    * `info.x-ow-limits`, where its number and unit are. Set on a 422 `invalid_request` only, and only for
-   * the limits keel names this way (an element's size, its links, its extension fields); a full world,
+   * the limits the server names this way (an element's size, its links, its extension fields); a full world,
    * a file too large or a request body too large keep their own codes. An open string: more values may
    * come. Undefined for any other error, or when the server sends none.
    */
@@ -312,9 +312,9 @@ export class OwApiError extends Error {
   }
 
   /**
-   * A write carried `x_served_trimmed`, the mark keel serves on a body it trimmed for this reader
+   * A write carried `x_served_trimmed`, the mark the server serves on a body it trimmed for this reader
    * (422 `served_trimmed_not_writable`): the body was read with ids left out. Nothing was written.
-   * Drop the mark and send the write again; keel keeps the ids this key cannot see.
+   * Drop the mark and send the write again; the server keeps the ids this key cannot see.
    */
   get isServedTrimmedNotWritable(): boolean {
     return this.status === 422 && this.code === 'served_trimmed_not_writable';
@@ -529,7 +529,7 @@ export class OwApiError extends Error {
 
 /**
  * 412 `precondition_failed`: the element changed since the `change_seq` sent as
- * `ifMatch`. `current` is the element as it is now, as this key sees it (keel sends it beside
+ * `ifMatch`. `current` is the element as it is now, as this key sees it (the server sends it beside
  * the error envelope; null if a response ever lacks it). The check is per element and the
  * server never merges: compare the copy you edited from with `current`; when the fields you
  * changed are not the ones that moved, re-send with `ifMatch: current.change_seq`; when the
@@ -557,7 +557,7 @@ export class OwPreconditionFailedError extends OwApiError {
 
 /**
  * 409 `stale_proposal`: acceptProposal found a proposed field moved since the
- * proposal was made. keel sends `conflicts` (one `{field, base, current}` per moved field) and
+ * proposal was made. The server sends `conflicts` (one `{field, base, current}` per moved field) and
  * `current` (the element as it is now) beside the error envelope; `conflicts` is empty and
  * `current` null if a response ever lacks them. Nothing was written and the proposal stays open.
  */
@@ -591,7 +591,7 @@ export class OwStaleProposalError extends OwApiError {
  * element did not change. The answer is `{proposal}`, never an element, so this client throws
  * rather than hand it back as one. `proposal` is the row; a keeper (the owner or a co-builder)
  * accepts or declines it, and the proposer may withdraw it. `status` is 202 and `code` null: it
- * is not keel's error envelope. A /bulk item never throws for it: its slot says `status: 202`
+ * is not the server's error envelope. A /bulk item never throws for it: its slot says `status: 202`
  * and carries `proposal`. The arguments are OwPreconditionFailedError's; `proposal` is read from
  * `detail` (the 202's body), and the client builds one only from a body that holds a proposal.
  */
@@ -627,14 +627,14 @@ export class OwNetworkError extends Error {
 
 /**
  * Why `signInWithPassword` refused:
- * - `invalid_credentials`: keel does not know that email (or username) with that password.
+ * - `invalid_credentials`: the server does not know that email (or username) with that password.
  * - `email_unverified`: the account's email address is not confirmed yet; the link is in the
  *   mail onlyworlds.com sent when the account was made.
  * - `rate_limited`: too many sign-ins (a 429), or too many failed ones for this account
  *   (`too_many_login_attempts`); wait `retryAfter` seconds when it is set.
- * - `offline`: the request never reached keel.
- * - `mint_failed`: the password was right, but keel made no token; the session was still ended.
- * - `failed`: any other refusal; the message is keel's when it gave one.
+ * - `offline`: the request never reached the server.
+ * - `mint_failed`: the password was right, but the server made no token; the session was still ended.
+ * - `failed`: any other refusal; the message is the server's when it gave one.
  *
  * And why `completeSignIn` refused: `state_mismatch` (the return is not the sign-in started here),
  * `cancelled` (the person pressed Cancel on onlyworlds.com; since 4.213.0, with `resume` set),
@@ -653,14 +653,14 @@ export type OwSignInReason =
 
 /**
  * A refused `signInWithPassword` or `completeSignIn`. `reason` is what to tell the user; `status` and `code` are
- * keel's answer when there was one (`code`: keel's error code, e.g. `email_password_mismatch`).
+ * the server's answer when there was one (`code`: the server's error code, e.g. `email_password_mismatch`).
  * The password is never in the message or in any property.
  */
 export class OwSignInError extends Error {
   readonly reason: OwSignInReason;
   /** The HTTP status of the refusing answer; absent when nothing came back (`offline`). */
   readonly status?: number;
-  /** keel's error code, when its answer carried one. */
+  /** The server's error code, when its answer carried one. */
   readonly code?: string;
   /** The field the server's answer named, when it named one: `ai_uses` or `ai_lifetime_minutes` on a 422 that
    *  refused the AI door token asked in the exchange (the code is spent either way). */

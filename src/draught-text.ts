@@ -268,7 +268,7 @@ export function draughtText(draught: OwDraught | OwDraughtCompact): string {
     if (key === 'recent' && recentMore) out.push('More changes than these; read on from recent_cursor.');
   }
 
-  // Nothing in: the components read whose sections hold nothing, as keel spells them.
+  // Nothing in: the components read whose sections hold nothing, as the server spells them.
   const policy = own(d, 'policy');
   const components = isObj(policy) ? own(policy, 'components') : undefined;
   if (Array.isArray(components)) {
@@ -279,7 +279,7 @@ export function draughtText(draught: OwDraught | OwDraughtCompact): string {
     }
   }
 
-  // Left out: what the horizon fenced, by mode (keel's `_past_horizon`; uncounted), then only what the budget dropped.
+  // Left out: what the horizon fenced, by mode (the server's `_past_horizon`; uncounted), then only what the budget dropped.
   const cut = own(d, 'cut');
   const left = isObj(cut)
     ? Object.keys(cut).filter((k) => isInt(cut[k])).map((k) => `${BigInt(cut[k] as number).toString()} ${k}`)

@@ -16,7 +16,7 @@
  * Alpha is kept on every path: webp carries it, the fallback is PNG whenever
  * a pixel is not fully opaque, and a kept original is the input's own bytes.
  * - Re-encoding an already compressed file at the same size can make it
- *   bigger: then the original is kept, if its type is one keel accepts.
+ *   bigger: then the original is kept, if its type is one the server accepts.
  *
  * `planPhoto` is the pure part (sizes and types), so it is tested anywhere;
  * `preparePhoto` needs a browser (`createImageBitmap` and a canvas).
@@ -24,9 +24,9 @@
 
 import { refuseUnknownOptions } from './options';
 
-/** The picture types keel's image upload accepts. */
+/** The picture types the server's image upload accepts. */
 export const PHOTO_TYPES = ['image/webp', 'image/png', 'image/jpeg', 'image/avif'] as const;
-/** keel's limit for one picture. */
+/** The server's limit for one picture. */
 export const PHOTO_MAX_BYTES = 15 * 1024 * 1024;
 /** The default longest side, in pixels: planPhoto and preparePhoto read the one number. */
 const DEFAULT_MAX_SIDE = 2048;
@@ -36,7 +36,7 @@ export interface OwPhotoOptions {
   maxSide?: number;
   /** Encoder quality for webp and jpeg, 0 to 1. Default 0.82 (the media pipeline's q82). */
   quality?: number;
-  /** Refuse a result over this many bytes. Default 15 MB, keel's limit. */
+  /** Refuse a result over this many bytes. Default 15 MB, the server's limit. */
   maxBytes?: number;
 }
 
@@ -132,7 +132,7 @@ function bytesText(n: number): string {
  * - when the result is over `maxBytes`.
  *
  * Whether a small original is kept or re-encoded can differ between browsers:
- * it is kept only when no shrinking was needed, its type is one keel accepts
+ * it is kept only when no shrinking was needed, its type is one the server accepts
  * and re-encoding did not make it smaller, and encoders differ.
  */
 export async function preparePhoto(input: Blob, opts: OwPhotoOptions = {}): Promise<OwPreparedPhoto> {

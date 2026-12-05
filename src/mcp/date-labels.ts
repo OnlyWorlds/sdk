@@ -1,6 +1,6 @@
 /**
  * A date with the world's calendar's words, as the hosted door gives it on `get_element` and
- * `list_elements` (keel's `mcp_server/date_labels.py`, live since 2026-11-26): `date_labels`, an object of
+ * `list_elements` (the server's `mcp_server/date_labels.py`, live since 2026-11-26): `date_labels`, an object of
  * field name to words, the last key of a body that has one, only where the World names its calendar
  * in `x_calendar`.
  *
@@ -12,9 +12,9 @@
  *   content). The World naming none is no labels, even when the world holds one calendar.
  * - The words: `formatStep`'s whole output; a label that is empty, or only the number itself, is
  *   left out. An answer of more than DATES_MAX distinct dates gets none.
- * - Not mirrored: keel's own calendar gate (the bounds on a template's length, separator runs, eras,
- *   months and the year's days that keel sets for what it renders, tighter than the calendar
- *   profile's), so a calendar inside the profile's bounds but past keel's speaks here and not at the
+ * - Not mirrored: the server's own calendar gate (the bounds on a template's length, separator runs, eras,
+ *   months and the year's days that the server sets for what it renders, tighter than the calendar
+ *   profile's), so a calendar inside the profile's bounds but past the server's speaks here and not at the
  *   door. One past the profile's bounds does not read here either (`readCalendarValue`, since 4.212.0).
  */
 import { CALENDAR_FIELD, readCalendarValue } from '../calendar/index';
@@ -27,9 +27,9 @@ type Body = Record<string, unknown>;
 
 /** The key the labels travel under. */
 export const DATE_LABELS = 'date_labels';
-/** Distinct dates one answer labels, at most; past it, none (keel's DATES_MAX). */
+/** Distinct dates one answer labels, at most; past it, none (the server's DATES_MAX). */
 export const DATES_MAX = 200;
-/** An id as keel writes one (core.address.is_written_id): the only spelling of `x_calendar` that speaks. */
+/** An id as the server writes one (core.address.is_written_id): the only spelling of `x_calendar` that speaks. */
 const WRITTEN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const whole = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);

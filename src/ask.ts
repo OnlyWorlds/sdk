@@ -1,5 +1,5 @@
 /**
- * Context for keel's AI proxy (POST /api/v2/account/ask): the elements a
+ * Context for the server's AI proxy (POST /api/v2/account/ask): the elements a
  * question is about, as text, within the proxy's limits. The caller passes the
  * elements it shows the user, in its own order, and gets back exactly which were sent:
  * the answer's sources are what the user saw, never a second lookup's.
@@ -16,7 +16,7 @@
  * `leftOut`. A kept proposed element carries REVIEW_PROPOSED_LABEL on its first line. A
  * kept element's link to one left out reads as not present, never by its name.
  *
- * The limits are keel's (accounts/ask.py), counted the way keel counts (characters,
+ * The limits are the server's (accounts/ask.py), counted the way the server counts (characters,
  * not UTF-16 units): at most 8 items, 2,000 characters each, 12,000 in all. They apply
  * to what remains after the three rules.
  */
@@ -29,7 +29,7 @@ import { REVIEW_PROPOSED_LABEL } from './v2/types.generated';
 
 export { REVIEW_PROPOSED_LABEL };
 
-/** keel's limits on one ask. */
+/** The server's limits on one ask. */
 export const ASK_LIMITS = { questionMax: 500, itemsMax: 8, itemMax: 2000, totalMax: 12000 } as const;
 
 export interface OwAskContextOptions {

@@ -14,7 +14,7 @@ test('a 404 on a token route says keel does not serve it, not that the server is
   };
   const tokens = new TokenResource(transport);
   await assert.rejects(tokens.consume({ amount: 1 }), (e) => {
-    assert.match(e.message, /keel serves only \/tokens\/status\/ and \/tokens\/encryption-info\//);
+    assert.match(e.message, /The server serves only \/tokens\/status\/ and \/tokens\/encryption-info\//);
     assert.match(e.message, /allowance\(\)/);
     assert.doesNotMatch(e.message, /older server/);
     return true;

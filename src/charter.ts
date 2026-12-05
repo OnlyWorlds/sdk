@@ -1,7 +1,7 @@
 // The charter profile (schema-dist profiles/charter.md, serial 83): a world's reading aids, the Charter (the
 // rules here), the Guide (start here) and the Domains (the places in the world), each an element of one of
 // CHARTER_PAIRS that carries the mark x_charter_of, read by presence (room.ts's isCharterElement). `charterOf`
-// is the one packet every tool shows first at a world's door, as one reader sees the world; keel serves the
+// is the one packet every tool shows first at a world's door, as one reader sees the world; the server serves the
 // same packet as `reading_aids` on GET /me and the join reply. Who sees what is the lens reader's own reading
 // (lens.ts), never a second copy; the fixture, profiles/charter.fixture.json, is this file's own test. The
 // Python package's `charter_of` gives the same answers on the same input.
@@ -23,14 +23,14 @@ export interface OwCharterWorld extends OwLensWorld {
 
 type Body = Record<string, unknown>;
 
-/** At most this many Objects in a Charter's `skill` (keel's `SKILL_MAX`). */
+/** At most this many Objects in a Charter's `skill` (the server's `SKILL_MAX`). */
 const SKILL_MAX = 5;
-/** An element id anywhere in a text: inside any `ow://` form, a site address, or bare (keel's `charter_skill`). */
+/** An element id anywhere in a text: inside any `ow://` form, a site address, or bare (the server's `charter_skill`). */
 const ID = /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/g;
 /** A line break: a carriage return and line feed, a carriage return, or a line feed. */
 const BREAK = /\r\n|\r|\n/;
 
-/** The lens profile's first_line, as keel cuts a Domain's sentence: trimmed, up to the first line break, trimmed again. */
+/** The lens profile's first_line, as the server cuts a Domain's sentence: trimmed, up to the first line break, trimmed again. */
 function firstLine(text: unknown): string {
   if (typeof text !== 'string') return '';
   return trimWhiteSpace(trimWhiteSpace(text).split(BREAK, 1)[0]);
@@ -112,7 +112,7 @@ function readAids(world: OwCharterWorld, reader: OwLensReader, fn: string): { r:
  * sorting as the oldest; then the higher id by code point), as `{id, name, rules, skill}`: `rules` its
  * `x_checks_rules` as stored (`[]` when it has none), `skill` the ids its description names (any `ow://`
  * form, a site address or a bare id), lowercase, each once in the order written, kept when it is an Object
- * of this world the reader sees, the first five of those kept (keel's `charter_skill`). `guide` is the
+ * of this world the reader sees, the first five of those kept (the server's `charter_skill`). `guide` is the
  * newest marked Guide the same way, `{id, name}`. `domains` is every marked Domain the reader sees, each
  * `{id, name, sentence, hubs}`: in the order the Guide's `constructs` names them as the reader is served the
  * Guide (a Domain named twice keeps its first place; an entry that is no marked Domain it sees is skipped),

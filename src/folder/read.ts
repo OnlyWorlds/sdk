@@ -153,7 +153,7 @@ export function byCodePoint(a: string, b: string): number {
   return x.length - y.length;
 }
 
-/** A UUID as Python's `uuid.UUID(str)` reads one (keel's `_parse_id`), in its canonical form; null when it is none. */
+/** A UUID as Python's `uuid.UUID(str)` reads one (the server's `_parse_id`), in its canonical form; null when it is none. */
 export function uuidKey(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   let h = value.split('urn:').join('').split('uuid:').join('');

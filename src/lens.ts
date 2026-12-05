@@ -152,7 +152,7 @@ export const CUT_REASONS: readonly OwLensCutReason[] = [
 export const OWNER_ONLY: ReadonlySet<string> = new Set(['anchor_not_visible', 'not_visible']);
 const ROOM_KEYS: ReadonlySet<string> = new Set(ROOM_PAIRS.map(p => `${fold(p.type)}/${fold(p.supertype)}`));
 const MAIL_SECONDS = 30 * 86400;
-/** A Message's addressing, the fields keel names in `x_served_trimmed` when it trims one (`SERVED_TRIMMED_FIELDS`). */
+/** A Message's addressing, the fields the server names in `x_served_trimmed` when it trims one (`SERVED_TRIMMED_FIELDS`). */
 const MESSAGE_ADDRESSING: readonly string[] = ['characters', 'narrator'];
 /** The base fields a known-of stub keeps beside its type's public fields. */
 const STUB_FIELDS: readonly string[] = ['id', 'type', 'name', 'description', 'supertype', 'subtype', 'image_url', 'created_at', 'updated_at', 'change_seq'];
@@ -339,12 +339,12 @@ export class Reading {
   readonly hidden = new Set<string>();
   /** The ids written as proposed, which no reader's view holds. */
   readonly proposed = new Set<string>();
-  /** The ids a body this reader is served may link to: the view, and the proposed elements its rung sees (keel's `scoped` leaves them out for the public rung alone). */
+  /** The ids a body this reader is served may link to: the view, and the proposed elements its rung sees (the server's `scoped` leaves them out for the public rung alone). */
   readonly linkable = new Set<string>();
   /** The rung whose view is read: the reader's own, or on an owner the rung of the reader it reads `as`. */
   readonly seenRung: OwLensReader['rung'];
   readonly owner: boolean;
-  /** True when the view read is the owner's own: its rows are the bodies as stored, nothing trimmed (keel serves the owner untouched), the hidden mark as `hidden: true`. */
+  /** True when the view read is the owner's own: its rows are the bodies as stored, nothing trimmed (the server serves the owner untouched), the hidden mark as `hidden: true`. */
   readonly stored: boolean;
   readonly character: string | null;
   readonly members: readonly OwMessageMember[] | null;
@@ -464,7 +464,7 @@ export class Reading {
     const el = this.byId.get(id) as Body;
     const type = this.typeOf.get(id) as string;
     b = copy(el);
-    delete b.x_served_trimmed; // keel serves only the mark it adds, never a stored one
+    delete b.x_served_trimmed; // The server serves only the mark it adds, never a stored one
     if (!this.stored) this.trim(type, b);
     if (this.stubs.has(id)) {
       const kinds = (FIELD_SCHEMA as Record<string, Record<string, { type: string }>>)[type] ?? {};
@@ -478,7 +478,7 @@ export class Reading {
       }
       b.known_of = true;
     }
-    // keel's served body carries the hidden mark as `hidden: true`, and no `hidden` key on any other body.
+    // The server's served body carries the hidden mark as `hidden: true`, and no `hidden` key on any other body.
     if (this.hidden.has(id)) b.hidden = true;
     else delete b.hidden;
     this.served.set(id, b);
@@ -486,11 +486,11 @@ export class Reading {
   }
 
   /**
-   * A whole body as a reader below the owner is served it, as keel's `redact` and `serialize` serve it: every
+   * A whole body as a reader below the owner is served it, as the server's `redact` and `serialize` serve it: every
    * link id the reader cannot see (or that names an element of another type than the field's) left out, a
    * single link to null, a generic pair (a Pin's `element_type` and `element_id`) to the empty pair, `""` and
    * null; a lens's `x_lens.notes` keeps the entries keyed to an anchor it is served or another element it
-   * sees. `x_served_trimmed` names what was trimmed only where keel adds it: a Message's `characters` and
+   * sees. `x_served_trimmed` names what was trimmed only where the server adds it: a Message's `characters` and
    * `narrator`, a lens's anchor fields and `notes` (when an anchor's note went with it), for a contributor
    * or a guest, never the public rung.
    */
@@ -511,7 +511,7 @@ export class Reading {
         if (kept.length !== v.length) trimmed.push(field);
         b[field] = kept;
       } else if (target === 'any' && field.endsWith('_id')) {
-        // A generic pair: its type half names the type the id must be, as keel's redact reads it.
+        // A generic pair: its type half names the type the id must be, as the server's redact reads it.
         const typeField = `${field.slice(0, -3)}_type`;
         if (typeof v !== 'string' || v === '' || sees(v, typeof b[typeField] === 'string' ? (b[typeField] as string) : '')) continue;
         if (own(b, typeField)) b[typeField] = '';
@@ -580,7 +580,7 @@ export class Reading {
     return whole((this.byId.get(id) as Body)[field]);
   }
 
-  /** The fence (keel's `as_of`, on the element's own date) and `undated`. */
+  /** The fence (the server's `as_of`, on the element's own date) and `undated`. */
   fenceCut(id: string, recipe: Recipe): OwLensCutReason | null {
     const d = this.date(id);
     if (d === undefined) return null;
@@ -685,7 +685,7 @@ interface Resolved {
 /**
  * The anchors and the umbrella's children of a lens, in its link order. A child is a lens in `constructs`
  * the reader sees whole; one it knows only as a stub serves no recipe and no links, so it is an anchor
- * the reader cannot see (`unseen`), never entered (keel's `_anchors`). An id that names no element of the
+ * the reader cannot see (`unseen`), never entered (the server's `_anchors`). An id that names no element of the
  * world, or an element of another type than its field's, is an anchor the reader cannot see too. An empty
  * string, or one of White_Space alone, is no id and so no anchor: a lens of only such strings is a filter.
  */
@@ -755,7 +755,7 @@ function resolveOne(lens: Body, recipe: Recipe, r: Reading, visited: Set<string>
     const selected = r.order.filter(id => r.view.has(id) && !visited.has(id) && r.kept(id, recipe));
     list.push(...r.sort(selected.filter(passes)));
   } else if (recipe.depth >= 1) {
-    // A child the umbrella enters is not excluded from its own hop: what a hop reaches is kept as an element (keel's `known`).
+    // A child the umbrella enters is not excluded from its own hop: what a hop reaches is kept as an element (the server's `known`).
     const excluded = (id: string): boolean => anchorSet.has(id) || visited.has(id);
     const { reached: hop, edges } = r.reach(frontier, excluded);
     list.push(...r.sort([...hop].filter(passes)));
@@ -795,11 +795,11 @@ function resolveOne(lens: Body, recipe: Recipe, r: Reading, visited: Set<string>
 /** The mail rule (the message profile's readers over the reader's view). */
 function mailPart(r: Reading, mode: Mail, budget: number, clock: [number, number]): OwLensMail {
   const empty: OwLensMail = { unread: [], read: [], rows: [], cut: {}, totals: { unread: 0, read: 0 } };
-  // The public rung has no Character (keel's public reader carries none), and its bodies carry no x_served_trimmed to
+  // The public rung has no Character (the server's public reader carries none), and its bodies carry no x_served_trimmed to
   // tell a trimmed recipient list from one to everyone.
   if (r.character === null || r.seenRung === 'public') return empty;
   const inView = r.order.filter(id => r.view.has(id));
-  // Whole bodies only: a known-of stub serves no `characters`, so its recipients are unknown, never everyone (keel's `_mail`).
+  // Whole bodies only: a known-of stub serves no `characters`, so its recipients are unknown, never everyone (the server's `_mail`).
   const messages = inView.filter(id => !r.stubs.has(id)).map(id => r.body(id)).filter(b => isMessage(b));
   const relations = inView.filter(id => r.typeOf.get(id) === 'relation').map(id => r.body(id));
   const mark = readMarkOf(relations, r.character, r.members);
@@ -900,7 +900,7 @@ export function lensReading(r: Reading, lens: object | string, clockV: unknown):
   const none = { reading: NOTHING(), cutById: new Map<string, OwLensCutReason>() };
   let body: Body | null;
   // A lens named by id is read from the body this reader is served: a stub serves no links and no
-  // recipe, so a lens the reader knows only as a stub reads as one it cannot see (keel's find_lens).
+  // recipe, so a lens the reader knows only as a stub reads as one it cannot see (the server's find_lens).
   if (typeof lens === 'string') body = r.view.has(lens) && !r.stubs.has(lens) ? (r.byId.get(lens) as Body) : null;
   else body = lens as Body;
   if (body === null || !isLens(body)) return none;

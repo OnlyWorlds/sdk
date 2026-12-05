@@ -8,12 +8,12 @@
 /**
  * Minimal transport the token resource needs — structurally satisfied by
  * `OwV2Client` (its `request()` is public since 4.0): `new TokenResource(client)`.
- * Wire ruling (2026-07-23): keel keeps the /tokens/* economy long-term
+ * Wire ruling (2026-07-23): the server keeps the /tokens/* economy long-term
  * (Tangle ratings write it, Council voting reads it) — port, don't delete.
- * Since then keel mounts only `status/` and `encryption-info/` under /tokens/
+ * Since then the server mounts only `status/` and `encryption-info/` under /tokens/
  * (`accounts/token_api.py`; consume, access-key and both revokes answer 404 on
  * production, 2026-10-14), and spending moved server-side: the Council spends
- * through keel's council proxy (ruled 2026-10-14), and
+ * through the server's council proxy (ruled 2026-10-14), and
  * `OwV2Client.allowance()` reads the token rating. The four dead methods are
  * deprecated in 4.23.0 and leave in 5.0.
  */
@@ -61,7 +61,7 @@ export class TokenResource {
   constructor(private client: TokenTransport) {}
 
   /**
-   * All token routes go through here: a 404 on /tokens/* means keel does not
+   * All token routes go through here: a 404 on /tokens/* means the server does not
    * serve that route, not "user has no tokens". Annotate so the failure reads
    * correctly.
    */
@@ -71,7 +71,7 @@ export class TokenResource {
     } catch (err) {
       if (err && typeof err === 'object' && (err as { status?: number }).status === 404) {
         (err as { message: string }).message +=
-          ' [keel serves only /tokens/status/ and /tokens/encryption-info/; this method is deprecated (4.23.0). The token rating: OwV2Client.allowance()]';
+          ' [The server serves only /tokens/status/ and /tokens/encryption-info/; this method is deprecated (4.23.0). The token rating: OwV2Client.allowance()]';
       }
       throw err;
     }
@@ -99,7 +99,7 @@ export class TokenResource {
   /**
    * Consume tokens for service usage
    *
-   * @deprecated Since 4.23.0. keel serves no consume route (404 on production since 2026-10;
+   * @deprecated Since 4.23.0. The server serves no consume route (404 on production since 2026-10;
    * no client decides what its act costs, ruled 2026-10-14): spending
    * happens server-side in the route that does the work. Removed in 5.0.
    *
@@ -143,8 +143,8 @@ export class TokenResource {
   /**
    * Get encrypted OpenAI API key (advanced use case)
    *
-   * @deprecated Since 4.23.0. keel serves no access-key route (404 on production since
-   * 2026-10). AI answers come from keel's own proxy: `OwV2Client.ai('ask', ...)`
+   * @deprecated Since 4.23.0. The server serves no access-key route (404 on production since
+   * 2026-10). AI answers come from the server's own proxy: `OwV2Client.ai('ask', ...)`
    * and `ai('sort', ...)`. Removed in 5.0.
    *
    * Requires minimum 100 tokens available. Creates a 1-hour session for tracking.
@@ -177,7 +177,7 @@ export class TokenResource {
   /**
    * Revoke a specific token session
    *
-   * @deprecated Since 4.23.0. keel serves no revoke-session route (404 on production since
+   * @deprecated Since 4.23.0. The server serves no revoke-session route (404 on production since
    * 2026-10); sessions came from getAccessKey(), which is gone too. Removed in 5.0.
    *
    * Invalidates the session ID obtained from getAccessKey().
@@ -200,7 +200,7 @@ export class TokenResource {
   /**
    * Revoke all active sessions (emergency use)
    *
-   * @deprecated Since 4.23.0. keel serves no revoke-all-sessions route (404 on production
+   * @deprecated Since 4.23.0. The server serves no revoke-all-sessions route (404 on production
    * since 2026-10). Removed in 5.0.
    *
    * Invalidates all token sessions for the authenticated user.

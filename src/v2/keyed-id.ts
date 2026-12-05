@@ -1,7 +1,7 @@
 /**
  * The id a create mints when the caller passes an Idempotency-Key and no id: a UUIDv5 of the
  * key and the element's position, so the same key with the same element sends the same body and
- * keel replays the first answer instead of refusing a second body (409 `idempotency_error`).
+ * the server replays the first answer instead of refusing a second body (409 `idempotency_error`).
  * The same namespace and name as the Python package's `_minted_id`, so both clients mint the
  * same id for the same key. SHA-1 is computed here, synchronously: `crypto.subtle` is async and
  * missing on pages served over plain http.

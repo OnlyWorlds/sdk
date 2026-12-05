@@ -31,7 +31,7 @@ export class OwKindError extends TypeError {
 
 /**
  * Every standard field of `element` that holds a value onlyworlds.com would store as something else
- * (since 4.222.0), in the element's own key order; `[]` when there is none. keel is lenient by design:
+ * (since 4.222.0), in the element's own key order; `[]` when there is none. The server is lenient by design:
  * it stores `int(value)` for an integer field (`2.5` as `2`, `"7"` as `7`, `true` as `1`) and the text
  * of any other value in a text field (a list as `"['a', 'b']"`, `12` as `"12"`), each with a 200. So an
  * integer field takes a whole number (`2.0` is one; never a boolean or a string), a text field a string,

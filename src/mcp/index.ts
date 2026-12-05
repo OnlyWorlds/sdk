@@ -26,7 +26,7 @@
  * live door when the package was built (`door.json`, `schemaVersion`), never retyped.
  *
  * Every read goes through each world's client, as its owner reads it: the list, the element and the
- * world; the search is keel's word rule (the folder source's) over the elements the client serves, so
+ * world; the search is the server's word rule (the folder source's) over the elements the client serves, so
  * what `include_room` and `include_proposed` leave out is left out before the limit, as the door does.
  */
 
@@ -84,7 +84,7 @@ interface Door {
 
 const DOOR = doorJson as unknown as Door;
 const TYPE_SLUGS = Object.keys(DOOR.list_element_types) as ElementType[];
-/** get_me's `front_door.charter_text`: at most this many code points of the Charter's description, as keel cuts it. */
+/** get_me's `front_door.charter_text`: at most this many code points of the Charter's description, as the server cuts it. */
 const CHARTER_TEXT_MAX = 20000;
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
@@ -207,12 +207,12 @@ class Refusal extends Error {
 
 const unknownType = (type: string) => `Unknown element type: ${pyStrRepr(type)}. Call list_element_types for the 22 valid slugs.`;
 
-/** What a list_elements row keeps whatever its `fields` asks (keel's ROW_HEAD and ROW_MARKS). */
+/** What a list_elements row keeps whatever its `fields` asks (the server's ROW_HEAD and ROW_MARKS). */
 const ROW_HEAD = ['id', 'type', 'supertype', 'subtype'];
 const ROW_MARKS = [PROPOSED_MARK, 'x_record', 'x_room_of', 'x_charter_of'];
 
 /**
- * A served body cut to `kept`, as keel's serializer cuts one under ?fields=: the reader's own marks stay by
+ * A served body cut to `kept`, as the server's serializer cuts one under ?fields=: the reader's own marks stay by
  * themselves (`known_of` and `hidden` when true, `x_served_trimmed` naming only the fields still there).
  */
 function onlyFields(body: Record<string, unknown>, kept: readonly string[]): Record<string, unknown> {
@@ -230,7 +230,7 @@ function onlyFields(body: Record<string, unknown>, kept: readonly string[]): Rec
   return out;
 }
 
-/** keel's `refusal_text`: the envelope as one JSON object, the message first, what rides beside it kept. */
+/** The server's `refusal_text`: the envelope as one JSON object, the message first, what rides beside it kept. */
 function refusalText(envelope: unknown, retryAfter: number | null = null): string {
   const body = (envelope && typeof envelope === 'object' ? envelope : {}) as Record<string, unknown>;
   const error = (body.error && typeof body.error === 'object' ? body.error : {}) as Record<string, unknown>;
@@ -244,7 +244,7 @@ function refusalText(envelope: unknown, retryAfter: number | null = null): strin
 const isApiError = (e: unknown): e is { name: string; status: number; detail: unknown; retryAfter: number | null } =>
   !!e && typeof e === 'object' && (e as { name?: unknown }).name === 'OwApiError' && typeof (e as { status?: unknown }).status === 'number';
 
-/** keel's envelope of the folder's own refusal, for a `world` that names no world served here. */
+/** The server's envelope of the folder's own refusal, for a `world` that names no world served here. */
 function notServed(value: string, ids: string[]): Refusal {
   return new Refusal(refusalText({
     error: {
@@ -285,10 +285,10 @@ async function readType(client: OwMcpReader, type: string, ask: { filter?: Recor
   return out;
 }
 
-/** A row the lore views leave out while `include_room` is off: a room element or a reading aid (keel's `without_aside`). */
+/** A row the lore views leave out while `include_room` is off: a room element or a reading aid (the server's `without_aside`). */
 const aside = (b: Body) => isRoomElement(b as { type?: string }) || isCharterElement(b);
 
-// --- newest-created first (keel: order_by("-created_at", "id")) ------------------------------------
+// --- newest-created first (the server: order_by("-created_at", "id")) ------------------------------------
 
 const STAMP = /^([0-9]{4})-([0-9]{2})-([0-9]{2})[Tt ]([0-9]{2}):([0-9]{2})(?::([0-9]{2})(?:[.,]([0-9]+))?)?([Zz]|[+-][0-9]{2}(?::?[0-9]{2})?)?$/;
 
@@ -339,7 +339,7 @@ function worldRows(all: readonly Held[]): { id: string; slug: string | null; nam
     .map((h) => ({ id: h.id, slug: h.slug, name: h.name, role: 'owner' }));
 }
 
-/** One world id and another: equal as UUIDs when both are one (keel's `_parse_world(raw) == world.id`), else equal in either case. */
+/** One world id and another: equal as UUIDs when both are one (the server's `_parse_world(raw) == world.id`), else equal in either case. */
 function sameId(a: string, b: string): boolean {
   const x = uuidKey(a);
   const y = uuidKey(b);
@@ -353,7 +353,7 @@ const WORLD_KEYS = ['entries', 'client'];
 const NO_WORLD = 'No world is served here yet: list_worlds lists none. The schema tools answer without one.';
 const IDS_MAX = 200;
 const LIST_MAX = 1000;
-/** keel's mcp_server.tools_read.LINK_NEEDS_TYPE, count_elements' refusal of a `link` with no `type`. */
+/** The server's mcp_server.tools_read.LINK_NEEDS_TYPE, count_elements' refusal of a `link` with no `type`. */
 const LINK_NEEDS_TYPE = "link filters by one type's single-link fields: name that type.";
 const INDEX_PER_TYPE = 100;
 
@@ -409,7 +409,7 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
   };
 
   /**
-   * The world `world` names: the id in its world.json, compared as keel compares a key's own world (as a UUID,
+   * The world `world` names: the id in its world.json, compared as the server compares a key's own world (as a UUID,
    * when both are one; else in either case); with none named, the one world served. A slug or any other value is
    * refused, never taken to mean the folder.
    */
@@ -472,7 +472,7 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
       leftOut = rows.filter(handsOnAsProposed).length;
       rows = rows.filter((b) => !handsOnAsProposed(b));
     }
-    // One past the page, to say has_more, as the door reads it; `total` is the whole list's length (keel 630).
+    // One past the page, to say has_more, as the door reads it; `total` is the whole list's length (server change 630).
     const cut = newestFirst(rows).slice(offset, offset + limit + 1);
     const data = cut.slice(0, limit).map((b) => (kept ? onlyFields(b, kept) : b));
     await labelled(w, data.map((b) => [type, b] as const));
@@ -480,7 +480,7 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
   };
 
   /**
-   * list_elements' `fields` (keel 657, its `_kept_fields`): null or [] serves every field; else each item is
+   * list_elements' `fields` (server change 657, its `_kept_fields`): null or [] serves every field; else each item is
    * one field name, checked here first, then the names by the route's own ?fields= rule (its refusal the
    * route's envelope; an extension name passes), and a row keeps the head and the marks whatever was asked.
    */
@@ -506,7 +506,7 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
   };
 
   /**
-   * The door's `date_labels` on served bodies (keel's mcp_server/date_labels.py; `./date-labels`): the
+   * The door's `date_labels` on served bodies (the server's mcp_server/date_labels.py; `./date-labels`): the
    * World's `x_calendar` read through the client, then the element it names, in any of the 22 types.
    */
   const labelled = async (w: Held, items: ReadonlyArray<readonly [string, Body]>): Promise<void> => {
@@ -528,11 +528,11 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
 
   /**
    * Every element of one type that list_elements' filters keep (`name_contains`, `supertype`, `subtype`, `ids`,
-   * `created_by`, `link`), before `include_room` and `include_proposed` cut: keel's `_listed`, shared by
+   * `created_by`, `link`), before `include_room` and `include_proposed` cut: the server's `_listed`, shared by
    * list_elements and count_elements as there.
    */
   const listed = async (w: Held, type: string, a: Record<string, unknown>): Promise<Body[]> => {
-    // keel's _list_filters: the door's own checks first, then the route's (their refusals the route's envelope).
+    // The server's _list_filters: the door's own checks first, then the route's (their refusals the route's envelope).
     const link = a.link as Record<string, unknown> | null;
     const singles = DOOR.element_schemas[type].single_link;
     if (link !== null) {
@@ -588,9 +588,9 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
   };
 
   /**
-   * count_elements (keel 630): how many elements list_elements serves, by type, with its own filters; with no
+   * count_elements (server change 630): how many elements list_elements serves, by type, with its own filters; with no
    * `type`, all 22, 0 included. `room_left_out` is what `include_room` adds and `proposed_left_out` what
-   * `include_proposed` adds, each with the other flag as given, as keel's `_tally` counts them.
+   * `include_proposed` adds, each with the other flag as given, as the server's `_tally` counts them.
    */
   const countElements = async (a: Record<string, unknown>) => {
     const type = (a.type as string | null) ?? null;
@@ -635,7 +635,7 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
   /**
    * get_me: GET /me's body for the folder's owner. What the charter profile defines (the Charter, the Objects
    * its description names, the Guide, the Domains) is `charterOf`'s reading, and the strand `strandOf`'s, both
-   * for the owner, over every element the client serves; keel's account state, which a folder does not hold,
+   * for the owner, over every element the client serves; the server's account state, which a folder does not hold,
    * is the owner's with nothing in it: no membership, Character, sponsor, seats or lenses; scope read.
    */
   const getMe = async (a: Record<string, unknown>) => {
@@ -646,7 +646,7 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
     const aids = charterOf({ elements }, owner);
     const strand = strandOf({ elements, x_strand: worldBody.x_strand }, owner);
     const skill = aids.charter ? aids.charter.skill : [];
-    // The Charter's own text, as keel's front door carries it: the Law's description, its first
+    // The Charter's own text, as the server's front door carries it: the Law's description, its first
     // CHARTER_TEXT_MAX code points, and whether there was more; null where there is no Charter.
     let charterText: string | null = null;
     let charterTextMore: boolean | null = null;

@@ -1,11 +1,11 @@
 // Ported from the v1 tables 2026-07-23 (4.0 Wave 2); keyed on the v2 slug union;
 // contents byte-identical except number→integer normalization (see CHANGELOG
-// migration note). NEXT: these become codegen-emitted when the corresponding keel
+// migration note). NEXT: these become codegen-emitted when the corresponding server
 // wrapper keys land (icons:/sections: — like family:).
 
 import type { ElementType } from './types.generated';
 import { ELEMENT_TYPES, ELEMENT_ICONS, ELEMENT_SECTIONS, ONLYWORLDS_VERSION, FIELD_SCHEMA, PUBLIC_FIELDS } from './types.generated';
-// Icons + sections are GENERATED since 4.0: icon: is a keel wrapper key (56c124a),
+// Icons + sections are GENERATED since 4.0: icon: is a server wrapper key (56c124a),
 // sections derive from the canonical document structure (ruling 2026-07-23).
 // FIELD_SCHEMA joined them on 2026-07-29 — it was the last hand-maintained table
 // in this file and the only publicly-exported one with no comparison to schema.
@@ -18,7 +18,7 @@ export type { SectionInfo, FieldType, FieldInfo } from './types.generated';
  * Current OnlyWorlds version
  * Synced with https://github.com/OnlyWorlds/OnlyWorlds/blob/main/VERSION
  */
-// ONLYWORLDS_VERSION is generated since 4.0 (canonical VERSION file via keel schema/).
+// ONLYWORLDS_VERSION is generated since 4.0 (canonical VERSION file via the server's schema/).
 
 export const ELEMENT_LABELS: Record<ElementType, string> = {
   ability: 'Abilities',

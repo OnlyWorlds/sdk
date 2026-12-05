@@ -23,7 +23,7 @@ export interface OwSignInStorage {
 }
 
 export interface OwSignInBegin {
-  /** The `client_id` keel's registry lists the tool under (`GET /api/v2/auth/clients`). */
+  /** The `client_id` the server's registry lists the tool under (`GET /api/v2/auth/clients`). */
   clientId: string;
   /**
    * The registered return address, the exact string; never built from `location.origin`. A web tool's
@@ -241,10 +241,10 @@ function sitePage(baseUrl: string, path: string): string {
   return `${new URL(baseUrl).origin}${path}`;
 }
 
-// The return addresses keel takes at authorize (its accounts/signin.py: uri_problem, native_uri_problem
+// The return addresses the server takes at authorize (its accounts/signin.py: uri_problem, native_uri_problem
 // and return_matches), as the tool presents them. A native app's (RFC 8252) are a loopback literal with
 // the port the app bound (registered with none, any port matching) and a custom scheme matched exactly.
-// Whether the client is registered as native is keel's to check: the SDK does not read the client list.
+// Whether the client is registered as native is the server's to check: the SDK does not read the client list.
 const LOOPBACK_HOSTS = ['127.0.0.1', '[::1]'];
 const REFUSED_SCHEMES = ['http', 'https', 'javascript', 'data', 'file'];
 const SCHEME = /^[a-z][a-z0-9+.-]*$/;
@@ -256,7 +256,7 @@ function pathProblem(path: string): string | null {
   return null;
 }
 
-/** Why a presented return address is not one keel can match, or null. */
+/** Why a presented return address is not one the server can match, or null. */
 function redirectProblem(uri: unknown): string | null {
   if (typeof uri !== 'string' || uri === '') return 'is not a string';
   for (let i = 0; i < uri.length; i++) {
@@ -401,7 +401,7 @@ export async function completeSignIn(
   if (!samePage(here, record.redirectUri)) {
     throw new OwSignInError('state_mismatch', 'This page is not the return address the sign-in was started with.', { resume });
   }
-  // keel's Cancel comes back with error=access_denied, this sign-in's state and no code: the person
+  // The server's Cancel comes back with error=access_denied, this sign-in's state and no code: the person
   // said no, so the sign-in ends and the tool gets its resume back to put them where they were.
   // Any other error a return carries ends it as failed, its code kept.
   const returned = page.searchParams.get('error');

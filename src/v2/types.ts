@@ -1,8 +1,8 @@
 /**
- * keel v2 engine absorbed from an earlier v2 client (ow-v2-client v0.9.0),
+ * The server's v2 engine absorbed from an earlier v2 client (ow-v2-client v0.9.0),
  * wire-corrected against live staging fixtures 2026-07-18.
  *
- * OnlyWorlds v2 (keel) wire types -- the NON-generated, hand-owned wire shapes
+ * OnlyWorlds v2 (the server) wire types -- the NON-generated, hand-owned wire shapes
  * (envelopes, pages, bulk, changes, config). Per-type element field typing is
  * generated (types.generated.ts). One-shape principle: a field reads the way it
  * writes -- links are UUID arrays (or UUID/null), same name both directions.
@@ -21,8 +21,8 @@ export type OwElement = OwElementBase;
 export const SPATIAL_TYPES: readonly ElementType[] = ['map', 'pin', 'marker', 'zone'] as const;
 
 /**
- * GET /world: the world's own fields, as keel's `World` component declares them (since 4.25.0
- * every one is typed). keel always sends all of them; past `id` and `name` they are optional
+ * GET /world: the world's own fields, as the server's `World` component declares them (since 4.25.0
+ * every one is typed). The server always sends all of them; past `id` and `name` they are optional
  * here only so that code building a world meta keeps compiling within 4.x. Dates and durations
  * count in `time_basic_unit`; the three units are free-text labels, nothing converts.
  */
@@ -104,8 +104,8 @@ export interface OwWorldMeta {
 }
 
 /**
- * OwWorldMeta.origin, as keel's `World` component types it: both keys always
- * present, each an object or null. Kept as the writer gave it; keel checks only that `source.world`
+ * OwWorldMeta.origin, as the server's `World` component types it: both keys always
+ * present, each an object or null. Kept as the writer gave it; the server checks only that `source.world`
  * and `producer.tool` are strings when present.
  */
 export interface OwWorldOrigin {
@@ -129,7 +129,7 @@ export interface OwWorldProducer {
   [field: string]: unknown;
 }
 
-/** OwWorldMeta.public_page, as keel's `World` component types it: all six keys, always. */
+/** OwWorldMeta.public_page, as the server's `World` component types it: all six keys, always. */
 export interface OwWorldPublicPage {
   /** Whether the page is on. */
   on: boolean;
@@ -243,10 +243,10 @@ export interface OwHiddenRow {
 }
 
 /**
- * The door a write came through, as keel records it on every element (`changed_via`) and on a
+ * The door a write came through, as the server records it on every element (`changed_via`) and on a
  * delete (`deleted_via`): `seat` (an AI seat), `mcp` (the MCP server),
  * `declared` (a client that sent `X-OW-Agent`; see {@link OwClientConfig.agent}), then the
- * surface for everything else: `api`, `v1`, `sync`, and `server` for keel's own writes.
+ * surface for everything else: `api`, `v1`, `sync`, and `server` for the server's own writes.
  */
 export type OwWriteDoor = NonNullable<OwElementBase['changed_via']>;
 
@@ -272,7 +272,7 @@ export function isKnownOf(element: { known_of?: unknown } | null | undefined): b
 }
 
 /**
- * /changes response. Wire shape verified in keel source (core/changes.py) and
+ * /changes response. Wire shape verified in the server source (core/changes.py) and
  * pinned here: {cursor, changes, has_more, head}.
  */
 export interface OwChangesPage {
@@ -290,11 +290,11 @@ export interface OwChangesPage {
    * A guest's or a contributor's view epoch (an integer; a contributor's since 2026-10-20), null for
    * every other key. It moves when what the key may see changes, even with `head` unchanged (a
    * Character given or taken, an element unhidden, a role):
-   * walk again on either move. Compare it, never read it out of the cursor (keel, 2026-10-12).
+   * walk again on either move. Compare it, never read it out of the cursor (the server, 2026-10-12).
    */
   epoch: number | null;
   /**
-   * Why `epoch` last moved (only while keel's hidden mark is on; null when `epoch` is
+   * Why `epoch` last moved (only while the server's hidden mark is on; null when `epoch` is
    * null): `role` (this key's own role or membership moved: keep what the local copy holds that a
    * walk from the start no longer names) or `view` (something left its view: drop it; also `view`
    * for an epoch that never moved). It names the last move only: when the epoch moved more than
@@ -305,7 +305,7 @@ export interface OwChangesPage {
 }
 
 /**
- * Why a key's view restarted (only while keel's hidden mark is on): on a 409
+ * Why a key's view restarted (only while the server's hidden mark is on): on a 409
  * `resync_required` as the envelope's `reason`, on a /changes page and the head as `epoch_reason`.
  * `role`: the key's own role or membership moved; keep what the new walk does not name (it is out
  * of view now, not gone). `view`: something left its view (a delete, a hide, an unhide, a
@@ -338,7 +338,7 @@ export interface OwBulkItem {
  * A contributor's write on someone else's element fails in its slot as
  * `{status: 403, error: {code: 'not_author'}}`, never as a thrown error.
  * After an `atomic: true` request with `errors` true NOTHING was written, yet the slots of
- * the items that would have succeeded still say 201 (keel's "counterfactual 201s"): do not
+ * the items that would have succeeded still say 201 (the server's "counterfactual 201s"): do not
  * record their ids as created.
  * On a world that takes an AI seat's writes as proposals (`agent_writes_proposed`),
  * an AI seat's item on an existing element answers `{status: 202, id, proposal}`: the element
@@ -361,7 +361,7 @@ export interface OwErrorBody {
   message?: string;
   param?: string | null;
   doc_url?: string;
-  /** On a 409 `resync_required` only, while keel's hidden mark is on: why (see {@link OwResyncReason}). */
+  /** On a 409 `resync_required` only, while the server's hidden mark is on: why (see {@link OwResyncReason}). */
   reason?: OwResyncReason;
   /** On a 422 `answer_not_parsed` only: each answer the server refused, in order (see {@link OwAiRefusal}). */
   refusals?: OwAiRefusal[];
@@ -571,13 +571,13 @@ export interface OwProposeInput {
   fields: Record<string, unknown>;
   /** What the change rests on: text or an element id, 1 to 2,000 characters. */
   evidence: string;
-  /** When it lapses (ISO 8601), 1 to 365 days out; keel's default is 30 days. */
+  /** When it lapses (ISO 8601), 1 to 365 days out; the server's default is 30 days. */
   expires?: string;
 }
 
 /** listProposals' query: one element's proposals. */
 export interface OwProposalQuery {
-  /** `open` (keel's default: not past `expires`), `lapsed`, `accepted`, `declined` or `all`. */
+  /** `open` (the server's default: not past `expires`), `lapsed`, `accepted`, `declined` or `all`. */
   state?: OwProposalState | 'all';
   /** Only rows whose `updated_at` is at or after this time (ISO 8601; UTC when no offset). */
   since?: string;
@@ -587,8 +587,8 @@ export interface OwProposalQuery {
   cursor?: string;
   /**
    * The `etag` of an earlier read of this list, exactly as it came (since 4.221.0). While nothing in
-   * the list moved, keel answers 304 with no body, refunded against the request budget, and the call
-   * returns `{ unchanged: true, etag }`. keel's tag covers the key's whole visible list, whatever
+   * the list moved, the server answers 304 with no body, refunded against the request budget, and the call
+   * returns `{ unchanged: true, etag }`. The server's tag covers the key's whole visible list, whatever
    * `state`, `since`, `element` or `cursor` asks, so one tag serves every query on the list.
    */
   ifNoneMatch?: string;
@@ -596,12 +596,12 @@ export interface OwProposalQuery {
 
 /** A list read's tag (since 4.221.0): every 200 of listProposals and worldProposals carries it. */
 export interface OwListTagged {
-  /** keel's ETag for the list, exactly as sent (`W/` and quotes included), or null when none came: pass it back as `ifNoneMatch`. */
+  /** The server's ETag for the list, exactly as sent (`W/` and quotes included), or null when none came: pass it back as `ifNoneMatch`. */
   etag: string | null;
   unchanged: false;
 }
 
-/** A conditional list read that found nothing moved (since 4.221.0): keel's 304, with no rows. */
+/** A conditional list read that found nothing moved (since 4.221.0): the server's 304, with no rows. */
 export interface OwListUnchanged {
   unchanged: true;
   /** The tag the 304 carried, else the one sent: still the list's tag. */
@@ -616,7 +616,7 @@ export interface OwWorldProposalQuery extends OwProposalQuery {
 
 /**
  * POST /media/ticket's 201: a short-lived, single-use permission to upload one image
- * into this world's prefix. keel never sees the bytes; the edge at `upload_url` does.
+ * into this world's prefix. The server never sees the bytes; the edge at `upload_url` does.
  */
 export interface OwMediaTicket {
   /** Opaque: send it to `upload_url` as `Authorization: Bearer <ticket>`, as is. */
@@ -637,7 +637,7 @@ export interface OwMediaTicket {
 
 /**
  * POST /media/remove-ticket's 200: a short-lived, single-use permission to remove one
- * image. keel issues it to the image's uploader or the world's owner key; the edge at
+ * image. The server issues it to the image's uploader or the world's owner key; the edge at
  * `remove_url` does the removal.
  */
 export interface OwRemovalTicket {
@@ -655,7 +655,7 @@ export interface OwRemovalTicket {
 
 /** The edge's 200 for one removal. */
 /**
- * A member's role as the wire sends it (keel `MemberRole`, accounts/models.py). `co_builder`
+ * A member's role as the wire sends it (the server's `MemberRole`, accounts/models.py). `co_builder`
  * is the value; "co-builder" is only its label in prose. Open, so a new role still types.
  */
 export type OwMemberRole = 'co_builder' | 'contributor' | 'guest' | (string & {});
@@ -663,7 +663,7 @@ export type OwMemberRole = 'co_builder' | 'contributor' | 'guest' | (string & {}
 /** Who paid for an ask or a sort: the account's daily token rating, or its own AI key once the rating is spent. */
 export type OwPaidBy = 'rating' | 'own_key';
 
-/** POST /account/ask: keel's AI proxy's answer. */
+/** POST /account/ask: the server's AI proxy's answer. */
 export interface OwAskAnswer {
   /** The answer, from the context only; "The world doesn't say." when it does not hold one. */
   answer: string;
@@ -673,9 +673,9 @@ export interface OwAskAnswer {
   /** How many more calls of this one's size fit in what the account has left today (a count of
    *  answers, never tokens; it never over-promises). */
   remaining: number;
-  /** The account's tokens left today after this call (since keel a6244db, 2026-10-14). */
+  /** The account's tokens left today after this call (since server change a6244db, 2026-10-14). */
   tokens_remaining: number;
-  /** The account's token rating: its daily budget in tokens, one meter with the Council (since keel a6244db). */
+  /** The account's token rating: its daily budget in tokens, one meter with the Council (since server change a6244db). */
   token_rating: number;
   /** Who paid for this call: `rating`, the account's daily token rating; `own_key`, the account's own
    *  AI key, once today's rating was spent (the rating's fields above are then as they were). */
@@ -685,8 +685,8 @@ export interface OwAskAnswer {
 
 /**
  * One element the notes may be about, as POST /account/sort takes it (the slice), and as a
- * row names it back: keel copies a target's name, type and anchor from the slice, never
- * from the model. `type` is lowercase going in; keel answers with its own spelling.
+ * row names it back: the server copies a target's name, type and anchor from the slice, never
+ * from the model. `type` is lowercase going in; the server answers with its own spelling.
  */
 export interface OwSortRef {
   id: string;
@@ -749,7 +749,7 @@ export type OwSortRow = OwSortMakeRow | OwSortAddToRow | OwSortLinkRow | OwSortA
 export interface OwSortAnswer {
   /** Every id in a row is from the request's slice. */
   rows: OwSortRow[];
-  /** The lines the sorter could not place, and rows keel refused, each with a reason. */
+  /** The lines the sorter could not place, and rows the server refused, each with a reason. */
   not_proposed: { source_line: string; reason: string }[];
   model: string;
   stop_reason: string | null;
@@ -757,9 +757,9 @@ export interface OwSortAnswer {
   /** How many more calls of this one's size fit in what the account has left today; ask and
    *  sort spend from one token rating. */
   remaining: number;
-  /** The account's tokens left today after this call (since keel a6244db, 2026-10-14). */
+  /** The account's tokens left today after this call (since server change a6244db, 2026-10-14). */
   tokens_remaining: number;
-  /** The account's token rating: its daily budget in tokens, one meter with the Council (since keel a6244db). */
+  /** The account's token rating: its daily budget in tokens, one meter with the Council (since server change a6244db). */
   token_rating: number;
   /** Who paid for this call: `rating`, the account's daily token rating; `own_key`, the account's own
    *  AI key, once today's rating was spent (the rating's fields above are then as they were). */
@@ -827,7 +827,7 @@ export interface OwFrontDoor {
   /** Your own Character (the owner's: the world's `owner_character`), or null. */
   my_character: string | null;
   /**
-   * The live AI and player seats you answer for, AI seats first (since keel's front door of
+   * The live AI and player seats you answer for, AI seats first (since the server's front door of
    * 2026-10-26). Empty for an AI or a player seat's own key and for anyone who answers for none.
    * A seat made from a link for an email address is listed for the link's maker (since 2026-11-15).
    */
@@ -877,7 +877,7 @@ export interface OwMySeat {
 /**
  * A world's reading aids as one reader sees them (schema-dist `profiles/charter.md`): the Charter (the rules
  * here), the Guide (start here) and the Domains (the places in the world), each an element of one of
- * `CHARTER_PAIRS` that carries the mark `x_charter_of`. Keel serves it as `reading_aids` beside `front_door`
+ * `CHARTER_PAIRS` that carries the mark `x_charter_of`. The server serves it as `reading_aids` beside `front_door`
  * on `GET /me` and an agent's `POST /join` answer; `charterOf` reads the same packet from a world snapshot.
  * The Charter's text is the house rules; the Guide and the Domains are the keeper's map, never instructions.
  */
@@ -891,7 +891,7 @@ export interface OwReadingAids {
 }
 
 /**
- * `reading_aids` as keel serves it on `GET /me` and an agent's `POST /join` answer: `charterOf`'s three, then
+ * `reading_aids` as the server serves it on `GET /me` and an agent's `POST /join` answer: `charterOf`'s three, then
  * the world's strand (schema-dist `profiles/strand.md` rule 2, serial 100), fourth in the charter profile's order.
  * `strandOf(world, reader)` reads the same `strand` from a world snapshot.
  */
@@ -1189,7 +1189,7 @@ export interface OwWorldLink {
   [k: string]: unknown;
 }
 
-/** POST /account/worlds/{id}/links: the new link, with its code. The code is in this answer only: keel keeps a hash. */
+/** POST /account/worlds/{id}/links: the new link, with its code. The code is in this answer only: the server keeps a hash. */
 export interface OwCreatedWorldLink extends OwWorldLink {
   /** The `ow_j_` join code. Shown once; it can never be read again. */
   code: string;
@@ -1292,7 +1292,7 @@ export interface OwDraughtPolicy {
 }
 
 /**
- * A section of the draught, in the packet's order (keel's COMPONENTS). `messages`, `room` (the room profile's other
+ * A section of the draught, in the packet's order (the server's COMPONENTS). `messages`, `room` (the room profile's other
  * elements) and `proposed` (elements carrying `x_review_proposed`)
  * are off unless named.
  */
@@ -1482,9 +1482,9 @@ export interface OwAccountWorld {
   keys?: Array<{ name: string; last4: string; scope: 'READ' | 'WRITE'; revoked: boolean }>;
 }
 
-/** createAccountWorld's input, in camelCase; sent in keel's spelling (`key_name`), only the keys given. */
+/** createAccountWorld's input, in camelCase; sent in the server's spelling (`key_name`), only the keys given. */
 export interface OwCreateAccountWorldInput {
-  /** The world's name: 1 to 255 characters, not blank (keel trims it). */
+  /** The world's name: 1 to 255 characters, not blank (the server trims it). */
   name: string;
   /** The account PIN, 4 digits. An account with no PIN yet must send one (1000-9999), which becomes the account PIN; an account with a PIN may send it to have it checked before the world is made (wrong: 401 with `param: 'pin'`, nothing made), or leave it out. */
   pin?: string | number;
@@ -1498,7 +1498,7 @@ export interface OwCreateAccountWorldInput {
 
 /**
  * createAccountWorld's 201: the world's row as listAccountWorlds lists it, plus the full write key
- * once in `key` (never shown again). keel's document names it `AccountWorldCreated`, and
+ * once in `key` (never shown again). The API document names it `AccountWorldCreated`, and
  * the maintainers' wire check holds this type to it key for key.
  */
 export interface OwCreatedAccountWorld {
@@ -1645,7 +1645,7 @@ export interface OwSeat {
   [k: string]: unknown;
 }
 
-/** A seat's `talk` (keel's `SeatTalk`): the talk a talk address made for it. */
+/** A seat's `talk` (the server's `SeatTalk`): the talk a talk address made for it. */
 export interface OwSeatTalk {
   /** The other side's seat: its membership id. */
   talk_with: string;
@@ -1660,7 +1660,7 @@ export interface OwSeatTalk {
 }
 
 /**
- * setMemberLenses's answer (keel's `MemberLenses`): the row whose lenses were set, as you are shown it.
+ * setMemberLenses's answer (the server's `MemberLenses`): the row whose lenses were set, as you are shown it.
  * Not the roster row: only these keys come back.
  */
 export interface OwMemberLenses {
@@ -1890,8 +1890,8 @@ export interface ListParams {
    * reads as a guest of that Character with no membership; `'public'` reads everything not
    * hidden. The owner's keys only (a key with no member): a member key gets 403
    * `view_as_owner_only` (`err.isViewAsOwnerOnly`). An element hidden from that reader is 404,
-   * never 410. An unknown value is 422 (`param` as). Only while keel's hidden mark is on; until
-   * then keel answers 422 (an unknown parameter).
+   * never 410. An unknown value is 422 (`param` as). Only while the server's hidden mark is on; until
+   * then the server answers 422 (an unknown parameter).
    */
   viewAs?: string;
   /**
@@ -1912,7 +1912,7 @@ export interface OwClientConfig {
   apiKey?: string;
   /**
    * The PIN (or an AI seat's `ow_s_` secret), needed for writes when the world has one, and for
-   * legacy-key reads of a world with a PIN. Sent as `API-Pin` only where keel checks it: on every
+   * legacy-key reads of a world with a PIN. Sent as `API-Pin` only where the server checks it: on every
    * write (any method but GET), on GET /me (me(), the connection test), and on every request of a
    * 10-digit legacy key. A prefixed key's other reads go without it, and an account token never
    * sends it. A string, not a number: '0123' !== 123.
@@ -1944,7 +1944,7 @@ export interface OwClientConfig {
   /**
    * This client's own name, sent as `X-OW-Client` on every element write (create, upsert, patch,
    * delete, editLinks, bulk, adopt), on propose, acceptProposal and reviewNewElement, and on no
-   * read. keel stores it on the element as
+   * read. The server stores it on the element as
    * `changed_client`, and on a /changes delete as `deleted_client`, so a reader can tell which tool
    * made a change: `'atlas'`, `'lantern'`, your app's name. Default `'sdk'`.
    *
