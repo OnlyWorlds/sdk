@@ -5,8 +5,11 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.232.1] - 2026-12-05
+
 ### Changed
 
+- **The package names the server as a reader meets it.** The doc comments shipped in the type files, the published `AGENTS.md` and the 404 message of the deprecated token methods now say "the server", "the API document" or "server change N" where they used the server's internal name. Only the name and the words a sentence needs changed; no identifier was renamed, and no behaviour changed beyond the message text, which now begins "The server serves only".
 - **`OwAccountToken.client`'s doc comment says whose words the name is.** On an `mcp` token the name is the one the client registered for itself, so a screen that shows it shows a registrant's own words, not text the server or the person wrote.
 
 ## [4.232.0] - 2026-12-05
