@@ -5,6 +5,8 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.234.0] - 2026-12-05
+
 ### Added
 
 - **`@onlyworlds/sdk/signin`**, a subpath with what every tool that offers Sign in with OnlyWorlds does the same way, with no screen:
