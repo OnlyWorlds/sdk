@@ -121,6 +121,22 @@ test('client.ai: answer_not_parsed carries the refused answers in order, rows ou
   assert.equal(other.refusals, undefined);
 });
 
+test('client.ai: a refusal row whose output_tokens is written 7.0 or 1e3 is kept, as the Python package keeps it', async () => {
+  // The body as the server's bytes, so the number's spelling reaches the parser. 1.5 and 2^53 are left out.
+  const raw = '{"error": {"type": "invalid_request", "code": "answer_not_parsed", "param": "answer", "message": "m", "refusals": ['
+    + '{"word": "not_json", "stop_reason": "max_tokens", "output_tokens": 7.0}, '
+    + '{"word": "empty", "stop_reason": "end_turn", "output_tokens": 1e3}, '
+    + '{"word": "x", "stop_reason": "y", "output_tokens": 1.5}, '
+    + '{"word": "x", "stop_reason": "y", "output_tokens": 9007199254740992.0}]}}';
+  const fetch = async () => ({ ok: false, status: 422, headers: new Headers({ 'content-type': 'application/json' }), async text() { return raw; }, async json() { return JSON.parse(raw); } });
+  const err = await new OwV2Client({ apiKey: 'ow_a_acct', fetch }).ai('lens', { world_id: 'w', sentence: 's' }).catch((e) => e);
+  assert.ok(err instanceof OwApiError && err.isAnswerNotParsed);
+  assert.deepEqual(err.refusals, [
+    { word: 'not_json', stop_reason: 'max_tokens', output_tokens: 7 },
+    { word: 'empty', stop_reason: 'end_turn', output_tokens: 1000 },
+  ]);
+});
+
 test('client.ai: each refusal by its code, thrown once, never retried', async () => {
   const getters = ['isUseCeiling', 'isUseInFlight', 'isQuotaExceeded', 'isRateLimited', 'isOwnKeyRefused', 'isAskUnavailable', 'isAskFailed', 'isAnswerNotParsed'];
   const cases = [
