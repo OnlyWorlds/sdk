@@ -1765,7 +1765,9 @@ const REQUIRED_NAMED = {
   // 2026-11-27: a 422 for a size limit carries `limit`, a key of info.x-ow-limits; allowed only when
   // declared, and then the SDK must read it (err.limit) and its three predicates must name keys the
   // limits block has.
-  const extra = ['reason', 'refusals', ...FIELDS_KEYS, 'limit'].filter((k) => have.includes(k));
+  // 2026-12-06 (keel 712): a 400 invalid_link carries `target_type` and `target_id`; allowed only when
+  // declared, and then the SDK must read both: err.linkTarget.
+  const extra = ['reason', 'refusals', ...FIELDS_KEYS, 'limit', 'target_type', 'target_id'].filter((k) => have.includes(k));
   if (want.some((k) => !have.includes(k)) || have.some((k) => !want.includes(k) && !extra.includes(k))) {
     bad(`the document's error envelope has [${have}], the SDK reads [${want}]`);
   } else {
@@ -1811,6 +1813,10 @@ const REQUIRED_NAMED = {
         if (r.limit !== name || r[flag] !== true) miss.push(`limit ${name} (err.limit, err.${flag})`);
         if (!limits.includes(name)) miss.push(`limit ${name} (not a key of info.x-ow-limits)`);
       }
+    }
+    if (extra.includes('target_type') || extra.includes('target_id')) {
+      const r = parseErrorEnvelope(400, { error: { type: 'invalid_request', code: 'invalid_link', message: 'probe', param: 'friends', doc_url: 'https://example.invalid/e', target_type: 'probe-type', target_id: 'probe-id' } });
+      if (r.linkTarget?.type !== 'probe-type' || r.linkTarget?.id !== 'probe-id') miss.push('target_type, target_id (err.linkTarget)');
     }
     if (miss.length) bad(`OwApiError loses ${miss.join(', ')} from the document's error envelope`);
     else ok();

@@ -377,6 +377,10 @@ export interface OwErrorBody {
    * may come, each a key of that block.
    */
   limit?: string;
+  /** On a 400 `invalid_link` only: the type slug of the element the refused link names (it may be missing, or one the caller may not link to). */
+  target_type?: string;
+  /** On a 400 `invalid_link` only: the id of the element the refused link names. */
+  target_id?: string;
 }
 
 /**

@@ -533,6 +533,23 @@ test('resyncReason reads the 409 envelope\'s reason, and is undefined without on
   assert.equal(other.resyncReason, undefined);
 });
 
+test('linkTarget names the element a 400 invalid_link refused, and nothing else', async () => {
+  const body = envelope('invalid_request', 'invalid_link');
+  body.error.target_type = 'location';
+  body.error.target_id = 'b1d0c0de-0000-4000-8000-000000000001';
+  const err = await thrown({ status: 400, body }, (c) => c.create('character', { name: 'K' }));
+  assert.deepEqual(err.linkTarget, { type: 'location', id: 'b1d0c0de-0000-4000-8000-000000000001' });
+  // one of the two missing: none
+  const half = envelope('invalid_request', 'invalid_link');
+  half.error.target_type = 'location';
+  assert.equal((await thrown({ status: 400, body: half }, (c) => c.create('character', { name: 'K' }))).linkTarget, undefined);
+  // another code carrying the keys: none
+  const other = envelope('invalid_request', 'invalid_request');
+  other.error.target_type = 'location';
+  other.error.target_id = 'x';
+  assert.equal((await thrown({ status: 400, body: other }, (c) => c.create('character', { name: 'K' }))).linkTarget, undefined);
+});
+
 test('limit names the size limit a 422 passed, and the three predicates read it', async () => {
   const cases = [
     ['element_bytes', 'isElementTooLarge'],

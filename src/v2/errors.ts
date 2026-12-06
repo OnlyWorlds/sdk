@@ -270,6 +270,21 @@ export class OwApiError extends Error {
     return typeof nested?.limit === 'string' ? nested.limit : undefined;
   }
 
+  /**
+   * The element a refused link names, from the envelope's `target_type` (its type slug) and `target_id`:
+   * set on a 400 `invalid_link` only, and only when the server sends both. The server answers alike for an
+   * element the world does not hold and one the caller may not link to (hidden from it, or a Collective a
+   * guest is not in), so this names the element and never says which. Undefined for any other error.
+   */
+  get linkTarget(): { type: string; id: string } | undefined {
+    if (this.status !== 400 || this.code !== 'invalid_link') return undefined;
+    const env = this.detail && typeof this.detail === 'object' ? (this.detail as { error?: unknown }) : undefined;
+    const nested = env?.error && typeof env.error === 'object' ? (env.error as { target_type?: unknown; target_id?: unknown }) : undefined;
+    return typeof nested?.target_type === 'string' && typeof nested.target_id === 'string'
+      ? { type: nested.target_type, id: nested.target_id }
+      : undefined;
+  }
+
   /** A write would make the element larger than an element may be (422, `limit` `element_bytes`). Nothing is saved. */
   get isElementTooLarge(): boolean {
     return this.limit === 'element_bytes';

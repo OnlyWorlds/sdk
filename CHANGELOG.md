@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.237.0] - 2026-12-06
+
+### Added
+
+- **`err.linkTarget`: the element a refused link names.** A 400 `invalid_link` now carries `target_type` (the element's type slug) and `target_id` in its envelope, and `OwApiError.linkTarget` reads them as `{ type, id }`; a bulk item's error slot declares both keys on `OwErrorBody`. The server answers alike for an element the world does not hold and one the caller may not link to (hidden from it, or a Collective a guest is not in), and its message now says so (`friends references Character '<id>': no such element in this world, or none you may link to.`), so `linkTarget` names the element and never says which. Undefined for any other error. The wire gate holds it: a declared envelope key the SDK does not read fails it.
+
 ## [4.236.0] - 2026-12-06
 
 ### Added
