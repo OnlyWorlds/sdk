@@ -9,6 +9,7 @@
 
 import { handsOnAsProposed } from './review';
 import { FIELD_SCHEMA } from './v2/types.generated';
+import { EXTENSION_PREFIXES } from './server-fields.generated';
 import type { OwDraught, OwDraughtCompact } from './v2/types';
 
 type Obj = Record<string, unknown>;
@@ -32,7 +33,7 @@ const UNPRINTED: ReadonlySet<string> = new Set([
   'id', 'type', 'name', 'description', 'supertype', 'subtype', 'hidden', 'known_of', 'x_review_proposed', 'image_url',
   'created_at', 'updated_at', 'change_seq', 'created_by', 'changed_by', 'changed_via', 'changed_client', 'world',
 ]);
-const UNPRINTED_PREFIXES: readonly string[] = ['x_', 'atlas_', 'shadow_'];
+const UNPRINTED_PREFIXES: readonly string[] = EXTENSION_PREFIXES;
 
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);

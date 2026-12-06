@@ -49,6 +49,7 @@
  */
 
 import { FIELD_SCHEMA } from './v2/constants';
+import { EXTENSION_PREFIXES, MARKS as LISTED_MARKS, SERVER_FIELDS } from './server-fields.generated';
 import { refuseUnknownOptions } from './options';
 
 /** What the lookup reads from an element: `id`, `type`, `name`, and any other fields. `OwElement` fits. */
@@ -155,9 +156,11 @@ const FIELD_HINTS: Record<string, string[]> = {
 const TEXT_SKIP = new Set(['id', 'name', 'type', 'image_url', 'created_at', 'updated_at', 'local_updated_at',
   'server_updated_at', 'world', 'image_media_id', 'element_type']);
 
-// not shown as plain fields on a card; x_served_trimmed is a mark, never a field, whatever its prefix
+// not shown as plain fields on a card
 const RENDER_SKIP = new Set(['id', 'name', 'description', 'type', 'supertype', 'subtype', 'image_url',
-  'created_at', 'updated_at', 'local_updated_at', 'server_updated_at', 'world', 'image_media_id', 'x_served_trimmed']);
+  'created_at', 'updated_at', 'local_updated_at', 'server_updated_at', 'world', 'image_media_id']);
+// the keys the standard lists (server_fields.json): never a field of the world, whatever their prefix
+const LISTED: ReadonlySet<string> = new Set<string>([...SERVER_FIELDS, ...LISTED_MARKS]);
 
 const ID_SHAPE = /^[0-9a-f-]{32,36}$/i;
 
@@ -454,8 +457,8 @@ export function renderElement<T extends OwLookupElement>(
     ? (FIELD_SCHEMA as unknown as Record<string, Record<string, unknown>>)[el.type]
     : null;
   for (const [field, v] of Object.entries(el)) {
-    if (RENDER_SKIP.has(field) || field.startsWith('atlas_')) continue;
-    if (schemaFields !== null && !field.startsWith('x_') && !field.startsWith('shadow_') && !Object.prototype.hasOwnProperty.call(schemaFields, field)) continue;
+    if (RENDER_SKIP.has(field) || LISTED.has(field) || field.startsWith('atlas_')) continue;
+    if (schemaFields !== null && !EXTENSION_PREFIXES.some((p) => field.startsWith(p)) && !Object.prototype.hasOwnProperty.call(schemaFields, field)) continue;
     // a custom field reads by its own name: Atlas and Lantern store "Eye colour" as x_eye_colour
     const custom = field.startsWith('x_');
     const label = custom ? field.slice(2).replace(/_/g, ' ') : field;

@@ -9,6 +9,8 @@
 
 // Client + wire machinery
 export { OwV2Client, parseErrorEnvelope, FILE_EXTENSIONS, fileKindOf, kindFaults, OwKindError } from './v2';
+export { SERVER_FIELDS, EXTENSION_PREFIXES } from './server-fields.generated';
+export { isOwnField } from './own-fields';
 export type { OwKindFault } from './v2';
 export { pkceChallenge, base64url, pendingSignInResume } from './v2';
 export type { OwSignInStorage, OwSignInBegin, OwSignInBegun, OwSignInComplete, OwSignInResult, OwAiToken } from './v2';

@@ -1,6 +1,6 @@
 {
  "about": "Every public name of @onlyworlds/sdk, by exports-map entry, and its deprecation: written by scripts/verify-promise.mjs --write, read by it in CI. A name leaves this file only in a major.",
- "version": "4.235.0",
+ "version": "4.236.0",
  "major": 4,
  "entries": {
   ".": {
@@ -71,6 +71,7 @@
    "ELEMENT_LABELS": {},
    "ELEMENT_SECTIONS": {},
    "ELEMENT_TYPES": {},
+   "EXTENSION_PREFIXES": {},
    "ElementFamily": {
     "deprecated": {
      "since": "4.102.0",
@@ -1671,6 +1672,7 @@
    },
    "RevokeSessionResponse.message": {},
    "RevokeSessionResponse.success": {},
+   "SERVER_FIELDS": {},
    "SPATIAL_TYPES": {},
    "STRAND_FIELD": {},
    "SectionInfo": {},
@@ -1813,6 +1815,7 @@
    "isMessage": {},
    "isNote": {},
    "isOpenWork": {},
+   "isOwnField": {},
    "isParseError": {},
    "isRoomElement": {},
    "isSentBy": {},

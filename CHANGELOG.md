@@ -5,6 +5,16 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.236.0] - 2026-12-06
+
+### Added
+
+- **Which keys of an element are fields of the world: `isOwnField(type, key)`, `SERVER_FIELDS` and `EXTENSION_PREFIXES`** (schema-dist serial 153). The standard rules that an element's own fields are the fields the schema lists for its type and the keys that start with an extension prefix (`x_`, `atlas_`, `shadow_`, matched as written), and that a key it lists as the server's (`type`, `created_at`, `updated_at`, `change_seq`, `created_by`, `changed_by`, `changed_via`, `changed_client`, `doors`) or as a mark (`hidden`, `known_of`, `x_served_trimmed`) is never one, whatever its prefix. `isOwnField` answers that for one key; `world` is a field of no element, and a type the schema does not know has only its prefixed keys. Both lists are generated from the dist's new `server_fields.json`, and the generator refuses to write unless the nine and the marks are exactly the wire-only fields the wire gate holds to the server's API document. The dist's 14 own-fields cases are this package's test: `isOwnField` takes exactly each case's fields from its body, and neither the lookup card nor the draught's text shows a key that is not one.
+
+### Changed
+
+- **The schema pin is v0.34.1-dist.153** (folder format 0.3.27). The lookup card reads the extension prefixes and the listed keys, and the draught's text the prefixes, from the generated lists, where each held its own copy.
+
 ## [4.235.4] - 2026-12-06
 
 ### Fixed

@@ -2040,6 +2040,7 @@ const CONSTANTS = {
   FILE_EXTENSIONS: 'checked (9a)', AGENT_DOORS: 'checked (9b)',
   ELEMENT_TYPES: 'generated', ELEMENT_FAMILIES: 'generated', ELEMENT_ICONS: 'generated', PUBLIC_FIELDS: 'generated',
   ELEMENT_SECTIONS: 'generated', FIELD_SCHEMA: 'generated', ONLYWORLDS_VERSION: 'generated',
+  SERVER_FIELDS: 'generated', EXTENSION_PREFIXES: 'generated', // 4.236.0, serial 153: from the dist's server_fields.json; codegen refuses unless the nine and its marks are WIRE_ONLY_BASE_FIELDS, which this gate holds to the document through OwElementBase (3); the dist's own-fields cases are the SDK's own test
   ROOM_PAIRS: 'generated', // 4.55.0: from the dist's profiles/room.fixture.json (serial 45: the pair and the x_room_of mark), checked against room.md at codegen; the 23 cases are the SDK's own test
   VIEWS: 'generated', // 4.147.0, serial 113: from the dist's views.json, checked against the walk and the profiles' pairs at codegen; the 28 cases of views.fixture.json are the SDK's own test
   MESSAGE_PAIR: 'generated', // 4.80.0: from the dist's profiles/message.fixture.json (serial 72), checked against message.md and ROOM_PAIRS at codegen; the 43 cases are the SDK's own test
