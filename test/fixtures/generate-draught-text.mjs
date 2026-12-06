@@ -254,7 +254,9 @@ const PLANTED = {
     ];
     const el = d.character.element;
     el.species = [d.sheet[2].element.id, 7, null, { id: d.sheet[3].element.id }, d.sheet[3].element.id];
+    // Two keys no schema lists for a Character, one of them unprefixed and named by no list: neither prints.
     el.nicknames = ['Fluff', 3, true, null, 2.5, {}, 'Admiral F'];
+    el.server_tenth_key = 'planted';
     d.sheet[4].element.name = '';
     d.names.location = [row({
       type: 'location', id: '0699bb00-0000-7000-8000-00000000b004', name: 'Old Drydock', description: '',

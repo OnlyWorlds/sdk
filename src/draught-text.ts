@@ -23,7 +23,11 @@ const SECTIONS: ReadonlyArray<readonly [string, string]> = [
 /** The sections whose rows carry an element. */
 const ELEMENT_SECTIONS: readonly string[] = ['role', 'work', 'style', 'events', 'knowledge', 'names', 'sheet', 'messages', 'room', 'proposed'];
 
-/** Her own fields that never print as a field line. */
+/**
+ * Her own fields that never print as a field line. Beyond these, only a field the schema lists for her
+ * type prints: any other key in her body (a server stamp, a mark, a key no list names) is not a field
+ * of the world (since 4.235.2).
+ */
 const UNPRINTED: ReadonlySet<string> = new Set([
   'id', 'type', 'name', 'description', 'supertype', 'subtype', 'hidden', 'known_of', 'x_review_proposed', 'image_url',
   'created_at', 'updated_at', 'change_seq', 'created_by', 'changed_by', 'changed_via', 'changed_client', 'world',
@@ -175,6 +179,7 @@ export function draughtText(draught: OwDraught | OwDraughtCompact): string {
     for (const l of descriptionLines(her)) put(l);
     for (const key of Object.keys(her)) {
       if (UNPRINTED.has(key) || UNPRINTED_PREFIXES.some((p) => key.startsWith(p))) continue;
+      if (!Object.prototype.hasOwnProperty.call(fieldsOf(type), key)) continue;
       const v = her[key];
       if (!isSet(v)) continue;
       let value: string | null;

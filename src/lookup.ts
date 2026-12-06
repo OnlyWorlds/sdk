@@ -447,8 +447,15 @@ export function renderElement<T extends OwLookupElement>(
   }
   const unres = new Map<string, number>();
   for (const { field } of index.unresolved.get(el.id) || []) unres.set(field, (unres.get(field) || 0) + 1);
+  // A world's own fields are its type's schema fields and the extension keys; any other key (a server
+  // stamp, a mark, a key no list names) is not a field of the world and never shows as one. A type the
+  // schema does not know has no list, so its keys show as they are.
+  const schemaFields = typeof el.type === 'string' && Object.prototype.hasOwnProperty.call(FIELD_SCHEMA, el.type)
+    ? (FIELD_SCHEMA as unknown as Record<string, Record<string, unknown>>)[el.type]
+    : null;
   for (const [field, v] of Object.entries(el)) {
     if (RENDER_SKIP.has(field) || field.startsWith('atlas_')) continue;
+    if (schemaFields !== null && !field.startsWith('x_') && !Object.prototype.hasOwnProperty.call(schemaFields, field)) continue;
     // a custom field reads by its own name: Atlas and Lantern store "Eye colour" as x_eye_colour
     const custom = field.startsWith('x_');
     const label = custom ? field.slice(2).replace(/_/g, ' ') : field;
