@@ -42,7 +42,7 @@ The types job runs the last two lines for TypeScript 4.5, 4.7, 5.0, 6.0 and 7.0;
 
 ## How a change reaches main
 
-Work on a branch and open a pull request. `main` takes a commit only when the required checks passed on it, and a repository rule refuses a direct push, with no bypass. A maintainer merges; never merge your own pull request. Never push to `main`, and never create or push a tag: a version tag publishes a release to npm. Do not edit `.github/workflows/`, the `version` in `package.json`, or a release heading in `CHANGELOG.md` unless the job says so. A changelog line goes under `## [Unreleased]`, and only when the job asks for one.
+Work on a branch and open a pull request. `main` takes a commit only when the required checks passed on it, with no bypass: a repository rule refuses a push of any commit whose checks have not passed, and any push that rewrites history. A maintainer merges; never merge your own pull request. Never push to `main`, and never create or push a tag: a version tag publishes a release to npm. Do not edit `.github/workflows/`, the `version` in `package.json`, or a release heading in `CHANGELOG.md` unless the job says so. A changelog line goes under `## [Unreleased]`, and only when the job asks for one.
 
 ## What not to touch or hand-edit
 
