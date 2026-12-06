@@ -455,7 +455,7 @@ export function renderElement<T extends OwLookupElement>(
     : null;
   for (const [field, v] of Object.entries(el)) {
     if (RENDER_SKIP.has(field) || field.startsWith('atlas_')) continue;
-    if (schemaFields !== null && !field.startsWith('x_') && !Object.prototype.hasOwnProperty.call(schemaFields, field)) continue;
+    if (schemaFields !== null && !field.startsWith('x_') && !field.startsWith('shadow_') && !Object.prototype.hasOwnProperty.call(schemaFields, field)) continue;
     // a custom field reads by its own name: Atlas and Lantern store "Eye colour" as x_eye_colour
     const custom = field.startsWith('x_');
     const label = custom ? field.slice(2).replace(/_/g, ' ') : field;

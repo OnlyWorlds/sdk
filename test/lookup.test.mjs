@@ -202,9 +202,9 @@ test('a known type\'s card shows its schema fields and extension keys, never ano
     id: u(91), type: 'character', name: 'Stamped', background: 'Born at sea',
     created_at: '2026-12-06T00:00:00Z', change_seq: 9, created_by: u(92), changed_by: u(92), changed_via: 'mcp',
     changed_client: 'windrose', doors: ['mcp'], hidden: false, known_of: true, server_tenth_key: 'planted',
-    x_eye_colour: 'grey', x_served_trimmed: true,
+    x_eye_colour: 'grey', x_served_trimmed: true, shadow_note: 'kept', atlas_layout: 'tool-only',
   }]);
-  assert.equal(renderElement(w.byId.get(u(91)), w), 'Stamped (character)\nbackground: Born at sea\neye colour: grey');
+  assert.equal(renderElement(w.byId.get(u(91)), w), 'Stamped (character)\nbackground: Born at sea\neye colour: grey\nshadow_note: kept');
 });
 
 test('a card shows links by name, outside links by count, and who links in', () => {

@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.235.4] - 2026-12-06
+
+### Fixed
+
+- **`renderElement` shows an element's `shadow_` fields again.** 4.235.2 kept a card to its type's schema fields and its `x_` fields, and with that left out the `shadow_` keys, which are extension fields of the world as `x_` keys are and which the card showed before. They show by their own name again. `atlas_` keys stay off the card as before, and so do the keys that are not fields of the world.
+
 ## [4.235.3] - 2026-12-06
 
 ### Changed
