@@ -155,9 +155,9 @@ const FIELD_HINTS: Record<string, string[]> = {
 const TEXT_SKIP = new Set(['id', 'name', 'type', 'image_url', 'created_at', 'updated_at', 'local_updated_at',
   'server_updated_at', 'world', 'image_media_id', 'element_type']);
 
-// not shown as plain fields on a card
+// not shown as plain fields on a card; x_served_trimmed is a mark, never a field, whatever its prefix
 const RENDER_SKIP = new Set(['id', 'name', 'description', 'type', 'supertype', 'subtype', 'image_url',
-  'created_at', 'updated_at', 'local_updated_at', 'server_updated_at', 'world', 'image_media_id']);
+  'created_at', 'updated_at', 'local_updated_at', 'server_updated_at', 'world', 'image_media_id', 'x_served_trimmed']);
 
 const ID_SHAPE = /^[0-9a-f-]{32,36}$/i;
 
