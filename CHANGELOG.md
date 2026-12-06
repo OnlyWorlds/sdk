@@ -13,7 +13,7 @@ earlier history lives in git log only.
 
 ### Changed
 
-- **The schema pin is v0.34.1-dist.153** (folder format 0.3.27). The lookup card reads the extension prefixes and the listed keys, and the draught's text the prefixes, from the generated lists, where each held its own copy.
+- **The schema pin is v0.34.1-dist.153**, and a folder this package writes says folder format 0.3.27 in its `world.json`, the version the serial names; a test now holds the writer's stamp to the pinned folder lint's, so a re-pin that moves the format fails until the writer moves. The shared folder-writer fixture is rewritten by onlyworlds 0.164.0. The lookup card reads the extension prefixes and the listed keys, and the draught's text the prefixes, from the generated lists, where each held its own copy.
 
 ## [4.235.4] - 2026-12-06
 
