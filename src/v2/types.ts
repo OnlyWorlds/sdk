@@ -1797,6 +1797,63 @@ export interface OwWorldFiles {
 }
 
 /**
+ * One element that links to the element asked about, as backlinks() returns it (since 4.235.0): a short head,
+ * never a whole body. Besides the keys named here it carries the marks that say what it is (`x_review_proposed`,
+ * `x_record`, `x_room_of`, `x_charter_of`) where it has them, and with `fields` those keys of its body.
+ */
+export interface OwBacklinkRow {
+  id: string;
+  type: ElementType;
+  name: string;
+  supertype: string;
+  subtype: string;
+  /** The fields of this element, as you are served it, that carry the id: a link field's name, or `element` for a Pin's. */
+  via: string[];
+  /** Where its body has it. */
+  known_of?: boolean;
+  /** Where its body has it. */
+  hidden?: boolean;
+  [key: string]: unknown;
+}
+
+/** How many elements of one type link here, and how many through each of its link fields. */
+export interface OwBacklinkCount {
+  /** An element linking through two fields counts once here and once under each field. */
+  elements: number;
+  fields: Record<string, number>;
+}
+
+/** GET /{type}/{id}/backlinks: one page of what links to an element. */
+export interface OwBacklinks {
+  data: OwBacklinkRow[];
+  has_more: boolean;
+  /** Pass back as `cursor`, with the same `sourceType` and `field`, for the next page; null on the last. */
+  next_cursor: string | null;
+  /** First page only: every type that can link here (or the one `sourceType` names), zeros included. */
+  counts?: Record<string, OwBacklinkCount>;
+  /** First page only: how many elements link here, all pages. */
+  total?: number;
+}
+
+/** The options of backlinks(). Any key not named here is a TypeError before anything is sent. */
+export interface OwBacklinksQuery {
+  /** Only the elements of this type; one that holds no link to the element's type is a 422 (`param` source_type). */
+  sourceType?: ElementType | string;
+  /** With `sourceType` only: one of that type's link fields (a Pin's `element` included). */
+  field?: string;
+  /** With `sourceType` only: keys of that type's body to add to each row, checked as that type's `fields` is. */
+  fields?: string[];
+  /** Page size; the server clamps it to 1 to 1000. Left out, the client's page size is sent. */
+  limit?: number;
+  /** The `next_cursor` of the previous page. */
+  cursor?: string;
+  /** View as, sent as `as`, as on list(). */
+  viewAs?: string;
+  /** Passed to fetch as given: aborting it rejects with an OwNetworkError. Not a query parameter. */
+  signal?: AbortSignal;
+}
+
+/**
  * The 201 of POST /{type}/{id}/files: a short-lived, single-use permission to upload one
  * file onto one element (the image ticket's shape, with `kind: 'file'` and the file's id).
  */

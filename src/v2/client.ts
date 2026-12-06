@@ -14,7 +14,7 @@
 import type { ElementType } from './types.generated';
 import { kindFaults, OwKindError } from './kinds';
 import type {
-  ListParams, OwBulkItem, OwBulkResponse, OwChange, OwChangesPage,
+  ListParams, OwBacklinks, OwBacklinksQuery, OwBulkItem, OwBulkResponse, OwChange, OwChangesPage,
   OwClientConfig, OwElement, OwLinkEdit, OwMediaTicket, OwPage, OwRemovalTicket, OwRemovedImage, OwSearchResults,
   OwUploadedImage, OwWorldMeta, OwJoinPreview, OwJoinedMembership, OwAskAnswer, OwAllowance, OwAiUse, OwAiMeter, OwAiAskAnswer, OwAiSortAnswer, OwAiAskBody, OwAiSortBody, OwMe, OwMember, OwWorldLenses,
   OwSortAnswer, OwSortNote, OwSortRef, OwMemberRole, OwWorldLink, OwCreatedWorldLink, OwSeat, OwSeatCreated, OwMemberLenses, OwAccountWorld, OwAccountToken, OwMintedAiToken, OwMintedKey, OwWorldKeyRow, OwDraught, OwDraughtCompact, OwDraughtPolicy, OwHiddenRow, OwJoined, OwAgentJoined, OwPlayerJoined,
@@ -237,6 +237,30 @@ export class OwV2Client {
       as: params.viewAs,
     }, new Set(Object.keys(params.filter ?? {})));
     return this.request('GET', `/${seg('type', type)}/`, { query, worldRead: true, ...withSignal(params.signal) }) as Promise<OwPage>;
+  }
+
+  /**
+   * GET /{type}/{id}/backlinks -- one page of what links to an element (since 4.235.0, the server's of
+   * 2026-12-06): the elements this reader can read, of every type, that name it in a link field or as a Pin's
+   * `element`, each a short row with `via`, the fields that carry the id. Types come in the registry's order,
+   * each type's elements by `change_seq`, then id. The first page adds `counts` (every type that can link
+   * here, or the one `sourceType` names, zeros included) and `total`. `sourceType` keeps one type; `field`
+   * and `fields` go with it only. Pass `next_cursor` back as `cursor`, with the same `sourceType` and `field`.
+   * It reads as list() does: a world key, or on a client with `world` set an account token or no key (an
+   * open world), a token that reads worlds only included. An id kept in an extension key or in text is not
+   * found. Any key not named in OwBacklinksQuery is refused before anything is sent.
+   */
+  async backlinks(type: ElementType | string, id: string, opts: OwBacklinksQuery = {}): Promise<OwBacklinks> {
+    only('backlinks', opts, BACKLINKS_KEYS);
+    const query = buildQuery({
+      source_type: opts.sourceType,
+      field: opts.field,
+      fields: opts.fields?.join(','),
+      limit: opts.limit ?? this.pageSize,
+      cursor: opts.cursor,
+      as: opts.viewAs,
+    });
+    return this.request('GET', `/${seg('type', type)}/${seg('id', id)}/backlinks`, { query, worldRead: true, ...withSignal(opts.signal) }) as Promise<OwBacklinks>;
   }
 
   /**
@@ -2436,6 +2460,7 @@ function objectKey(keyOrUrl: string): string {
 
 /** Every top-level key `list()` reads; a plain-JS caller's unknown key is refused by name, never dropped (W11, 2026-10-22). */
 const LIST_PARAM_KEYS: readonly (keyof ListParams)[] = ['limit', 'cursor', 'ids', 'createdBy', 'expand', 'fields', 'filter', 'viewAs', 'signal'];
+const BACKLINKS_KEYS: readonly (keyof OwBacklinksQuery)[] = ['sourceType', 'field', 'fields', 'limit', 'cursor', 'viewAs', 'signal'];
 
 /** A caller's AbortSignal as request()'s option, or nothing when none was given. */
 function withSignal(signal: AbortSignal | undefined): { signal?: AbortSignal } {

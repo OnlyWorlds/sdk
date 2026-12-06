@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.235.0] - 2026-12-06
+
+### Added
+
+- **`backlinks(type, id, opts?)`**: what links to an element, one page of `GET /{type}/{id}/backlinks` (the server's of 2026-12-06). Its rows are the elements you can read, of every type, that name the element in a link field or as a Pin's `element`. Each row is a short head (`OwBacklinkRow`) with `via`, the fields that carry the id. The first page adds `counts` (every type that can link here, zeros included) and `total`. `sourceType` keeps one type, `field` and `fields` go with it, and `limit`, `cursor`, `viewAs` and `signal` work as on `list()`. It reads as `list()` does: a world key, or with `world` set an account token (one that reads worlds only included) or no key on an open world. An unknown option is refused before anything is sent. New types: `OwBacklinks`, `OwBacklinkRow`, `OwBacklinkCount`, `OwBacklinksQuery`.
+
 ## [4.234.2] - 2026-12-05
 
 ### Fixed

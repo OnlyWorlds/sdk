@@ -334,6 +334,7 @@ async function driveWorldKey(client) {
     await client.list(t, { limit: 1, cursor: 'c', expand: ['a'], fields: ['name'], ids: [ID], createdBy: 'owner',
       filter: { name__icontains: 'a', supertype: 'b', subtype: 'c' } });
     await client.get(t, ID, { expand: ['a'], fields: ['name'] });
+    if (typeof client.backlinks === 'function') await client.backlinks(t, ID, { sourceType: 'character', field: 'location', fields: ['name'], limit: 1, cursor: 'c', viewAs: 'public' });
     await client.create(t, { name: 'x' });
     await client.upsert(t, ID, { name: 'x' });
     await client.patch(t, ID, { name: 'x' });
@@ -1098,6 +1099,8 @@ function sdkPathKeys(name, steps) {
 const STRAND_SLOTS = ['narrative', 'event', 'location', 'character', 'now'];
 const SCHEMA_PAIRS = [
   { sdk: 'OwChangesPage', doc: 'ChangesPage', route: 'GET /changes', clientOnly: [] },
+  { sdk: 'OwBacklinks', doc: 'Backlinks', route: 'GET /{type}/{id}/backlinks', clientOnly: [], needs: 'backlinks' },
+  { sdk: 'OwBacklinkRow', doc: 'Backlinks', path: ['data', '[]'], route: 'GET /{type}/{id}/backlinks (a row)', clientOnly: [], needs: 'backlinks' },
   // the feed's items, one level down (2026-10-15: change_seq was required on both and the SDK's
   // type never named it; the agent declaration adds deleted_by/deleted_via). `variant` picks the oneOf by op.
   // An SDK before 4.26.0 has no named variant types: named as a blind spot, not passed.
@@ -1699,7 +1702,7 @@ const REQUIRED_NAMED = {
     'previewJoin', 'redeemJoin', 'acceptJoin', 'ask', 'sort', 'allowance', 'aiUses', 'ai', 'changesHead', 'me', 'setMyCharacter', 'members', 'setMyLenses', 'worldLenses',
     'propose', 'listProposals', 'worldProposals', 'acceptProposal', 'declineProposal', 'withdrawProposal', 'reviewNewElement',
     'createAccountWorld', 'createWorldLink', 'listWorldLinks', 'revokeWorldLink', 'createSeat', 'listSeats', 'rekeySeat', 'removeSeat', 'setMemberLenses',
-    'signInWithPassword', 'listFiles', 'worldFiles', 'createFileTicket', 'fileDownloadLink', 'removeFile',
+    'signInWithPassword', 'listFiles', 'worldFiles', 'createFileTicket', 'fileDownloadLink', 'removeFile', 'backlinks',
     // driven in 1: its ticket held to the document, its second request (the upload host) to its shape
     'uploadFile']);
   const COMPOSED = {

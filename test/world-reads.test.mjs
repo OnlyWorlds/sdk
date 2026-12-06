@@ -51,10 +51,11 @@ const READS = [
   { name: 'getWorld', path: '/world/', run: (c) => c.getWorld() },
   { name: 'draught', path: `/character/${EL}/context`, run: (c) => c.draught(EL) },
   { name: 'search', path: '/search', run: (c) => c.search('harbour') },
+  { name: 'backlinks', path: `/location/${EL}/backlinks`, run: (c) => c.backlinks('location', EL) },
 ];
 
 for (const [kind, config] of Object.entries(KINDS)) {
-  test(`${kind}: list, listAll, get, search, getWorld and draught send world=<id>, no API-Key and no API-Pin`, async () => {
+  test(`${kind}: list, listAll, get, search, getWorld, draught and backlinks send world=<id>, no API-Key and no API-Pin`, async () => {
     for (const read of READS) {
       const f = recorder();
       await read.run(new OwV2Client({ ...config, fetch: f.fetch }));
@@ -73,7 +74,7 @@ for (const [kind, config] of Object.entries(KINDS)) {
   });
 }
 
-test('a world key: the six reads send its API-Key and no world=, as before', async () => {
+test('a world key: the seven reads send its API-Key and no world=, as before', async () => {
   for (const read of READS) {
     const f = recorder();
     await read.run(new OwV2Client({ apiKey: 'ow_r_test', fetch: f.fetch }));
@@ -96,7 +97,7 @@ test('`world` in a list filter is a TypeError before sending, on every kind of c
   }
 });
 
-test('an account token without world: the six reads are a TypeError naming `world`, before sending', async () => {
+test('an account token without world: the seven reads are a TypeError naming `world`, before sending', async () => {
   for (const read of READS) {
     const f = recorder();
     const c = new OwV2Client({ apiKey: 'ow_a_acct', fetch: f.fetch });
@@ -106,7 +107,7 @@ test('an account token without world: the six reads are a TypeError naming `worl
   }
 });
 
-test('no key and no world: the six reads keep the keyless TypeError, which now names world', async () => {
+test('no key and no world: the seven reads keep the keyless TypeError, which now names world', async () => {
   for (const read of READS) {
     const f = recorder();
     const c = new OwV2Client({ fetch: f.fetch });
@@ -272,7 +273,7 @@ test('request(), the escape hatch, on an account client: the rule is the request
 });
 
 // Every method of the client, by what it does on an account client with `world` set:
-// `read` sends world= and the Bearer (the six reads, members, and setMyLenses, the one write that
+// `read` sends world= and the Bearer (the seven reads, members, and setMyLenses, the one write that
 // names its world so), `path` sends the Bearer to a world route whose path names the world, without world=,
 // `account` sends the Bearer to an /account route, `open` sends no credential, `local` sends nothing
 // at all, `refused` is a TypeError before fetch is called.
@@ -292,6 +293,7 @@ const METHODS = {
   listAll: ['read', async (c) => { for await (const _ of c.listAll('location')) { /* empty */ } }],
   get: ['read', (c) => c.get('location', EL)],
   search: ['read', (c) => c.search('harbour')],
+  backlinks: ['read', (c) => c.backlinks('location', EL)],
   create: ['refused', (c) => c.create('location', { name: 'H' })],
   upsert: ['refused', (c) => c.upsert('location', EL, { name: 'H' })],
   patch: ['refused', (c) => c.patch('location', EL, { name: 'H' })],
@@ -356,7 +358,7 @@ const METHODS = {
   request: ['account', (c) => c.request('GET', '/account/worlds')],
 };
 
-test('every client method on an account client with world set: it sends (an /account route, the six reads, no credential) or is a TypeError before fetch', async () => {
+test('every client method on an account client with world set: it sends (an /account route, the seven reads, no credential) or is a TypeError before fetch', async () => {
   const names = Object.getOwnPropertyNames(OwV2Client.prototype).filter((n) => n !== 'constructor' && typeof OwV2Client.prototype[n] === 'function');
   const unclassified = names.filter((n) => !(n in METHODS));
   assert.deepEqual(unclassified, [], `methods this test does not classify (add each to METHODS with what it does on an account client): ${unclassified.join(', ')}`);
