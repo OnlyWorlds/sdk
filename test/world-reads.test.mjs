@@ -102,7 +102,7 @@ test('an account token without world: the seven reads are a TypeError naming `wo
     const f = recorder();
     const c = new OwV2Client({ apiKey: 'ow_a_acct', fetch: f.fetch });
     await assert.rejects(async () => read.run(c), (err) => err instanceof TypeError && /only with `world` set/.test(err.message)
-      && /list, listAll, get, search, getWorld and draught/.test(err.message), read.name);
+      && /list, listAll, get, search, getWorld, draught and backlinks/.test(err.message), read.name);
     assert.equal(f.calls.length, 0, `${read.name}: nothing sent`);
   }
 });
@@ -112,7 +112,7 @@ test('no key and no world: the seven reads keep the keyless TypeError, which now
     const f = recorder();
     const c = new OwV2Client({ fetch: f.fetch });
     await assert.rejects(async () => read.run(c), (err) => err instanceof TypeError && /holds none/.test(err.message)
-      && /list, listAll, get, search, getWorld and draught with `world` set/.test(err.message), read.name);
+      && /list, listAll, get, search, getWorld, draught and backlinks with `world` set/.test(err.message), read.name);
     assert.equal(f.calls.length, 0, `${read.name}: nothing sent`);
   }
 });
@@ -229,12 +229,12 @@ test('construction: world with a world key is refused; world must be a non-empty
   for (const apiKey of ['ow_w_test', 'ow_r_test', '0123456789', '0000000001', 'some-other-key']) {
     assert.throws(() => new OwV2Client({ apiKey, world: W }),
       (err) => err instanceof TypeError && /a world key reads its own world; `world` is for an account token or no key/.test(err.message)
-        && /list, listAll, get, search, getWorld and draught/.test(err.message), apiKey);
+        && /list, listAll, get, search, getWorld, draught and backlinks/.test(err.message), apiKey);
   }
   for (const world of ['', '   ', 42, null, {}, ['w']]) {
     for (const apiKey of ['ow_a_acct', undefined]) {
       assert.throws(() => new OwV2Client({ apiKey, world }),
-        (err) => err instanceof TypeError && /world is a world's id/.test(err.message) && /list, listAll, get, search, getWorld and draught/.test(err.message),
+        (err) => err instanceof TypeError && /world is a world's id/.test(err.message) && /list, listAll, get, search, getWorld, draught and backlinks/.test(err.message),
         `${JSON.stringify(world)} with ${apiKey}`);
     }
   }
@@ -264,7 +264,7 @@ test('request(), the escape hatch, on an account client: the rule is the request
     ['PATCH', '/world/', { worldRead: true }], ['GET', '/accounts/x', {}], ['GET', '/world/account/', {}],
   ]) {
     await assert.rejects(c.request(verb, path, opts), (err) => err instanceof TypeError && /needs a world key/.test(err.message)
-      && /list, listAll, get, search, getWorld, draught, changes and changesHead/.test(err.message), `${verb} ${path}`);
+      && /list, listAll, get, search, getWorld, draught, backlinks, changes and changesHead/.test(err.message), `${verb} ${path}`);
   }
   assert.equal(f.calls.length, 3, 'nothing more sent');
   // auth: false sends no credential, whatever the client holds

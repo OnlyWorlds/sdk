@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.235.1] - 2026-12-06
+
+### Fixed
+
+- **The refusals that list what a client with no key, or an account token, may read now name `backlinks`.** Since 4.235.0 `backlinks` reads a world with `world` set and no key, as `list`, `get` and the others do, but the TypeErrors that say which reads work without a world key, and the `apiKey` option's doc comment, still left it out. Only the words changed: what is sent and what is refused are as before.
+
 ## [4.235.0] - 2026-12-06
 
 ### Added

@@ -1960,14 +1960,14 @@ export class OwV2Client {
     const accountToken = opts.auth !== false && this.keyKind === 'account' ? opts.accountToken : undefined;
     // A local fetch (a world folder) sends nothing, so a keyless client may call any route: the folder answers it or refuses it.
     if (opts.auth !== false && this.keyKind === 'none' && !this.local && !(worldRead && this.world !== undefined)) {
-      throw new TypeError(`${method} ${path} needs a key, and this client holds none: without one, only health, previewJoin, redeemJoin, signInWithPassword, signInWithOnlyWorlds and completeSignIn work, and list, listAll, get, search, getWorld and draught with \`world\` set`);
+      throw new TypeError(`${method} ${path} needs a key, and this client holds none: without one, only health, previewJoin, redeemJoin, signInWithPassword, signInWithOnlyWorlds and completeSignIn work, and list, listAll, get, search, getWorld, draught and backlinks with \`world\` set`);
     }
     if (opts.auth !== false && this.keyKind === 'account' && !ACCOUNT_ROUTE.test(path)) {
       if (!worldRead && accountToken === undefined) {
-        throw new TypeError(`${method} ${path} needs a world key: an account token sends the /account routes, worldLenses, setMyLenses and members, and with \`world\` set reads a world through list, listAll, get, search, getWorld, draught, changes and changesHead only. Nothing was sent.`);
+        throw new TypeError(`${method} ${path} needs a world key: an account token sends the /account routes, worldLenses, setMyLenses and members, and with \`world\` set reads a world through list, listAll, get, search, getWorld, draught, backlinks, changes and changesHead only. Nothing was sent.`);
       }
       if (worldRead && this.world === undefined) {
-        throw new TypeError(`${method} ${path}: an account token reads a world only with \`world\` set (new OwV2Client({ apiKey, world })), through list, listAll, get, search, getWorld and draught. Nothing was sent.`);
+        throw new TypeError(`${method} ${path}: an account token reads a world only with \`world\` set (new OwV2Client({ apiKey, world })), through list, listAll, get, search, getWorld, draught and backlinks. Nothing was sent.`);
       }
       if (accountToken === 'world' && this.world === undefined) {
         throw new TypeError(`${method} ${path}: an account token names the world it sends to with \`world\`: set it (new OwV2Client({ apiKey, world })). Nothing was sent.`);
@@ -2500,10 +2500,10 @@ const CLIENT_CONFIG_KEYS = ['apiKey', 'apiPin', 'baseUrl', 'pageSize', 'changesP
 function worldOf(value: unknown, keyKind: OwKeyKind): string | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== 'string' || value.trim() === '') {
-    throw new TypeError(`OwV2Client: world is a world's id, a non-empty string; got ${JSON.stringify(value) ?? String(value)}. With it, an account token or no key reads that world through list, listAll, get, search, getWorld and draught.`);
+    throw new TypeError(`OwV2Client: world is a world's id, a non-empty string; got ${JSON.stringify(value) ?? String(value)}. With it, an account token or no key reads that world through list, listAll, get, search, getWorld, draught and backlinks.`);
   }
   if (keyKind !== 'account' && keyKind !== 'none') {
-    throw new TypeError('OwV2Client: a world key reads its own world; `world` is for an account token or no key, which read the world it names through list, listAll, get, search, getWorld and draught.');
+    throw new TypeError('OwV2Client: a world key reads its own world; `world` is for an account token or no key, which read the world it names through list, listAll, get, search, getWorld, draught and backlinks.');
   }
   return value;
 }
