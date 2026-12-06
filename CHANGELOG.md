@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.235.3] - 2026-12-06
+
+### Changed
+
+- **The MCP tools on a world folder carry the hosted door's texts as onlyworlds.com serves them now.** Every description the hosted door serves is at most 3,700 characters, so with the sentence put before each, every tool `folderMcpTools` gives out now fits the 4,096 characters Claude Code keeps; `list_elements` no longer passes it. A tool's or a resource read's refusal for an element id the folder does not hold now says, as the door does, `character '<id>' not found: no such element in this world, or none this key may see.`; its code and kind are unchanged.
+
 ## [4.235.2] - 2026-12-06
 
 ### Fixed

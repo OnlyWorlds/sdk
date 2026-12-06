@@ -100,7 +100,7 @@ test('tools/list, resources and templates: the door\'s read tools as served, wit
 // both ways: a description over the cut that is not named fails, and so does a named one that now fits,
 // so the list is emptied as the door's text shortens.
 const CAP = 4096;
-const OVER_THE_CUT = { list_elements: 'the door serves 4,046 characters; with its sentence, 4,172' };
+const OVER_THE_CUT = {};
 
 test('tool descriptions: each fits the 4,096 characters a client keeps, or is named, and the sentence is always kept', () => {
   const mcp = folderMcpTools([{ entries: harbour() }]);
@@ -336,8 +336,8 @@ test('get_element: the element as the platform serves it; a proposed or room ele
   const client = new OwV2Client({ fetch: folderFetch(harbour()) });
   assert.deepEqual(await ok(mcp, 'get_element', { type: 'character', id: id(4) }), await client.get('character', id(4)));
   assert.equal((await ok(mcp, 'get_element', { type: 'character', id: `{${id(5).toUpperCase()}}` })).name, 'Seat');
-  assert.equal(await refused(mcp, 'get_element', { type: 'character', id: id(99) }), `character '${id(99)}' not found.`);
-  assert.equal(await refused(mcp, 'get_element', { type: 'location', id: id(1) }), `location '${id(1)}' not found.`);
+  assert.equal(await refused(mcp, 'get_element', { type: 'character', id: id(99) }), `character '${id(99)}' not found: no such element in this world, or none this key may see.`);
+  assert.equal(await refused(mcp, 'get_element', { type: 'location', id: id(1) }), `location '${id(1)}' not found: no such element in this world, or none this key may see.`);
   assert.equal(await refused(mcp, 'get_element', { type: 'character', id: 'junk' }), "id must be a UUID; got 'junk'.");
   assert.equal(await refused(mcp, 'get_element', { type: 'ship', id: 'junk' }), "Unknown element type: 'ship'. Call list_element_types for the 22 valid slugs.");
 });
@@ -533,7 +533,7 @@ test('readResource: what names nothing is -32002, any other refusal code 0, as t
   await fails('onlyworlds://schema/bogus', 0, "Unknown element type: 'bogus'. Call list_element_types for the 22 valid slugs.");
   await fails('onlyworlds://element/bogus/x', -32002, "Resource not found: Unknown element type: 'bogus'. Call list_element_types for the 22 valid slugs.");
   await fails('onlyworlds://element/character/junk', -32002, "Resource not found: id must be a UUID; got 'junk'.");
-  await fails(`onlyworlds://element/character/${id(99)}`, -32002, `Resource not found: character '${id(99)}' not found.`);
+  await fails(`onlyworlds://element/character/${id(99)}`, -32002, `Resource not found: character '${id(99)}' not found: no such element in this world, or none this key may see.`);
   const two = folderMcpTools([{ entries: harbour() }, { entries: [file('world.json', { id: W2, name: 'Second' })] }]);
   await assert.rejects(two.readResource('onlyworlds://world'), (e) => e instanceof OwMcpError && e.code === 0 && /More than one world is served here/.test(e.message));
 });

@@ -624,7 +624,7 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
     try {
       body = (await w.client.get(type, key)) as unknown as Body;
     } catch (e) {
-      if (isApiError(e) && e.status === 404) throw new Refusal(`${type} '${id}' not found.`, true);
+      if (isApiError(e) && e.status === 404) throw new Refusal(`${type} '${id}' not found: no such element in this world, or none this key may see.`, true);
       if (isApiError(e)) throw new Refusal(refusalText(e.detail, e.retryAfter));
       throw e;
     }
