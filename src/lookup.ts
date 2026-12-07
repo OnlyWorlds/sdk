@@ -49,7 +49,7 @@
  */
 
 import { FIELD_SCHEMA } from './v2/constants';
-import { EXTENSION_PREFIXES, MARKS as LISTED_MARKS, SERVER_FIELDS } from './server-fields.generated';
+import { EXTENSION_PREFIXES, MARKS as LISTED_MARKS, SENT_BACK, SERVER_FIELDS } from './server-fields.generated';
 import { refuseUnknownOptions } from './options';
 
 /** What the lookup reads from an element: `id`, `type`, `name`, and any other fields. `OwElement` fits. */
@@ -160,7 +160,7 @@ const TEXT_SKIP = new Set(['id', 'name', 'type', 'image_url', 'created_at', 'upd
 const RENDER_SKIP = new Set(['id', 'name', 'description', 'type', 'supertype', 'subtype', 'image_url',
   'created_at', 'updated_at', 'local_updated_at', 'server_updated_at', 'world', 'image_media_id']);
 // the keys the standard lists (server_fields.json): never a field of the world, whatever their prefix
-const LISTED: ReadonlySet<string> = new Set<string>([...SERVER_FIELDS, ...LISTED_MARKS]);
+const LISTED: ReadonlySet<string> = new Set<string>([...SERVER_FIELDS, ...LISTED_MARKS, ...SENT_BACK]);
 
 const ID_SHAPE = /^[0-9a-f-]{32,36}$/i;
 

@@ -14,3 +14,9 @@ export const EXTENSION_PREFIXES = ['x_', 'atlas_', 'shadow_'] as const;
 
 /** The marks a reader shows (hidden, a stub, a trimmed answer): never a field. Module-internal. */
 export const MARKS = ['hidden', 'known_of', 'x_served_trimmed'] as const;
+
+/**
+ * The keys a tool keeps as it was served and sends back with a write (a left-out seal): never a field.
+ * Module-internal.
+ */
+export const SENT_BACK = ['left_out_seal'] as const;

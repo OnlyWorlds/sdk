@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.240.1] - 2026-12-07
+
+### Fixed
+
+- **A key sent back is never on a card, whatever the element's type.** `renderElement` (the lookup card, what `buildAskContext` gives a model) and `isOwnField` now leave out every key `server_fields.json` lists under `sent_back` (`left_out_seal`), as they leave out the server's keys and the marks. Before, a body of a type the schema does not know showed `left_out_seal: ...` as a field; a known type's card already left it out. The list is generated with the others, and the generator refuses unless it is the vendored lint's `SENT_BACK_KEYS`.
+
 ## [4.240.0] - 2026-12-07
 
 ### Changed

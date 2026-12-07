@@ -57,6 +57,23 @@ test('SERVER_FIELDS and EXTENSION_PREFIXES are server_fields.json\'s, in its ord
   assert.deepEqual([...EXTENSION_PREFIXES], file.extension_prefixes);
 });
 
+test('a key sent back (server_fields.json\'s sent_back) is never on the card, a type the schema does not know included', () => {
+  const file = JSON.parse(readFileSync(FILE, 'utf8'));
+  const sentBack = file.sent_back.map((e) => (typeof e === 'string' ? e : e.name));
+  assert.ok(sentBack.length > 0, 'the file lists no sent_back key');
+  for (const type of ['character', 'spaceship']) {
+    const body = { id: '0193c1d2-0000-7000-8000-000000000001', name: 'Vessel', type, x_crew: 'five' };
+    for (const k of sentBack) body[k] = 'seal-v1.abc';
+    const index = buildWorldIndex([body]);
+    const card = renderElement(index.byId.get(body.id), index).split('\n').slice(1);
+    for (const k of sentBack) {
+      assert.ok(!card.some((l) => l.startsWith(`${k}:`)), `${type}: the card shows ${k}`);
+      assert.equal(isOwnField(type, k), false, `${type}: isOwnField takes ${k}`);
+    }
+    assert.ok(card.some((l) => l.startsWith('crew:')), `${type}: the control, x_crew, is not on the card`);
+  }
+});
+
 test('isOwnField takes exactly each case\'s own fields from its body, both ways', () => {
   const wrong = [];
   for (const [i, c] of cases.entries()) {

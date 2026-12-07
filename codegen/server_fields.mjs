@@ -6,7 +6,9 @@
 //
 // It refuses to write unless the nine server fields and the three marks are exactly the names of
 // WIRE_ONLY_BASE_FIELDS in codegen/generate_types.py, the list scripts/verify-wire.mjs holds to keel's
-// API document: so the file, the generated types and the server cannot disagree unseen.
+// API document: so the file, the generated types and the server cannot disagree unseen. The keys a
+// tool sends back with a write (`sent_back`, serial 155) are held to the vendored lint's SENT_BACK_KEYS
+// the same way, and are never a server field or a mark.
 //
 //   node codegen/server_fields.mjs            write the module
 //   node codegen/server_fields.mjs --check    exit 1 if the module is stale
@@ -15,6 +17,7 @@ import { createHash } from 'node:crypto';
 
 const SRC = new URL('./schema-dist/server_fields.json', import.meta.url);
 const WIRE = new URL('./generate_types.py', import.meta.url);
+const LINT = new URL('./schema-dist/walk/lint_folder.py', import.meta.url);
 const OUT = new URL('../src/server-fields.generated.ts', import.meta.url);
 
 function die(msg) {
@@ -39,6 +42,13 @@ function wireOnly() {
   return [...t.slice(i, j).matchAll(/^\s+\("(\w+)"/gm)].map((m) => m[1]);
 }
 
+function lintSentBack() {
+  const t = readFileSync(LINT, 'utf8').replace(/\r\n/g, '\n');
+  const m = t.match(/^SENT_BACK_KEYS = \{([^}\n]*)\}$/m);
+  if (!m) die('codegen/schema-dist/walk/lint_folder.py holds no one-line SENT_BACK_KEYS set');
+  return [...m[1].matchAll(/"(\w+)"/g)].map((x) => x[1]);
+}
+
 function render() {
   const bytes = readFileSync(SRC);
   const file = JSON.parse(bytes.toString('utf8'));
@@ -56,6 +66,13 @@ function render() {
   const extra = listed.filter((n) => !wire.includes(n));
   if (missing.length || extra.length) {
     die(`server_fields.json and WIRE_ONLY_BASE_FIELDS disagree: not in the file ${JSON.stringify(missing)}, not on the wire list ${JSON.stringify(extra)}`);
+  }
+  const sentBack = names(file.sent_back, 'sent_back');
+  if (new Set(sentBack).size !== sentBack.length) die('server_fields.json names one sent_back key twice');
+  if (sentBack.some((n) => listed.includes(n))) die('server_fields.json lists a sent_back key as a server field or a mark');
+  const lint = lintSentBack();
+  if (lint.length !== sentBack.length || !lint.every((n) => sentBack.includes(n))) {
+    die(`server_fields.json's sent_back ${JSON.stringify(sentBack)} is not the lint's SENT_BACK_KEYS ${JSON.stringify(lint)}`);
   }
   const lit = (a) => `[${a.map((s) => `'${s}'`).join(', ')}] as const`;
   return [
@@ -75,6 +92,12 @@ function render() {
     '',
     '/** The marks a reader shows (hidden, a stub, a trimmed answer): never a field. Module-internal. */',
     `export const MARKS = ${lit(marks)};`,
+    '',
+    '/**',
+    ' * The keys a tool keeps as it was served and sends back with a write (a left-out seal): never a field.',
+    ' * Module-internal.',
+    ' */',
+    `export const SENT_BACK = ${lit(sentBack)};`,
     '',
   ].join('\n');
 }
