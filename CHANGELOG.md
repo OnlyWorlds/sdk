@@ -31,6 +31,8 @@ earlier history lives in git log only.
 
 - **`@onlyworlds/sdk/mcp`: a resource read answers as the hosted MCP server now does.** A URI that matches none of the door's resources and templates is `MCP_INVALID_PARAMS` (`-32602`, new), `Resource not found: '<uri>'`, as the server's MCP library answers it on every version; it was `-32002` with `Unknown resource:`. A URI that matches a template and names nothing stays `MCP_RESOURCE_NOT_FOUND` (`-32002`), the code of the versions with a handshake. Both now carry the URI as `OwMcpError.data` (`{ uri }`), so a server built on the tools that speaks MCP 2026-07-28 can answer every not-found read as the hosted server does there: `-32602` with the URI in `data`. A refusal with code 0 carries no `data`.
 
+## [4.237.0] - 2026-12-06
+
 ### Added
 
 - **`err.linkTarget`: the element a refused link names.** A 400 `invalid_link` now carries `target_type` (the element's type slug) and `target_id` in its envelope, and `OwApiError.linkTarget` reads them as `{ type, id }`; a bulk item's error slot declares both keys on `OwErrorBody`. The server answers alike for an element the world does not hold and one the caller may not link to (hidden from it, or a Collective a guest is not in), and its message now says so (`friends references Character '<id>': no such element in this world, or none you may link to.`), so `linkTarget` names the element and never says which. Undefined for any other error. The wire gate holds it: a declared envelope key the SDK does not read fails it.

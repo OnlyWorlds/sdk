@@ -196,9 +196,10 @@ def render_element_base(schema_dir: Path) -> str:
         "/** Every element carries these. The extension index signature admits namespaced",
         " *  pass-through fields (atlas_* / shadow_* / x_*) returned verbatim by the server.",
         " *  Derived from base_properties.yaml: `World` is dropped (the API rejects it in",
-        " *  bodies -- the key determines the world) and the eight server-managed fields are",
-        " *  added, since they ride every wire body and appear in no element YAML; `known_of`",
-        " *  rides only a stub, `x_served_trimmed` only a message or a lens whose ids were left out. */",
+        " *  bodies -- the key determines the world) and the nine server-managed fields and three marks are",
+        " *  added, since they ride wire bodies and appear in no element YAML; `hidden` rides a",
+        " *  hidden element, `known_of` only a stub, `x_served_trimmed` only a message or a lens whose ids",
+        " *  were left out. */",
         "export interface OwElementBase {",
     ]
     emitted: set[str] = set()
