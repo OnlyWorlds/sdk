@@ -59,7 +59,7 @@ function toPy(v: unknown, path: string, open: Set<object>): PyValue {
 }
 
 /**
- * A world folder's files (OnlyWorlds Folder Format v0.3.27), in memory: `world.json` and one file per
+ * A world folder's files (OnlyWorlds Folder Format v0.3.28), in memory: `world.json` and one file per
  * element under `elements/<type>/`, named and written as the Python package's `write_folder` names
  * and writes them, byte for byte (the same writer as `convertKanka`'s). `writeWorldFile(files, topDir)`
  * packs them into a `.owworld` file, and `folderFetch` (`@onlyworlds/sdk/folder`) serves them.

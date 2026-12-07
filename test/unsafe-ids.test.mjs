@@ -14,20 +14,33 @@ import { readFileSync } from 'node:fs';
 import { worldFolderFiles } from '../dist/convert.js';
 
 const bytes = readFileSync(new URL('../codegen/schema-dist/fixtures/folder-writer/unsafe-ids.cases.json', import.meta.url));
-const CASES_SHA256 = 'de446111fbd89ab923d2450859f6f8b6020ca88770153c3b0d4045c29f4d484c';
+const CASES_SHA256 = 'c79712dd7028b9a9a20043d3c5ab430f9756e0d0a8f7580e7607a4f0f01d62d4';
 const cases = JSON.parse(bytes.toString('utf8'));
+// The two ids that hold half of a surrogate pair sit in a file of their own (serial 154), so a reader in a
+// language that cannot hold such a string skips that one file; JavaScript holds it, so both are run.
+const loneBytes = readFileSync(new URL('../codegen/schema-dist/fixtures/folder-writer/lone-surrogate-ids.cases.json', import.meta.url));
+const LONE_SHA256 = '5e087869d4a7a78e23f4a0433d2ceb5eba4f58b0e88d5670daee89cf996b1bf5';
+const lone = JSON.parse(loneBytes.toString('utf8'));
+const refused = [...cases.refused, ...lone.refused];
 const W = { id: 'w-1', name: 'W' };
 
 test('the cases file is the pinned bytes, the ones the Python package runs', () => {
   assert.equal(createHash('sha256').update(bytes).digest('hex'), CASES_SHA256);
   assert.equal(cases.version, 1);
   assert.equal(cases.refused.length, 24);
-  assert.equal(cases.written.length, 5);
+  assert.equal(cases.written.length, 7);
+});
+
+test('the lone-surrogate cases file is the pinned bytes, the ones the Python package runs', () => {
+  assert.equal(createHash('sha256').update(loneBytes).digest('hex'), LONE_SHA256);
+  assert.equal(lone.version, 1);
+  assert.equal(lone.refused.length, 2);
+  assert.deepEqual(lone.written, []);
 });
 
 test('every refused id: a TypeError naming the type, the id and why, and no file', () => {
   const missed = [];
-  for (const c of cases.refused) {
+  for (const c of refused) {
     let files;
     let error;
     try {

@@ -2,7 +2,7 @@
   "about": "One world and its elements, and the files the Python package's write_folder wrote for them, read back as UTF-8 text. Made by generate-world-folder-files.py; world-folder-files.test.mjs holds worldFolderFiles to the same paths and bytes.",
   "producer": {
     "tool": "onlyworlds",
-    "version": "0.164.0"
+    "version": "0.167.0"
   },
   "world": {
     "id": "0192a000-aaaa-7bbb-8ccc-000000000001",
@@ -130,6 +130,6 @@
     "elements/object/numbers--00000030.json": "{\n  \"id\": \"00000000-0000-4000-8000-000000000030\",\n  \"type\": \"object\",\n  \"name\": \"Numbers\",\n  \"x_a\": 2,\n  \"x_b\": 2.5,\n  \"x_c\": 1e+21,\n  \"x_d\": 0,\n  \"x_e\": 1e-7,\n  \"x_f\": -17\n}\n",
     "elements/species/human--00000060.json": "{\n  \"id\": \"00000000-0000-4000-8000-000000000060\",\n  \"type\": \"species\",\n  \"name\": \"Human\"\n}\n",
     "elements/species/selkie--00000061.json": "{\n  \"id\": \"00000000-0000-4000-8000-000000000061\",\n  \"type\": \"species\",\n  \"name\": \"Selkie\"\n}\n",
-    "world.json": "{\n  \"id\": \"0192a000-aaaa-7bbb-8ccc-000000000001\",\n  \"name\": \"Harbour\",\n  \"description\": \"A port on a cold sea.\\nIts quay is older than its name: Hafen, Ἁλιεύς.\",\n  \"time_basic_unit\": \"Year\",\n  \"time_current\": 1200,\n  \"x_names\": {\n    \"character\": \"Soul\",\n    \"location\": \"Place\"\n  },\n  \"format_version\": \"0.3.27\"\n}\n"
+    "world.json": "{\n  \"id\": \"0192a000-aaaa-7bbb-8ccc-000000000001\",\n  \"name\": \"Harbour\",\n  \"description\": \"A port on a cold sea.\\nIts quay is older than its name: Hafen, Ἁλιεύς.\",\n  \"time_basic_unit\": \"Year\",\n  \"time_current\": 1200,\n  \"x_names\": {\n    \"character\": \"Soul\",\n    \"location\": \"Place\"\n  },\n  \"format_version\": \"0.3.28\"\n}\n"
   }
 }

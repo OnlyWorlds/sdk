@@ -14,6 +14,7 @@ import { worldFolderFiles } from '../dist/convert.js';
 
 const read = (name) => JSON.parse(readFileSync(new URL(`../codegen/schema-dist/fixtures/folder-writer/${name}`, import.meta.url), 'utf8'));
 const unsafe = read('unsafe-ids.cases.json');
+const lone = read('lone-surrogate-ids.cases.json');
 const collide = read('case-collide.cases.json');
 const byCodePoint = (a, b) => {
   const x = [...a].map((c) => c.codePointAt(0)), y = [...b].map((c) => c.codePointAt(0));
@@ -22,7 +23,7 @@ const byCodePoint = (a, b) => {
 };
 
 test('elementIdFault gives each refused id the why the writer gives, and null for each written one', () => {
-  for (const c of unsafe.refused) assert.equal(elementIdFault(c.id), c.why, JSON.stringify(c.id));
+  for (const c of [...unsafe.refused, ...lone.refused]) assert.equal(elementIdFault(c.id), c.why, JSON.stringify(c.id));
   for (const c of unsafe.written) assert.equal(elementIdFault(c.id), null, JSON.stringify(c.id));
 });
 

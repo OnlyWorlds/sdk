@@ -5,6 +5,13 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.239.0] - 2026-12-07
+
+### Changed
+
+- **A world folder the package writes says folder format 0.3.28** (`FOLDER_FORMAT_VERSION`), the version the schema distribution's lint knows since serial 154. 0.3.28 says a world file's name check refuses a name that is not well-formed Unicode, so an element whose id holds half of a surrogate pair gets no file name and is not written. `worldFolderFiles` already refused such an id; no file's bytes move but the stamp.
+- **The schema pin is serial 154** (`v0.34.1-dist.154`). The folder writers' shared cases are two files now: `unsafe-ids.cases.json` (24 refused, 7 written) and `lone-surrogate-ids.cases.json` (the two ids holding half of a surrogate pair, refused), kept apart so a reader in a language that cannot hold such a string skips that one file. The tests run both, and `test/fixtures/world-folder-files.json` is made again by the Python package's 0.167.0, which stamps the same version.
+
 ## [4.238.0] - 2026-12-07
 
 ### Changed
