@@ -5,7 +5,11 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
-## [4.237.0] - 2026-12-06
+## [4.238.0] - 2026-12-07
+
+### Changed
+
+- **`@onlyworlds/sdk/mcp`: a resource read answers as the hosted MCP server now does.** A URI that matches none of the door's resources and templates is `MCP_INVALID_PARAMS` (`-32602`, new), `Resource not found: '<uri>'`, as the server's MCP library answers it on every version; it was `-32002` with `Unknown resource:`. A URI that matches a template and names nothing stays `MCP_RESOURCE_NOT_FOUND` (`-32002`), the code of the versions with a handshake. Both now carry the URI as `OwMcpError.data` (`{ uri }`), so a server built on the tools that speaks MCP 2026-07-28 can answer every not-found read as the hosted server does there: `-32602` with the URI in `data`. A refusal with code 0 carries no `data`.
 
 ### Added
 

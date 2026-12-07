@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { OwV2Client, trimAndFold } from '../dist/index.js';
 import { folderFetch } from '../dist/folder.js';
-import { folderMcpTools, OwMcpError, MCP_RESOURCE_NOT_FOUND } from '../dist/mcp.js';
+import { folderMcpTools, OwMcpError, MCP_RESOURCE_NOT_FOUND, MCP_INVALID_PARAMS } from '../dist/mcp.js';
 import { objectParameters } from './options-surface.mjs';
 
 const door = JSON.parse(readFileSync(new URL('../src/mcp/door.json', import.meta.url), 'utf8'));
@@ -523,13 +523,16 @@ test('readResource: the schema, the world index and one element, written as the 
   assert.equal(JSON.parse(el.contents[0].text).name, 'The Copper Mine');
 });
 
-test('readResource: what names nothing is -32002, any other refusal code 0, as the door answers', async () => {
+test('readResource: no match is -32602, a template that names nothing -32002, both with the uri; any other refusal code 0', async () => {
+  // The hosted door's answers on a version with a handshake, read live 2026-12-07; data.uri on both not-found codes.
   const mcp = folderMcpTools([{ entries: harbour() }]);
   const fails = async (uri, code, message) => {
-    await assert.rejects(mcp.readResource(uri), (e) => e instanceof OwMcpError && e.code === code && e.message === message);
+    await assert.rejects(mcp.readResource(uri), (e) => e instanceof OwMcpError && e.code === code && e.message === message
+      && (code === 0 ? e.data === undefined : e.data?.uri === uri));
   };
   assert.equal(MCP_RESOURCE_NOT_FOUND, -32002);
-  await fails('onlyworlds://nope', -32002, "Resource not found: Unknown resource: 'onlyworlds://nope'");
+  assert.equal(MCP_INVALID_PARAMS, -32602);
+  await fails('onlyworlds://nope', -32602, "Resource not found: 'onlyworlds://nope'");
   await fails('onlyworlds://schema/bogus', 0, "Unknown element type: 'bogus'. Call list_element_types for the 22 valid slugs.");
   await fails('onlyworlds://element/bogus/x', -32002, "Resource not found: Unknown element type: 'bogus'. Call list_element_types for the 22 valid slugs.");
   await fails('onlyworlds://element/character/junk', -32002, "Resource not found: id must be a UUID; got 'junk'.");

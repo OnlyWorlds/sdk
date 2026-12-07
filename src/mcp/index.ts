@@ -163,21 +163,38 @@ export interface OwMcpReadResourceResult {
   contents: { uri: string; mimeType: string; text: string }[];
 }
 
-/** The JSON-RPC error code a resource read that names nothing answers with, as the door does. */
+/**
+ * The JSON-RPC error code a resource read that names nothing answers with on the MCP versions with a
+ * handshake (2025-11-25 and earlier), as the door does. On 2026-07-28, which retired it, the door
+ * answers such a read `MCP_INVALID_PARAMS` with the URI in `data`.
+ */
 export const MCP_RESOURCE_NOT_FOUND = -32002;
 
 /**
- * A resource read the door answers with a JSON-RPC error: `code` is `MCP_RESOURCE_NOT_FOUND` when the
- * URI names nothing (an unknown resource, a type that is none, an id that is no UUID or no element), and
- * 0 for any other refusal, as the door's server sends them. A server answers it as that error.
+ * JSON-RPC's invalid params (since 4.238.0): what the door answers on every MCP version for a URI that
+ * matches none of its resources and templates, and on 2026-07-28 for any read that names nothing.
+ */
+export const MCP_INVALID_PARAMS = -32602;
+
+/**
+ * A resource read the door answers with a JSON-RPC error. `code` is `MCP_INVALID_PARAMS` for a URI
+ * that matches no resource or template, `MCP_RESOURCE_NOT_FOUND` for one that matches a template and
+ * names nothing (a type that is none, an id that is no UUID or no element), and 0 for any other
+ * refusal, as the door's server sends them on the versions with a handshake. Both not-found errors
+ * carry the URI in `data` (since 4.238.0). A server speaking MCP 2026-07-28 answers every error with
+ * `data` as `MCP_INVALID_PARAMS`, as the door does; otherwise it sends `code` and `data` as they are.
  */
 export class OwMcpError extends Error {
   readonly code: number;
+  /** The URI a not-found read named (since 4.238.0); absent on a refusal with code 0. */
+  readonly data?: { uri: string };
 
-  constructor(code: number, message: string) {
+  /** `uri`, when given, becomes `data` (`{ uri }`). */
+  constructor(code: number, message: string, uri?: string) {
     super(message);
     this.name = 'OwMcpError';
     this.code = code;
+    if (uri !== undefined) this.data = { uri };
   }
 }
 
@@ -776,7 +793,7 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
     const answer = (value: unknown) => ({ contents: [{ uri, mimeType: 'application/json', text: pyDumps(value) }] });
     const asError = (e: unknown, notFound: boolean): never => {
       if (e instanceof Refusal) {
-        throw e.namesNothing && notFound ? new OwMcpError(MCP_RESOURCE_NOT_FOUND, `Resource not found: ${e.text}`) : new OwMcpError(0, e.text);
+        throw e.namesNothing && notFound ? new OwMcpError(MCP_RESOURCE_NOT_FOUND, `Resource not found: ${e.text}`, uri) : new OwMcpError(0, e.text);
       }
       throw e;
     };
@@ -805,7 +822,8 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
         return asError(e, true);
       }
     }
-    throw new OwMcpError(MCP_RESOURCE_NOT_FOUND, `Resource not found: Unknown resource: ${pyStrRepr(uri)}`);
+    // No resource or template matches: the door's MCP library answers it, on every version (read live 2026-12-07).
+    throw new OwMcpError(MCP_INVALID_PARAMS, `Resource not found: ${pyStrRepr(uri)}`, uri);
   };
 
   const describe = (t: DoorTool): OwMcpTool => {
