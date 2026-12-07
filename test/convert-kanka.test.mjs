@@ -1,7 +1,7 @@
 /**
  * `@onlyworlds/sdk/convert`'s Kanka door against the Python package's (`python -m onlyworlds.kanka`): the same
  * folder byte for byte and the same report, on three real Kanka exports and one made from the first with Kanka
- * 4.0's two changes (fixtures/kanka/, the files the Python package's tests hold, the same bytes). fixtures/kanka/python-door.json is the Python door's output on each,
+ * 4.0's two changes (fixtures/kanka/, the files the Python package's tests hold, the same bytes). fixtures/kanka/python-door.json is the Python door's output on each (fixtures/kanka/record-python-door.py),
  * recorded: the sha256 of every file it wrote and of its report text. The door's tables and wording are
  * src/convert/kanka.json, the same bytes as the Python package's src/onlyworlds/convert/kanka.json: both
  * packages' tests hold the one sha256 below. Runs against the built package (dist), as the other tests do.
