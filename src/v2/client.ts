@@ -646,8 +646,9 @@ export class OwV2Client {
    * POST the bytes to `upload_url` with `Authorization: Bearer <ticket>`. Otherwise
    * call uploadImage(), which does both steps. Refusals: 403 `storage_full` (the
    * account's image storage is used up), 429 `quota_exceeded` (the world's daily
-   * limit; Retry-After) as well as the wrong-PIN 429 `rate_limited`, 503
-   * `media_unavailable`.
+   * limit; Retry-After) as well as the 429 `rate_limited` (wrong PINs, `param` API-Pin;
+   * or more than 20 different old ten-digit keys from one address in fifteen minutes,
+   * `param` API-Key), 503 `media_unavailable`.
    */
   async createMediaTicket(): Promise<OwMediaTicket> {
     return this.request('POST', '/media/ticket') as Promise<OwMediaTicket>;
@@ -773,7 +774,8 @@ export class OwV2Client {
    * `files_full` (`err.isFilesFull`: the world's 250 MB has no room for it) or `not_author`
    * (a contributor's key on an element someone else made), 422 `invalid_request` (`param`
    * names kind, name, size or label), 429 `quota_exceeded` (`err.isQuotaExceeded`: the
-   * world's 200 tickets a day are used up) or `rate_limited` (wrong PINs), both with
+   * world's 200 tickets a day are used up) or `rate_limited` (wrong PINs, `param` API-Pin;
+   * or too many different old ten-digit keys from one address, `param` API-Key), both with
    * `retryAfter`; 503 `media_unavailable`.
    */
   async createFileTicket(
