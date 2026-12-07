@@ -5,6 +5,8 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.240.2] - 2026-12-07
+
 ### Documented
 
 - **`createMediaTicket` and `createFileTicket` name both causes of a 429 `rate_limited`.** Besides wrong PINs (`param` `API-Pin`), the platform answers it when one address has sent more than 20 different old ten-digit keys in fifteen minutes (`param` `API-Key`); the two methods' comments said only the first.
