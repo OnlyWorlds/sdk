@@ -1,9 +1,9 @@
 // GENERATED from OnlyWorlds canonical schema YAML -- do not hand-edit. Regenerate: python codegen/generate_types.py
 //
-// SOURCE: https://github.com/OnlyWorlds/schema-dist @ v0.34.1-dist.154
-//         commit          78a02526dd476e70a6ad09c8406bc33b9229b051
-//         MANIFEST sha256 ce5aeb6cc84c889ff31a25abf8cc6c9d10780b661512ce2420a8dbbfdaaa9da7
-//         canonical 00.34.01, dist serial 154, published 2026-12-07
+// SOURCE: https://github.com/OnlyWorlds/schema-dist @ v0.34.1-dist.155
+//         commit          9c80552ba85d9240da0b580218d49d711c1c4ac0
+//         MANIFEST sha256 fc0167e2a39ce5d70b6853fa6da67e05a0c659729d3776ed59881fd5787d5051
+//         canonical 00.34.01, dist serial 155, published 2026-12-07
 //
 // The distribution is vendored at codegen/schema-dist/ and verified two ways by
 // codegen/verify_dist.py: every file against MANIFEST.json, and MANIFEST.json

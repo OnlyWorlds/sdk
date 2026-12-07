@@ -5,6 +5,13 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.240.0] - 2026-12-07
+
+### Changed
+
+- **A world folder the package writes says folder format 0.3.29** (`FOLDER_FORMAT_VERSION`), the version the schema distribution's lint knows since serial 155. 0.3.29 says an element file may carry the server key `left_out_seal`, kept byte for byte with that file's values and never compared; `worldFolderFiles` already writes a body whole, so it keeps the key as given. No file's bytes change but the version stamp.
+- **The schema pin is serial 155** (`v0.34.1-dist.155`). `server_fields.json` gains a fourth list, `sent_back`, holding `left_out_seal`: a key the server will add to a body read by a member who does not see everything, sealing the link ids that copy left out, and that a write sends back in the same body to keep them. It is not a field of the world (`isOwnField` answers false; the own-fields cases are 15 now). The client sends what a caller passes, so a caller who sends back the copy it read sends its seal with it; a caller holding values from two reads of one element changes a link list with `editLinks` (add and remove by id). The platform does not serve the key yet.
+
 ## [4.239.0] - 2026-12-07
 
 ### Changed

@@ -3,15 +3,20 @@
   "_why_manifest_sha256": "Verifying a fetched tree against the MANIFEST.json that came with it only proves the tree is internally consistent. If the tag moved, the manifest moved with it and both agree perfectly about the wrong content — the sha256 would not be broken, it would be complicit (2026-07-28; CVE-2025-30066 is the same shape, 23,000 victims). Recording the hash we FIRST ACCEPTED is what makes a moved tag visible.",
   "_why_dist_serial_is_recorded_here": "Serial 3 shipped with `serial: 1` inside its own VERSION file — the builder's default, with --serial not passed (disclosed 2026-07-28). A consumer reading VERSION to answer 'what do I have?' got the wrong answer while holding a correct tree, and the currency gate cannot catch it: build with the same wrong serial and it agrees with itself. Self-consistent error, one layer over from the moved-tag case. Recording the serial HERE, from the publisher's own announcement rather than from the artifact, is a second witness to the same fact.",
   "repo": "https://github.com/OnlyWorlds/schema-dist",
-  "tag": "v0.34.1-dist.154",
-  "commit": "78a02526dd476e70a6ad09c8406bc33b9229b051",
-  "manifest_sha256": "ce5aeb6cc84c889ff31a25abf8cc6c9d10780b661512ce2420a8dbbfdaaa9da7",
+  "tag": "v0.34.1-dist.155",
+  "commit": "9c80552ba85d9240da0b580218d49d711c1c4ac0",
+  "manifest_sha256": "fc0167e2a39ce5d70b6853fa6da67e05a0c659729d3776ed59881fd5787d5051",
   "canonical_version": "00.34.01",
-  "dist_serial": 154,
+  "dist_serial": 155,
   "published": "2026-12-07",
   "pinned_at": "2026-12-07",
   "pinned_by": "The maintainer: tree from `git archive` of the tag in a schema-dist checkout (249 files: the 248 the MANIFEST lists, and MANIFEST.json itself); files re-hashed against MANIFEST.json by verify_dist.py; MANIFEST self-hash matched against the raw file GitHub serves at the tag, whose ref resolves to the commit above.",
   "previous_pins": [
+    {
+      "tag": "v0.34.1-dist.154",
+      "manifest_sha256": "ce5aeb6cc84c889ff31a25abf8cc6c9d10780b661512ce2420a8dbbfdaaa9da7",
+      "note": "serial 155: server_fields.json's sent_back list (left_out_seal), own-fields 15 cases, folder format 0.3.29"
+    },
     {
       "tag": "v0.34.1-dist.153",
       "manifest_sha256": "f2c58e3c2d7709ee372d8e61cc9713456158e23f93d3d99961a78112fa7346d0",
