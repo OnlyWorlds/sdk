@@ -5,6 +5,7 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+- **`propose` says its bound per proposer.** Its doc comment read "50 per world" beside "5 open per element per proposer"; the server counts both per proposer: one proposer holds at most 5 open proposals on one element and 50 in one world.
 - **Built with TypeScript 6** (was 5.9). The JavaScript and the declaration files are byte for byte the same. The repository's own compiler settings move from `moduleResolution: node`, which TypeScript 6 deprecates, to `bundler`, and name `node` in `types`, which TypeScript 6 no longer loads by default. The tests that compile a file against the built types use `bundler` too. A project of yours on `node` or `node10` is still read as before: CI compiles a consumer under it with TypeScript 4.5, 4.7 and 5.0.
 
 ## [4.240.2] - 2026-12-07

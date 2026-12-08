@@ -1339,7 +1339,7 @@ export class OwV2Client {
    * keeps `base`, the element's values for those fields now. With an `idempotencyKey`, a retry
    * with the same key and body replays the first answer for 24 h: no second proposal. Returns the
    * row. Refusals: 422 `field_not_visible` (`err.isFieldNotVisible`), 422 `too_many_open`
-   * (`err.isTooManyOpen`: 5 open per element per proposer, 50 per world), 400 `invalid_link`, 403
+   * (`err.isTooManyOpen`: a proposer holds at most 5 open on one element and 50 in one world), 400 `invalid_link`, 403
    * for a read key with no member (the owner's read key, a demo key), 404 for an element this key
    * cannot see.
    */
