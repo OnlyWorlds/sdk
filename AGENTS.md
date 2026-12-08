@@ -160,7 +160,8 @@ had beside its `V2ElementType` alias) is not in 4.x — it was removed at 4.0.0 
   they created: anything else is 403 `not_author` (`err.isNotAuthor`; retrying will not help).
   `/bulk` reports it per slot, not as a throw.
 - **If you are an agent, say so** (since 4.26.0): `new OwV2Client({ ..., agent: true })` sends
-  `X-OW-Agent` on every element write, and the server records those writes as agent-made. Every element read
+  `X-OW-Agent` on every element write, a file ticket, a hide or an unhide, and a proposal, its
+  acceptance or a review, and the server records those writes as agent-made. Every element read
   carries `changed_by` and `changed_via` (the last write's membership and its door: `seat`,
   `mcp`, `declared`, `api`, `v1`, `sync`, `server`), and a `/changes` delete carries
   `deleted_by` and `deleted_via`; `isAgentDoor(door)` is true for the first three. An agent

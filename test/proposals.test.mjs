@@ -114,11 +114,27 @@ test('propose: a known-of stub, or fields that are not an object, is a TypeError
   assert.equal(calls.length, 0);
 });
 
-test('propose: an agent client sends no X-OW-Agent (the document lists none on the proposal routes)', async () => {
-  const { c, calls } = client({ status: 201, body: { proposal: PROPOSAL } }, { agent: true });
-  await c.propose('location', EL, { fields: { name: 'H' }, evidence: 'x' });
-  await c.acceptProposal('location', EL, PID);
-  for (const call of calls) assert.equal('X-OW-Agent' in call.init.headers, false, call.url);
+test('an agent client sends X-OW-Agent on propose, acceptProposal and reviewNewElement, the proposal routes the document declares it on, and not on decline or withdraw', async () => {
+  const sent = async (cfg) => {
+    const p = client({ status: 201, body: { proposal: PROPOSAL } }, cfg);
+    await p.c.propose('location', EL, { fields: { name: 'H' }, evidence: 'x' });
+    await p.c.acceptProposal('location', EL, PID);
+    const r = client({ body: { element: { ...ELEMENT, id: NEW_EL, type: 'character' } } }, cfg);
+    await r.c.reviewNewElement('character', NEW_EL, { decision: 'accept' });
+    const d = client({ body: { proposal: { ...PROPOSAL, state: 'declined' } } }, cfg);
+    await d.c.declineProposal('location', EL, PID);
+    const w = client({ status: 204 }, cfg);
+    await w.c.withdrawProposal('location', EL, PID);
+    return [...p.calls, ...r.calls, ...d.calls, ...w.calls].map((call) => [call.init.method, call.url.slice(API.length), call.init.headers['X-OW-Agent']]);
+  };
+  assert.deepEqual(await sent({ agent: true }), [
+    ['POST', `/location/${EL}/proposals`, '1'],
+    ['POST', `/location/${EL}/proposals/${PID}/accept`, '1'],
+    ['POST', `/character/${NEW_EL}/review`, '1'],
+    ['POST', `/location/${EL}/proposals/${PID}/decline`, undefined],
+    ['DELETE', `/location/${EL}/proposals/${PID}`, undefined],
+  ]);
+  for (const [, url, agent] of await sent({})) assert.equal(agent, undefined, url);
 });
 
 // -- the lists ---------------------------------------------------------------
@@ -232,10 +248,10 @@ test('reviewNewElement: an answer without the key its decision settles is a Type
   await assert.rejects(d.c.reviewNewElement('character', NEW_EL, { decision: 'decline' }), /answered no deleted/);
 });
 
-test('reviewNewElement: an agent client sends no X-OW-Agent (the document lists none on the review route)', async () => {
+test('reviewNewElement: an agent client sends X-OW-Agent on a decline too, beside X-OW-Client (the document declares both on the review route)', async () => {
   const { c, calls } = client({ body: { deleted: NEW_EL } }, { agent: true, client: 'atlas' });
   await c.reviewNewElement('character', NEW_EL, { decision: 'decline' });
-  assert.equal('X-OW-Agent' in calls[0].init.headers, false);
+  assert.equal(calls[0].init.headers['X-OW-Agent'], '1');
   assert.equal(calls[0].init.headers['X-OW-Client'], 'atlas');
 });
 

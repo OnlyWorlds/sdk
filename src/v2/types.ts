@@ -1995,7 +1995,8 @@ export interface OwClientConfig {
   fetch?: typeof globalThis.fetch;
   /**
    * Declare this client an AI agent: every element write (create, upsert, patch, delete,
-   * editLinks, bulk) carries `X-OW-Agent`, the operations the API document declares it on, and onlyworlds.com
+   * editLinks, bulk, adopt), the file ticket, hide, unhide, propose, acceptProposal and
+   * reviewNewElement carry `X-OW-Agent`, the operations the API document declares it on, and onlyworlds.com
    * records its writes as an AI's (`changed_via: 'declared'`; the server stores that the header
    * was there, never its value). Off by default, and it must stay off in a tool people use:
    * it describes the caller, so only the caller can set it. An AI seat's key is recorded

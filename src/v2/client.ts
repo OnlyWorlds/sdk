@@ -1303,12 +1303,12 @@ export class OwV2Client {
    * lists, search, counts and the link arrays that name it. 204, no body. No Idempotency-Key.
    */
   async hide(type: ElementType | string, id: string): Promise<void> {
-    await this.request('PUT', `/${seg('type', type)}/${seg('id', id)}/hidden`, { body: {}, allowEmpty: true });
+    await this.request('PUT', `/${seg('type', type)}/${seg('id', id)}/hidden`, { write: true, body: {}, allowEmpty: true });
   }
 
   /** DELETE /{type}/{id}/hidden -- clear the mark; an element that is not hidden stays as it is. 204. */
   async unhide(type: ElementType | string, id: string): Promise<void> {
-    await this.request('DELETE', `/${seg('type', type)}/${seg('id', id)}/hidden`, { allowEmpty: true });
+    await this.request('DELETE', `/${seg('type', type)}/${seg('id', id)}/hidden`, { write: true, allowEmpty: true });
   }
 
   /**
@@ -1359,8 +1359,9 @@ export class OwV2Client {
     checkKinds(type, fields, 'propose');
     const body: Record<string, unknown> = { fields: sanitizePayload(fields), evidence: input.evidence };
     if (input.expires !== undefined) body.expires = input.expires;
-    // X-OW-Client is a header the API document lists here (kept as the row's `client`); X-OW-Agent is not.
+    // The API document lists X-OW-Client here (kept as the row's `client`) and X-OW-Agent (kept as its `via`).
     const out = await this.request('POST', proposalsPath(type, id), {
+      write: true,
       elementWrite: true,
       body,
       idempotencyKey: opts.idempotencyKey,
@@ -1427,7 +1428,7 @@ export class OwV2Client {
    * Returns the row and the element as written.
    */
   async acceptProposal(type: ElementType | string, id: string, pid: string): Promise<OwProposalAccepted> {
-    return this.request('POST', `${proposalsPath(type, id)}/${seg('pid', pid)}/accept`, { elementWrite: true }) as Promise<OwProposalAccepted>;
+    return this.request('POST', `${proposalsPath(type, id)}/${seg('pid', pid)}/accept`, { write: true, elementWrite: true }) as Promise<OwProposalAccepted>;
   }
 
   /**
@@ -1474,9 +1475,9 @@ export class OwV2Client {
     }
     const body: Record<string, unknown> = { decision: opts.decision };
     if (opts.reason !== undefined) body.reason = opts.reason;
-    // X-OW-Client is a header the API document lists here; X-OW-Agent is not.
+    // The API document lists both X-OW-Client and X-OW-Agent here.
     const path = `/${seg('type', type)}/${seg('id', id)}/review`;
-    const answer = await this.request('POST', path, { elementWrite: true, body });
+    const answer = await this.request('POST', path, { write: true, elementWrite: true, body });
     // the key the decision settles: an accept answers { element }, a decline { deleted }
     const settled = opts.decision === 'accept' ? 'element' : 'deleted';
     if (answer === null || typeof answer !== 'object' || !(settled in answer)) {
@@ -1912,7 +1913,7 @@ export class OwV2Client {
       allowEmpty?: boolean;
       replayAware?: boolean;
       /** A `change_seq` to send as `If-Match`; a whole number, else TypeError before sending. */
-      /** A write the API document lists X-OW-Agent on (the element writes, the links route, bulk, adopt, the file ticket): where an agent client sends it. Hide, unhide, setMyCharacter and mintWorldKey are not, and the server reads no agent there. */
+      /** A write the API document lists X-OW-Agent on (the element writes, the links route, bulk, adopt, the file ticket, hide, unhide, propose, accept, review): where an agent client sends it. setMyCharacter, mintWorldKey, decline and withdraw are not, and the server reads no agent there. */
       write?: boolean;
       /** One of the writes the server reads X-OW-Client on (create, put, patch, delete, links, bulk, adopt, propose, accept, review, and an AI use's call): where the client's name goes. */
       elementWrite?: boolean;
@@ -2003,7 +2004,7 @@ export class OwV2Client {
     if (opts.ifMatch !== undefined) headers['If-Match'] = `"${opts.ifMatch}"`;
     if (opts.ifNoneMatch !== undefined) headers['If-None-Match'] = opts.ifNoneMatch;
     // X-OW-Agent: presence is the declaration, the value is never stored. Opt-in only, and
-    // on the element writes alone, the operations the API document declares it on.
+    // only on the writes the API document declares it on (opts.write).
     if (this.agent && opts.write) headers['X-OW-Agent'] = '1';
     // X-OW-Client: the client's own name, on the element writes and the AI use's call, where the server reads it, never on a
     // read, nor on the other writes (hide, the file ticket, setMyCharacter, a key), where the server ignores it.
