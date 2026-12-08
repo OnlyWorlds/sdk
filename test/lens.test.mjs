@@ -583,7 +583,7 @@ test('the documented call compiles against the built types', async () => {
       '  return [...r.kept, ...lensesInUse(null, lenses[0].x_lens_uses), String(r.cut.budget ?? 0), r.unreadable ?? ""];',
       '}',
     ].join('\n'));
-    const program = ts.createProgram([file], { strict: true, noEmit: true, target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Node10, skipLibCheck: true, lib: ['lib.es2020.d.ts', 'lib.dom.d.ts'] });
+    const program = ts.createProgram([file], { strict: true, noEmit: true, target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, skipLibCheck: true, lib: ['lib.es2020.d.ts', 'lib.dom.d.ts'] });
     const diags = ts.getPreEmitDiagnostics(program).map(d => ts.flattenDiagnosticMessageText(d.messageText, '\n'));
     assert.deepEqual(diags, []);
   } finally {

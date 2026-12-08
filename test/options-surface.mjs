@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 export function objectParameters(from = '../src/index.ts') {
   const entry = fileURLToPath(new URL(from, import.meta.url));
   const program = ts.createProgram([entry], {
-    target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Node10,
+    target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
     lib: ['lib.es2020.d.ts', 'lib.dom.d.ts'], strict: true, skipLibCheck: true, noEmit: true, resolveJsonModule: true,
   });
   const checker = program.getTypeChecker();
