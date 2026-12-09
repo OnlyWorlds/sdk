@@ -1,6 +1,6 @@
 {
  "about": "Every public name of @onlyworlds/sdk, by exports-map entry, and its deprecation: written by scripts/verify-promise.mjs --write, read by it in CI. A name leaves this file only in a major.",
- "version": "4.238.0",
+ "version": "4.242.0",
  "major": 4,
  "entries": {
   ".": {
@@ -1369,7 +1369,12 @@
    "OwV2Client": {},
    "OwV2Client.acceptJoin": {},
    "OwV2Client.acceptProposal": {},
-   "OwV2Client.adopt": {},
+   "OwV2Client.adopt": {
+    "deprecated": {
+     "since": "4.242.0",
+     "leaves": "5.0"
+    }
+   },
    "OwV2Client.ai": {},
    "OwV2Client.aiUses": {},
    "OwV2Client.allowance": {},

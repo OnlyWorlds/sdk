@@ -58,7 +58,6 @@ const CALLS = [
   { name: 'patch', verb: 'PATCH', pin: true, who: 'world', run: (c) => c.patch('location', EL, { description: 'x' }) },
   { name: 'upsert', verb: 'PUT', pin: true, who: 'world', run: (c) => c.upsert('location', EL, { name: 'Harbour' }) },
   { name: 'delete', verb: 'DELETE', pin: true, who: 'world', run: (c) => c.delete('location', EL) },
-  { name: 'adopt', verb: 'POST', pin: true, who: 'world', run: (c) => c.adopt('location', EL, 'owner') },
   { name: 'hide', verb: 'PUT', pin: true, who: 'world', run: (c) => c.hide('location', EL) },
   { name: 'unhide', verb: 'DELETE', pin: true, who: 'world', run: (c) => c.unhide('location', EL) },
   { name: 'propose', verb: 'POST', pin: true, who: 'world', run: (c) => c.propose('location', EL, { fields: { description: 'x' }, evidence: 'seen' }) },

@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.242.0] - 2026-12-09
+
+### Deprecated
+
+- **`adopt` refuses before sending, and is deprecated.** The API no longer changes who made an element: `created_by` is set when an element is made and never changes after, and `POST /{type}/{id}/adopt` is being removed. `adopt` now throws a TypeError for every call and sends nothing, so no caller meets a bare 404 when the route is gone. It has no replacement. The name stays, as this refusal, until 5.0.
+
 ## [4.241.0] - 2026-12-09
 
 ### Changed

@@ -661,20 +661,12 @@ test('patch with ifMatch sends If-Match as a quoted change_seq; without it, no h
   assert.equal('If-Match' in fetchImpl.calls.at(-1).init.headers, false);
 });
 
-test('adopt posts {member} to /{type}/{id}/adopt and returns the element', async () => {
+test('adopt (deprecated since 4.242.0) refuses every call before sending: who made an element never changes', async () => {
   const { client, fetchImpl } = makeClient({ status: 200, body: { id: 'x', type: 'character', created_by: 'm1', change_seq: 9 } });
-  const el = await client.adopt('character', 'x', 'm1');
-  const call = fetchImpl.calls.at(-1);
-  assert.equal(call.init.method, 'POST');
-  assert.ok(call.url.endsWith('/character/x/adopt'), call.url);
-  assert.deepEqual(JSON.parse(call.init.body), { member: 'm1' });
-  assert.equal(el.created_by, 'm1');
-  await client.adopt('character', 'x', 'owner');
-  assert.deepEqual(lastBody(fetchImpl), { member: 'owner' });
-  for (const bad of ['', null, undefined, 4]) {
-    await assert.rejects(client.adopt('character', 'x', bad), TypeError);
+  for (const member of ['m1', 'owner', '', null, undefined, 4]) {
+    await assert.rejects(client.adopt('character', 'x', member), (err) => err instanceof TypeError && /no longer changes who made an element/.test(err.message));
   }
-  assert.equal(fetchImpl.calls.length, 2);
+  assert.equal(fetchImpl.calls.length, 0);
 });
 
 test('changes({ after }) sends the time as after beside since and limit; changesAll carries it on every page', async () => {
@@ -1777,7 +1769,7 @@ test('agent: true sends no X-OW-Agent on reads, world meta, account routes or th
 
 // -- The client's name (X-OW-Client) -------------------------------------------
 
-/** The seven element writes keel reads X-OW-Client on, through one client; the methods and headers sent. */
+/** The six element writes keel reads X-OW-Client on, through one client; the methods and headers sent. */
 async function clientNameOnWrites(cfg = {}) {
   const body = { id: 'x', type: 'character', name: 'A', results: [] };
   const { client, fetchImpl } = makeClient({ status: 200, body }, cfg);
@@ -1786,23 +1778,22 @@ async function clientNameOnWrites(cfg = {}) {
   await client.patch('character', 'x', { name: 'C' });
   await client.editLinks('character', 'x', 'species', { add: ['y'] });
   await client.bulk([{ type: 'character', element: { name: 'D' } }]);
-  await client.adopt('character', 'x', 'm1');
   const del = makeClient({ status: 204 }, cfg);
   await del.client.delete('character', 'x');
   return [...fetchImpl.calls, ...del.fetchImpl.calls].map((c) => [c.init.method, c.url.replace(/^.*\/api\/v2/, ''), c.init.headers['X-OW-Client']]);
 }
 
-test('client: X-OW-Client is sdk by default on create, upsert, patch, links, bulk, adopt and delete', async () => {
+test('client: X-OW-Client is sdk by default on create, upsert, patch, links, bulk and delete', async () => {
   assert.deepEqual(await clientNameOnWrites(), [
     ['POST', '/character/', 'sdk'], ['PUT', '/character/x/', 'sdk'], ['PATCH', '/character/x/', 'sdk'],
-    ['POST', '/character/x/links/species', 'sdk'], ['POST', '/bulk/', 'sdk'], ['POST', '/character/x/adopt', 'sdk'],
+    ['POST', '/character/x/links/species', 'sdk'], ['POST', '/bulk/', 'sdk'],
     ['DELETE', '/character/x/', 'sdk'],
   ]);
 });
 
 test('client: a name the caller gives rides every element write instead', async () => {
   const sent = await clientNameOnWrites({ client: 'atlas' });
-  assert.equal(sent.length, 7);
+  assert.equal(sent.length, 6);
   for (const [method, path, name] of sent) assert.equal(name, 'atlas', `${method} ${path}`);
   const edge = await clientNameOnWrites({ client: 'a-1' });
   assert.ok(edge.every(([, , name]) => name === 'a-1'));

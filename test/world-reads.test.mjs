@@ -299,7 +299,7 @@ const METHODS = {
   patch: ['refused', (c) => c.patch('location', EL, { name: 'H' })],
   delete: ['refused', (c) => c.delete('location', EL)],
   editLinks: ['refused', (c) => c.editLinks('location', EL, 'parent_location', { add: [EL] })],
-  adopt: ['refused', (c) => c.adopt('location', EL, 'owner')],
+  adopt: ['gone', (c) => c.adopt('location', EL, 'owner')], // deprecated since 4.242.0: refuses on every client
   bulk: ['refused', (c) => c.bulk([{ type: 'location', element: { name: 'H' } }])],
   changes: ['read', (c) => c.changes()],
   changesHead: ['read', (c) => c.changesHead()],
@@ -373,6 +373,11 @@ test('every client method on an account client with world set: it sends (an /acc
     if (kind === 'refused') {
       assert.ok(thrown instanceof TypeError, `${name}: expected a TypeError, got ${thrown ?? 'none'}`);
       assert.match(thrown.message, /world key/, `${name}: ${thrown.message}`);
+      assert.equal(f.calls.length, 0, `${name}: nothing sent`);
+      continue;
+    }
+    if (kind === 'gone') {
+      assert.ok(thrown instanceof TypeError, `${name}: expected a TypeError, got ${thrown ?? 'none'}`);
       assert.equal(f.calls.length, 0, `${name}: nothing sent`);
       continue;
     }

@@ -461,20 +461,15 @@ export class OwV2Client {
   }
 
   /**
-   * POST /{type}/{id}/adopt with {member} -- change who made an element.
-   * `member` is a membership id of this world (a person or an AI seat, as `members()` lists
-   * them) or `'owner'`, which sets `created_by` to null. The world's owner key or a
-   * co-builder's (a person's or a seat's) with its PIN; a contributor's is 403 `not_author`
-   * (`err.isNotAuthor`), a member id the world lacks 404. Nothing else in the element changes,
-   * but the write stamps `changed_by` and `changed_via` and takes a new `change_seq`, so the
-   * feed carries the element with its new `created_by`. Returns the updated element. A
-   * contributor only changes what it created, so this hands it an element someone else made,
-   * or takes one back; when the element is hidden, or the member is a guest, the old and the
-   * new maker may each get a `view` reset on the feed.
+   * Refuses, before anything is sent: the API no longer changes who made an element. An element's
+   * `created_by` is set when it is made and never changes after, and `POST /{type}/{id}/adopt`, which
+   * moved it, is being removed from the API. Throws a TypeError for every call; arguments are not read.
+   * @deprecated Since 4.242.0. There is no replacement: who made an element stays who made it.
+   * This name keeps working, as a refusal, until 5.0.
    */
   async adopt(type: ElementType | string, id: string, member: string | 'owner'): Promise<OwElement> {
-    if (typeof member !== 'string' || member === '') throw new TypeError('adopt: member must be a membership id or "owner"');
-    return this.request('POST', `/${seg('type', type)}/${seg('id', id)}/adopt`, { write: true, elementWrite: true, body: { member } }) as Promise<OwElement>;
+    void type; void id; void member;
+    throw new TypeError('adopt: the API no longer changes who made an element (created_by is set when an element is made and never changes after); nothing was sent');
   }
 
   // -- Bulk ----------------------------------------------------------------

@@ -346,7 +346,6 @@ async function driveWorldKey(client) {
     await client.patch(t, ID, { name: 'x' });
     await client.delete(t, ID);
     await client.editLinks(t, ID, 'f', { add: [], remove: [] });
-    await client.adopt(t, ID, 'owner'); // {member} to /{type}/{id}/adopt
     await client.hide(t, ID); // the hidden mark's two writes
     if (t === 'character' && typeof client.draught === 'function') await client.draught(ID, { components: ['self'], mode: 'voice', asOf: 1, undated: 'exclude', since: 'c', budget: 5, depth: 0 }); // the draught
     if (t === 'character' && typeof client.search === 'function') await client.search('harbour', { type: t, limit: 200, viewAs: 'public' }); // search; the package's from 4.150.0
@@ -1714,7 +1713,7 @@ const REQUIRED_NAMED = {
 
 {
   const EXERCISED = new Set(['health', 'getWorld', 'patchWorld', 'bulk', 'changes', 'createMediaTicket',
-    'createRemovalTicket', 'list', 'get', 'create', 'upsert', 'patch', 'delete', 'editLinks', 'adopt', 'hide', 'unhide', 'listHidden', 'listAccountWorlds', 'mintWorldKey', 'madeWorldKey', 'revokeWorldKey', 'listAccountTokens', 'revokeAccountToken', 'mintAiToken', 'signInWithOnlyWorlds', 'completeSignIn', 'draught', 'search',
+    'createRemovalTicket', 'list', 'get', 'create', 'upsert', 'patch', 'delete', 'editLinks', 'hide', 'unhide', 'listHidden', 'listAccountWorlds', 'mintWorldKey', 'madeWorldKey', 'revokeWorldKey', 'listAccountTokens', 'revokeAccountToken', 'mintAiToken', 'signInWithOnlyWorlds', 'completeSignIn', 'draught', 'search',
     'previewJoin', 'redeemJoin', 'acceptJoin', 'ask', 'sort', 'allowance', 'aiUses', 'ai', 'changesHead', 'me', 'setMyCharacter', 'members', 'setMyLenses', 'worldLenses',
     'propose', 'listProposals', 'worldProposals', 'acceptProposal', 'declineProposal', 'withdrawProposal', 'reviewNewElement',
     'createAccountWorld', 'createWorldLink', 'listWorldLinks', 'revokeWorldLink', 'createSeat', 'listSeats', 'rekeySeat', 'removeSeat', 'setMemberLenses',
@@ -1727,6 +1726,7 @@ const REQUIRED_NAMED = {
     uploadImage: 'createMediaTicket() plus the upload host, which is not in the document',
     removeImage: 'createRemovalTicket() plus the upload host, which is not in the document',
     request: 'the raw transport: whatever its caller sends',
+    adopt: 'refuses before sending since 4.242.0 (deprecated): it sends no route',
   };
   const methods = Object.getOwnPropertyNames(OwV2Client.prototype)
     .filter((n) => n !== 'constructor' && typeof OwV2Client.prototype[n] === 'function');

@@ -70,7 +70,6 @@ const refused = [
   ['delete', c => c.delete('character', ID), 'id'],
   ['editLinks (id)', c => c.editLinks('character', ID, 'friends', { add: [] }), 'id'],
   ['editLinks (field)', c => c.editLinks('character', UUID, 'friends/x', { add: [] }), 'field'],
-  ['adopt', c => c.adopt('character', ID, 'owner'), 'id'],
   ['hide', c => c.hide('character', ID), 'id'],
   ['unhide', c => c.unhide('character', ID), 'id'],
   ['draught', c => c.draught(ID), 'characterId'],
