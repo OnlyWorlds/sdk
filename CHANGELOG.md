@@ -5,6 +5,13 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.241.0] - 2026-12-09
+
+### Changed
+
+- **A world folder the package writes says folder format 0.3.30** (`FOLDER_FORMAT_VERSION`), the version the schema distribution's lint knows since serial 156. 0.3.30 states what `worldFolderFiles` and `convertKanka` already did: an id given two or more times in one type is one element, written once from the last body given; an id given under two or more types is refused, the id named, and nothing is written; the Windows device names a file name may not take are the 22 (`CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`, `LPT1` to `LPT9`), so `com0`, `lpt0` and a name with a superscript digit are written. No file's bytes change but `world.json`'s `format_version`.
+- **The schema pin is serial 156** (`v0.34.1-dist.156`). The folder writer's shared cases grow: `unsafe-ids.cases.json` holds 39 refused and 16 written ids, `case-collide.cases.json` 21 and 12, and the new `one-id-twice.cases.json` 3 and 5, run by its own test; the Python package runs the same bytes.
+
 ## [4.240.3] - 2026-12-09
 
 - **An agent client says so on hide, unhide, propose, acceptProposal and reviewNewElement too.** With `agent: true` these now send `X-OW-Agent`, which onlyworlds.com's API document declares on them, so a proposal records `via: 'declared'` instead of `'api'`, and a hide or an unhide records the agent's door, as an element write does. `declineProposal`, `withdrawProposal`, `setMyCharacter` and the account routes still send none: the document declares it on none of them. A client without `agent` sends what it sent before.
