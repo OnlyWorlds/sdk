@@ -46,7 +46,9 @@
  *      as a way in: the SDK makes no keyless call (the keyless door added `{}` to 47 reads).
  *   2h. Every header it sends beyond credentials and Content-Type is a header parameter the
  *      document lists for that operation, and If-Match goes only where a 412 is declared; the
- *      run must see If-Match sent on PATCH and on the links route (2026-10-11).
+ *      run must see If-Match sent on PATCH and on the links route (2026-10-11). The other way, an
+ *      agent: true client sends X-OW-Agent on every operation it reaches that the document declares
+ *      it on, read per operation, and the run must reach at least one (2026-12-09).
  *   7p. The 412 body on both routes is the error envelope plus a required `current` of that type,
  *      and the SDK, run, hands that `current` back on the error whole.
  *   7h. The conditional head poll (SDK 4.57.0): changesHead() called twice against a
@@ -237,6 +239,8 @@ const KEY = 'ow_w_' + 'A'.repeat(43);
 const ACCOUNT_KEY = 'ow_a_' + 'A'.repeat(43);
 function recorder(respond = () => ({ status: 200, body: {} }), apiKey = KEY, extra = {}) {
   const calls = [];
+  // whether this recorder's client is an agent one: 2h holds such a client to send X-OW-Agent wherever declared
+  let agent = extra.agent === true;
   const fetchImpl = async (url, init = {}) => {
     const u = new URL(url);
     const call = {
@@ -247,6 +251,7 @@ function recorder(respond = () => ({ status: 200, body: {} }), apiKey = KEY, ext
       body: init.body ? JSON.parse(init.body) : undefined,
       headers: Object.keys(init.headers ?? {}),
       headerValues: { ...(init.headers ?? {}) },
+      agent,
     };
     calls.push(call);
     const r = respond(call, calls.length);
@@ -259,7 +264,7 @@ function recorder(respond = () => ({ status: 200, body: {} }), apiKey = KEY, ext
   // plain client's headers are a subset of an agent's): mintWorldKey sent it where the document declares none
   // until 2026-10-31. An SDK without the option (before 4.26.0) gets a plain client.
   if (apiKey === ACCOUNT_KEY && !('agent' in extra)) {
-    try { return { calls, client: new OwV2Client({ ...options, agent: true }) }; } catch { /* no agent option */ }
+    try { const client = new OwV2Client({ ...options, agent: true }); agent = true; return { calls, client }; } catch { /* no agent option */ }
   }
   return { calls, client: new OwV2Client(options) };
 }
@@ -287,6 +292,7 @@ const seen = new Set();
 // Headers that carry credentials or the body's type: the document states auth in its security schemes.
 const AUTH_HEADERS = new Set(['api-key', 'api-pin', 'authorization', 'content-type']);
 const ifMatchSeen = new Set();
+const agentDeclaredSeen = new Set();
 // Operations the client sends a JSON body to where the document gives no request schema: named in the report.
 const bodyBlind = new Set();
 // Operations the client calls whose success answer the document leaves without a schema (a 204 has
@@ -752,6 +758,13 @@ async function driveWorldKey(client) {
         else { ok(); ifMatchSeen.add(key); }
       }
     }
+    // 2h, the other way: an agent: true client sends X-OW-Agent on every operation the document declares it
+    // on, read per operation from the document (a hand list of six element writes missed hide, unhide, propose,
+    // accept and review for four days after the document declared it there, 2026-12-05).
+    if (c.agent && hdrs.has('x-ow-agent')) {
+      if (!c.headers.some((h) => h.toLowerCase() === 'x-ow-agent')) bad(`${key}: the document declares X-OW-Agent there and an agent: true client did not send it`);
+      else { ok(); agentDeclaredSeen.add(key); }
+    }
   }
 }
 // Every Character operation the document gives an If-Match header must be seen carrying it: the list is
@@ -768,6 +781,9 @@ for (const k of ifMatchOps) {
   if (!ifMatchSeen.has(k)) bad(`${k}: the document takes If-Match there and the run never saw the client send it`);
   else ok();
 }
+// 2h's other way must have held something: an agent: true client reached operations the document declares X-OW-Agent on.
+if (!agentBlind && agentDeclaredSeen.size === 0) bad('no agent: true call reached an operation the document declares X-OW-Agent on: 2h\'s other way has nothing to hold');
+else if (!agentBlind) console.log(`  2h: an agent: true client sent X-OW-Agent on all ${agentDeclaredSeen.size} operation(s) it reached that the document declares it on`);
 
 // 2w. The world readers: a read the world-key run makes, whose operation the document opens to an account token
 // or to the keyless reader through a `world` query parameter (its security lists AccountToken, or `{}`), is made
