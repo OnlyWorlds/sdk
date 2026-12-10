@@ -1908,9 +1908,9 @@ export class OwV2Client {
       allowEmpty?: boolean;
       replayAware?: boolean;
       /** A `change_seq` to send as `If-Match`; a whole number, else TypeError before sending. */
-      /** A write the API document lists X-OW-Agent on (the element writes, the links route, bulk, adopt, the file ticket, hide, unhide, propose, accept, review): where an agent client sends it. setMyCharacter, mintWorldKey, decline and withdraw are not, and the server reads no agent there. */
+      /** A write the API document lists X-OW-Agent on (the element writes, the links route, bulk, the file ticket, hide, unhide, propose, accept, review): where an agent client sends it. setMyCharacter, mintWorldKey, decline and withdraw are not, and the server reads no agent there. */
       write?: boolean;
-      /** One of the writes the server reads X-OW-Client on (create, put, patch, delete, links, bulk, adopt, propose, accept, review, and an AI use's call): where the client's name goes. */
+      /** One of the writes the server reads X-OW-Client on (create, put, patch, delete, links, bulk, propose, accept, review, and an AI use's call): where the client's name goes. */
       elementWrite?: boolean;
       /**
        * A write the server may answer 202 with `{proposal}` (put, patch, links): a 202 then

@@ -5,6 +5,16 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.243.0] - 2026-12-10
+
+### Added
+
+- **An AI seat's row says its key's issue.** `OwSeat` (the account's list of seats) and `OwMember` (the world's members list, AI seat rows only) carry `key_issued_at` (when the seat's newest key was issued, or null when not known), `key_issued_by` (`owner`, `join`, or the membership id of the member who asked; null when not known) and `keys_issued` (how many keys so far), as onlyworlds.com serves them since 2026-12-10. A seat whose key predates that reads `key_issued_by` null until its next key; a removed seat reads 0 and null.
+
+### Changed
+
+- The `agent` and `client` options' comments no longer list `adopt` among the writes that carry `X-OW-Agent` and `X-OW-Client`: it sends nothing since 4.242.0, and onlyworlds.com removed its route on 2026-12-10.
+
 ## [4.242.0] - 2026-12-09
 
 ### Deprecated

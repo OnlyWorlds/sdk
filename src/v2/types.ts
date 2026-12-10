@@ -981,6 +981,16 @@ export interface OwMember {
   sponsor_member?: string | null;
   /** AI seat rows only: when a visiting AI's seat ends (ISO 8601, UTC), or null for one that stays. A time already past means its key no longer works, though the row reads active until the seat is removed. */
   ends_at?: string | null;
+  /** AI seat rows only (since the server's of 2026-12-10): when the seat's newest key was issued (ISO 8601, UTC; this list spells it with `+00:00`), or null when it is not known. A new key replaces the seat's old key and secret. */
+  key_issued_at?: string | null;
+  /**
+   * AI seat rows only: who asked for the seat's newest key, as it was then: `owner` (the world's owner, also when the
+   * owner answers for the seat), `join` (a join code redeemed), or the membership id of the member who asked; null when
+   * not known (a seat whose key predates 2026-12-10 until its next key, or a removed seat).
+   */
+  key_issued_by?: string | null;
+  /** AI seat rows only: how many keys the seat has been issued, its first included (for keys issued before this was recorded, the keys it still held then); 0 for a removed seat. */
+  keys_issued?: number;
   /**
    * Served only, never written: present only when `lenses` was served with a lens left out, one this
    * key cannot see; then it names `lenses`. Saving the list you were shown keeps that lens where it stands.
@@ -1640,6 +1650,12 @@ export interface OwSeat {
   follows_sponsor: boolean;
   /** A seat made by a visit link: when its visit ends (ISO 8601, UTC); its key stops working then and the seat is removed in the nightly run after. Null for one that stays. */
   ends_at?: string | null;
+  /** When the seat's newest key was issued (ISO 8601, UTC; this list spells it with `Z`), or null when it is not known (since the server's of 2026-12-10). */
+  key_issued_at: string | null;
+  /** Who asked for the seat's newest key, as it was then: `owner`, `join`, or the membership id of the member who asked; null when not known (a key from before 2026-12-10, until the next). */
+  key_issued_by: string | null;
+  /** How many keys the seat has been issued, its first included (for keys issued before this was recorded, the keys it still held then). */
+  keys_issued: number;
   /**
    * On the seat a talk address made (`POST /account/worlds/{world_id}/talks`): who it talks with, until when, and
    * whether it has ended; null on every other seat. The talk ends at its next answer when this seat is no longer as
@@ -1995,7 +2011,7 @@ export interface OwClientConfig {
   fetch?: typeof globalThis.fetch;
   /**
    * Declare this client an AI agent: every element write (create, upsert, patch, delete,
-   * editLinks, bulk, adopt), the file ticket, hide, unhide, propose, acceptProposal and
+   * editLinks, bulk), the file ticket, hide, unhide, propose, acceptProposal and
    * reviewNewElement carry `X-OW-Agent`, the operations the API document declares it on, and onlyworlds.com
    * records its writes as an AI's (`changed_via: 'declared'`; the server stores that the header
    * was there, never its value). Off by default, and it must stay off in a tool people use:
@@ -2005,7 +2021,7 @@ export interface OwClientConfig {
   agent?: boolean;
   /**
    * This client's own name, sent as `X-OW-Client` on every element write (create, upsert, patch,
-   * delete, editLinks, bulk, adopt), on propose, acceptProposal and reviewNewElement, and on no
+   * delete, editLinks, bulk), on propose, acceptProposal and reviewNewElement, and on no
    * read. The server stores it on the element as
    * `changed_client`, and on a /changes delete as `deleted_client`, so a reader can tell which tool
    * made a change: `'atlas'`, `'lantern'`, your app's name. Default `'sdk'`.
