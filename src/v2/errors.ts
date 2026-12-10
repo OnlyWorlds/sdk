@@ -329,7 +329,8 @@ export class OwApiError extends Error {
   /**
    * A write carried `x_served_trimmed`, the mark the server serves on a body it trimmed for this reader
    * (422 `served_trimmed_not_writable`): the body was read with ids left out. Nothing was written.
-   * Drop the mark and send the write again; the server keeps the ids this key cannot see.
+   * Drop the mark and send the write again; the server keeps the ids this key cannot see. Keep the
+   * same read's `left_out_seal` in it: that keeps a link the copy left out and that was shown since.
    */
   get isServedTrimmedNotWritable(): boolean {
     return this.status === 422 && this.code === 'served_trimmed_not_writable';

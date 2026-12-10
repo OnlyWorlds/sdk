@@ -109,7 +109,8 @@ __PROVENANCE__
 // server-managed fields (type, created_at, updated_at, change_seq, created_by, changed_by,
 // changed_via, changed_client, doors), the hidden mark `hidden` (present only to a reader who
 // still sees a hidden element), the stub marker `known_of` (present only on a stub), the served-only
-// `x_served_trimmed` (present only on a message or a lens whose ids were left out) and the
+// `x_served_trimmed` (present only on a message or a lens whose ids were left out), the left-out
+// seal `left_out_seal` (a whole copy served to a reader who may not see every link) and the
 // extension index signature live on OwElementBase.
 
 __ELEMENT_BASE__
@@ -163,6 +164,8 @@ WIRE_ONLY_BASE_FIELDS = [
     # The message and lens profiles' served-only mark (keel serves it on a message, a Narrative, and on a
     # lens, a Construct; every write refuses it by name). Never stripped from a body this SDK is given, unlike known_of: the refusal is the signal.
     ("x_served_trimmed", "Served only, on a message or a lens, never which ids or how many. On a message (the message profile, schema-dist `profiles/message.md`): present when ids in `characters` or `narrator` were left out because this reader may not see them, naming those fields (`characters` before `narrator`). An empty `characters` with `characters` named here is to someone the reader cannot see, never to everyone; a null `narrator` with `narrator` named is a sender the reader cannot see. On a lens (a Construct with supertype Lens, schema-dist `profiles/lens.md`): present when anchor ids were left out because this reader may not see them, naming those anchor fields in the schema's order, then `notes` when an anchor's note was left out of `x_lens` with it. A lens whose anchor fields are empty and that carries the mark is anchored (it resolves to nothing for this reader), never a filter over the whole world. Absent when nothing was left out, and always for the keyless public reader; on a lens also always for the world's owner, its co-builders and keys the owner minted. A write that carries it is refused (422 `served_trimmed_not_writable`): never send it back. See hasUnseenRecipients(), senderStatus() and resolveLens().", "string[]", False),
+    # The left-out seal (server_fields.json `sent_back`): served on a whole copy, kept and sent back with a write.
+    ("left_out_seal", "Served only, with an element served whole to a guest, a contributor or an AI seat in either role, and to the world's owner reading with `?as=` (the element's read, a list's rows, `?expand=`, the change feed's bodies, each write's answer): sealed text naming up to 8 of the link ids this copy left out because this reader may not see them, which only the server reads. Never to the public reader, the owner, a co-builder or a key the owner minted, nor on a read that names its fields, a Character's context, backlinks, search or a stub. Keep it with the values this read served and send it back in the PATCH, PUT or /bulk item that sends them: the write keeps each link it names that is still stored, so a link hidden from you when you read, and shown since, is not removed by your save. Never pair it with values from another read, and never compare it. A seal that cannot be read is ignored. Not a field of the world (isOwnField).", "string", False),
 ]
 BASE_KEY_TO_WIRE = {
     "Id": "id", "Name": "name", "Description": "description",
@@ -196,10 +199,10 @@ def render_element_base(schema_dir: Path) -> str:
         "/** Every element carries these. The extension index signature admits namespaced",
         " *  pass-through fields (atlas_* / shadow_* / x_*) returned verbatim by the server.",
         " *  Derived from base_properties.yaml: `World` is dropped (the API rejects it in",
-        " *  bodies -- the key determines the world) and the nine server-managed fields and three marks are",
+        " *  bodies -- the key determines the world) and the nine server-managed fields, three marks and the seal are",
         " *  added, since they ride wire bodies and appear in no element YAML; `hidden` rides a",
         " *  hidden element, `known_of` only a stub, `x_served_trimmed` only a message or a lens whose ids",
-        " *  were left out. */",
+        " *  were left out, `left_out_seal` a whole copy served to a reader who may not see every link. */",
         "export interface OwElementBase {",
     ]
     emitted: set[str] = set()

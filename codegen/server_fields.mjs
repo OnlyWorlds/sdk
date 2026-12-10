@@ -61,9 +61,12 @@ function render() {
   }
   const listed = [...server, ...marks];
   if (new Set(listed).size !== listed.length) die('server_fields.json names one key twice');
+  const sentBackOnWire = names(file.sent_back, 'sent_back');
+  // The wire base types every key the server serves on an element: its fields, its marks and what a tool sends back.
+  const served = [...listed, ...sentBackOnWire];
   const wire = wireOnly();
-  const missing = wire.filter((n) => !listed.includes(n));
-  const extra = listed.filter((n) => !wire.includes(n));
+  const missing = wire.filter((n) => !served.includes(n));
+  const extra = served.filter((n) => !wire.includes(n));
   if (missing.length || extra.length) {
     die(`server_fields.json and WIRE_ONLY_BASE_FIELDS disagree: not in the file ${JSON.stringify(missing)}, not on the wire list ${JSON.stringify(extra)}`);
   }

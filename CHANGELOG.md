@@ -5,6 +5,16 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.244.0] - 2026-12-10
+
+### Added
+
+- **Every element type knows `left_out_seal`.** `OwElementBase` carries `left_out_seal?: string`, as onlyworlds.com serves it since 2026-12-10 with an element served whole to a guest, a contributor or an AI seat: sealed text naming up to 8 link ids that copy left out because the reader may not see them. Keep it with the values that read served and send it back in the write that sends them; the write then keeps each link it names that is still stored, so a link hidden from the reader when they read, and shown since, is not removed by their save. The client already sent it back as given (4.240.0) and counts it no field of the world (`isOwnField`); this release types it on the read.
+
+### Changed
+
+- `isServedTrimmedNotWritable`'s comment says to keep the same read's `left_out_seal` in the write sent again.
+
 ## [4.243.0] - 2026-12-10
 
 ### Added
