@@ -5,6 +5,16 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.245.0] - 2026-12-10
+
+### Added
+
+- **`OwMe.may_change_character`**: whether the caller holds the right to change the Character they play, never to delete it, as onlyworlds.com serves it on `GET /api/v2/me` (and the answers of `setMyCharacter` and `setMyLenses`) since 2026-12-10. A world's owner can now give a person that right for the Character they play, as an AI seat could already hold it. False says only that the right is not held; the owner's keys carry no such key.
+
+### Changed
+
+- `isNotAuthor`'s comment says the exception: a contributor given the right changes the Character they play, and its delete still answers 403 `not_author`.
+
 ## [4.244.1] - 2026-12-10
 
 ### Changed

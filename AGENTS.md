@@ -157,7 +157,8 @@ had beside its `V2ElementType` alias) is not in 4.x — it was removed at 4.0.0 
 - `created_by` rides every element read: the id of the membership that created it, `null` for
   the world's owner and for anything made before memberships existed. It is read-only; a write
   body that carries it has it dropped, never an error. A **contributor** can change only what
-  they created: anything else is 403 `not_author` (`err.isNotAuthor`; retrying will not help).
+  they created: anything else is 403 `not_author` (`err.isNotAuthor`; retrying will not help), except
+  the Character they play when the owner gave them the right (`me().may_change_character`), never its delete.
   `/bulk` reports it per slot, not as a throw.
 - **If you are an agent, say so** (since 4.26.0): `new OwV2Client({ ..., agent: true })` sends
   `X-OW-Agent` on every element write, a file ticket, a hide or an unhide, and a proposal, its

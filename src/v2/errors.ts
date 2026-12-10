@@ -151,8 +151,9 @@ export class OwApiError extends Error {
 
   /**
    * A contributor tried to change, replace, relink or delete an element someone else
-   * created (403 `not_author`). Retrying will not help; the
-   * element is not theirs. `/bulk` never throws for this: it answers 200 with a per-item
+   * created (403 `not_author`). Retrying will not help: the element is not theirs, unless it is the
+   * Character they play and the owner gave them the right to change it (`OwMe.may_change_character`);
+   * that right never covers its delete, which answers this same 403. `/bulk` never throws for this: it answers 200 with a per-item
    * slot `{status: 403, error: {code: 'not_author'}}`. Owners and co-builders never see it.
    */
   get isNotAuthor(): boolean {

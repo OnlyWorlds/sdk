@@ -783,6 +783,12 @@ export interface OwMe {
   /** The member's Character, or null (null too when it is hidden from this key). */
   character: string | null;
   /**
+   * Whether you hold the right to change the Character you play (`character`), never to delete it: given by
+   * the owner to a person for the Character they play, or held by an AI seat. False says only that you do not
+   * hold it: a co-builder changes every element, and anyone changes what they made. Not on the owner's keys.
+   */
+  may_change_character?: boolean;
+  /**
    * The lenses you start with, lens ids in order: the ones you chose (setMyLenses), or, when you
    * chose none, the lenses whose `titles` name a Title your Character holds (`lenses_from` says
    * which; the owner's are always its own choice). The draught reads them when you name no lens
