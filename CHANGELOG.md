@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.244.1] - 2026-12-10
+
+### Changed
+
+- **The schema pin is serial 157** (`v0.34.1-dist.157`), text only: the distribution's README says the platform serves `left_out_seal`, and the report profile no longer says the maker in `created_by` can be moved. No type, constant or rule changes.
+
 ## [4.244.0] - 2026-12-10
 
 ### Added
