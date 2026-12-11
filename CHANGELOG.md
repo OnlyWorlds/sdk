@@ -5,6 +5,13 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.246.0] - 2026-12-11
+
+### Changed
+
+- **A world folder the package writes says folder format 0.3.31** (`FOLDER_FORMAT_VERSION`), and the schema pin is serial 158 (`v0.34.1-dist.158`). Nothing a folder holds is written differently. The serial says an extension key that holds `null` reads as the key left out (an empty string, list or object is still a value).
+- **`date_labels` is listed as never a field.** The schema distribution now lists the keys a door derives from the world and adds beside a body's values (`server_fields.json`'s `derived`; today `date_labels`, the MCP server's words for a date), and `isOwnField` and the lookup card take them from that list. No answer changes: `date_labels` has no extension prefix and names no schema field, so it was never read as a field.
+
 ### Documented
 
 - **`doorsOf` no longer says a restore moves `updated_at` through no door.** On onlyworlds.com a restore that sets an element back writes it through the site, as the owner, and stamps that door; an element already as the snapshot has it is not written at all. A scrub is still the write that moves `updated_at` through no door. No behaviour changes.
