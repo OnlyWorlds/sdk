@@ -1778,7 +1778,13 @@ export type OwFileKind = 'pdf' | 'txt' | 'md' | 'json' | 'csv' | 'yaml' | 'toml'
  * deleted keeps its membership id and is named "a former member".
  */
 export interface OwFileAddedBy {
-  /** A member's or a seat's name; the owner's username for the owner's keys; "a former member" where no one is left to name. */
+  /**
+   * A member's or a seat's name; the owner's username for the owner's keys; "a former member" where no one is left to
+   * name. A reader who is shown no usernames on the world's member list (anyone but the owner and the co-builders) reads
+   * "a member" for a person member's file and "the owner" for the owner's own, as onlyworlds.com serves it since
+   * 2026-12-11; a seat's or a player's name and "a former member" are the same for every reader. Show it; never
+   * compare it to a person: `membership` and `owner` say whose file it is.
+   */
   name: string;
   /** Their membership id; null for the owner's files and for a file whose membership no longer exists (`owner` tells the two apart). */
   membership: string | null;

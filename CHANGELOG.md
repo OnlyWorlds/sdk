@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Documented
+
+- **`OwFileAddedBy.name` says what a reader who sees no usernames is served.** On onlyworlds.com a guest, a contributor or anyone else the member list shows no usernames reads "a member" for a person member's file and "the owner" for the owner's own, since 2026-12-11. `membership` and `owner` say whose file it is; the name is for showing. No type changes.
+
 ## [4.246.0] - 2026-12-11
 
 ### Changed
