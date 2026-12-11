@@ -5,6 +5,8 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.247.0] - 2026-12-11
+
 ### Added
 
 - **`fieldDescription(type, field)`**: what a field means in the standard's own words, the schema's sentence for it as written (`fieldDescription('character', 'birthplace')`), so a tool can show it beside the field without a dictionary of its own. `type` is an element type or `'world'`; a type's own field is read before the fields every element has, and a Pin's `element_type` and `element_id` each carry the link's sentence with a note on which half they are. A custom field, an unknown field or an unknown type gives `undefined`. The sentences are generated from the pinned schema with the types; a bundle that never calls it leaves them out.
