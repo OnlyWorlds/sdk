@@ -1170,6 +1170,74 @@ def load_drag_pairs(schema_dir: Path, all_fields: dict[str, list[dict]]) -> list
     return out
 
 
+def load_link_phrases(schema_dir: Path, all_fields: dict[str, list[dict]]) -> list[tuple[str, str, str, str]]:
+    """A short phrase for each end of a link (schema-dist's `phrases.json` sidecar beside pairs.json): each
+    row as (key, out, back, side), in key order. Presentation, held as pairs.json is: no fallback, and a
+    sidecar that breaks its own shape exits 1 rather than emitting a phrase nobody ruled. Each key is
+    `type.field`, a single or multi link field of one of the 22 types whose target, by the walk, is a type
+    (a Pin's generic `element` never); a row is exactly {out, back, side}; each phrase a string of 1 to 24
+    characters with no whitespace at an end and no control character or line break; `side` is `out` or
+    `back`. A repeated key exits 1, never the last one silently kept. Version 1 only."""
+    p = schema_dir.parent / "phrases.json"
+    if not p.is_file():
+        raise SystemExit(f"{p}: the link phrases come only from the distribution's phrases.json; this tree has none.")
+
+    def refuse_repeats(items: list[tuple[str, object]]) -> dict:
+        keys = [k for k, _ in items]
+        repeated = sorted({k for k in keys if keys.count(k) > 1})
+        if repeated:
+            raise SystemExit(f"{p}: the keys {repeated} repeat; a reader would keep only the last.")
+        return dict(items)
+
+    doc = json.loads(p.read_text(encoding="utf-8"), object_pairs_hook=refuse_repeats)
+    if not isinstance(doc, dict) or doc.get("version") != 1:
+        raise SystemExit(f"{p}: `version` is {doc.get('version') if isinstance(doc, dict) else doc!r}, expected 1.")
+    rows = doc.get("phrases")
+    if not isinstance(rows, dict):
+        raise SystemExit(f"{p}: `phrases` is {rows!r}, expected an object of rows (empty is allowed).")
+
+    def phrase_ok(s: object) -> bool:
+        return (isinstance(s, str) and 1 <= len(s) <= 24 and s == s.strip()
+                and not any(ord(c) < 0x20 or 0x7F <= ord(c) <= 0x9F or c in "  " for c in s))
+
+    out: list[tuple[str, str, str, str]] = []
+    for key in sorted(rows):
+        row = rows[key]
+        parts = key.split(".")
+        if len(parts) != 2 or parts[0] not in ELEMENT_TYPES:
+            raise SystemExit(f"{p}: the key {key!r} is not `type.field` with one of the 22 type slugs.")
+        on, field = parts
+        spec = next((f for f in all_fields[on] if f["name"] == field), None)
+        if spec is None or spec["kind"] not in ("single", "multi") or spec.get("target") not in ELEMENT_TYPES:
+            raise SystemExit(f"{p}: the key {key!r} is not a link field of {on} that names a type, by the walk. "
+                             "Route it to the schema-dist owner.")
+        if not isinstance(row, dict) or set(row) != {"out", "back", "side"}:
+            raise SystemExit(f"{p}: `phrases.{key}` is {row!r}, expected exactly {{out, back, side}}.")
+        for end in ("out", "back"):
+            if not phrase_ok(row[end]):
+                raise SystemExit(f"{p}: `phrases.{key}.{end}` is {row[end]!r}, expected 1 to 24 characters on one "
+                                 "line, with no whitespace at an end.")
+        if row["side"] not in ("out", "back"):
+            raise SystemExit(f"{p}: `phrases.{key}.side` is {row['side']!r}, expected 'out' or 'back'.")
+        out.append((key, row["out"], row["back"], row["side"]))
+    return out
+
+
+def render_link_phrases(rows: list[tuple[str, str, str, str]]) -> str:
+    lines = [
+        "/** A short phrase for each end of a link, per link field (`type.field`): `out` read from the element that",
+        " *  holds the field, `back` from the element it names, `side` the one a tool shows when a line has room for",
+        " *  one. Source: the distribution's `phrases.json` sidecar, checked against the walk at codegen. A drawing aid,",
+        " *  NOT part of the council-governed OnlyWorlds standard: a field with no row is shown with its label. Read it",
+        " *  with linkPhrase, which answers for every link field. */",
+        "export const LINK_PHRASES: { readonly [field: string]: { readonly out: string; readonly back: string; readonly side: 'out' | 'back' } } = {",
+    ]
+    for key, out_, back, side in rows:
+        lines.append(f"  {json.dumps(key)}: {{ out: {json.dumps(out_)}, back: {json.dumps(back)}, side: '{side}' }},")
+    lines += ["};", ""]
+    return "\n".join(lines)
+
+
 def render_drag_pairs(pairs: list[tuple[str, str, str, bool]]) -> str:
     lines = [
         "/** The link a drag between two types writes, per pair: `on` the type that carries the field, `field`",
@@ -1505,6 +1573,7 @@ def main() -> None:
     parts = [header, ""]
     parts.append(render_maps(all_fields, groups, colors, icons, sections, public))
     parts.append(render_drag_pairs(load_drag_pairs(schema_dir, all_fields)))
+    parts.append(render_link_phrases(load_link_phrases(schema_dir, all_fields)))
     room_pairs = load_room_pairs(schema_dir)
     parts.append(render_room_pairs(room_pairs, load_room_mark(schema_dir)))
     aid_pairs, aid_mark = load_reading_aids(schema_dir)

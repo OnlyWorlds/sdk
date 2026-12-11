@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Added
+
+- **`linkPhrase(type, field)`**: a short phrase for each end of a link field, from the distribution's new `phrases.json`, as `{ out, back, side, from }`: `out` reads from the element that holds the field ("includes"), `back` from the element it names ("part of"), and `side` is the one a tool shows when a line has room for one. A link field with no row in the file answers with its label (`fieldLabel(field)`) on both ends, `side` `'out'` and `from` `'label'`, so every field `linkFields` lists has an answer. Anything that is not a link between two types (a scalar or base field, a Pin's `element`, a slug that is not one of the 22 as written) gives `undefined`. Codegen refuses a `phrases.json` out of its shape, as the distribution's publisher does: a key that is not a link field of one of the 22 types, a row other than exactly `out`, `back`, `side`, a phrase past 24 characters, empty, with whitespace at an end or holding a control character or line break, or a repeated key.
+
 ## [4.248.0] - 2026-12-11
 
 ### Added

@@ -138,6 +138,9 @@ export type { OwDragField } from './drag';
 // Every link field that joins two types, from the standard's field table: what a drawn line may offer
 export { linkFields } from './link-fields';
 export type { OwLinkField } from './link-fields';
+// A short phrase for each end of a link (the distribution's phrases.json, baked at this release; the label where it has no row)
+export { linkPhrase } from './link-phrase';
+export type { OwLinkPhrase } from './link-phrase';
 // How an element is shown by its kind (the distribution's views.json, baked at this release)
 export { VIEWS, viewOf } from './views';
 export type { OwView, OwViewRow, OwViewsTable } from './views';
