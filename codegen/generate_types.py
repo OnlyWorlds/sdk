@@ -24,6 +24,7 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -1176,7 +1177,7 @@ def load_link_phrases(schema_dir: Path, all_fields: dict[str, list[dict]]) -> li
     sidecar that breaks its own shape exits 1 rather than emitting a phrase nobody ruled. Each key is
     `type.field`, a single or multi link field of one of the 22 types whose target, by the walk, is a type
     (a Pin's generic `element` never); a row is exactly {out, back, side}; each phrase a string of 1 to 24
-    characters with no whitespace at an end and no control character or line break; `side` is `out` or
+    code points with no whitespace at an end and no control character, line break or lone surrogate; `side` is `out` or
     `back`. A repeated key exits 1, never the last one silently kept. Version 1 only."""
     p = schema_dir.parent / "phrases.json"
     if not p.is_file():
@@ -1197,8 +1198,10 @@ def load_link_phrases(schema_dir: Path, all_fields: dict[str, list[dict]]) -> li
         raise SystemExit(f"{p}: `phrases` is {rows!r}, expected an object of rows (empty is allowed).")
 
     def phrase_ok(s: object) -> bool:
+        # The publisher's rule: 1 to 24 code points, no whitespace at an end, and no control character,
+        # line or paragraph separator, or lone surrogate (Unicode categories Cc, Zl, Zp, Cs).
         return (isinstance(s, str) and 1 <= len(s) <= 24 and s == s.strip()
-                and not any(ord(c) < 0x20 or 0x7F <= ord(c) <= 0x9F or c in "  " for c in s))
+                and not any(unicodedata.category(c) in ("Cc", "Zl", "Zp", "Cs") for c in s))
 
     out: list[tuple[str, str, str, str]] = []
     for key in sorted(rows):
