@@ -5,7 +5,7 @@ and emits `src/v2/types.generated.ts` and `SCHEMA.md`: the `ElementType` union, 
 interface per element type extending a shared `OwElementBase`, and the `ELEMENT_TYPES` /
 `ELEMENT_GROUPS` / `GROUP_ORDER` / `GROUP_COLORS` / `ELEMENT_ICONS` / `PUBLIC_FIELDS` / `ELEMENT_SECTIONS` / `FIELD_SCHEMA` /
 `SINGLE_LINK_FIELDS` / `MULTI_LINK_FIELDS` / `ROOM_PAIRS` / `ROOM_MARK` / `MESSAGE_PAIR` /
-`MESSAGE_READ_MARK` / `NOTE_PAIR` / `READING_AID_PAIRS` / `READING_AID_MARK` / `CHARTER_PAIRS` / `DRAG_PAIRS` /
+`MESSAGE_READ_MARK` / `NOTE_PAIR` / `READING_AID_PAIRS` / `READING_AID_MARK` / `CHARTER_PAIRS` / `DRAG_PAIRS` / `FIELD_DESCRIPTIONS` /
 `ONLYWORLDS_VERSION` constants. Field shapes are pinned to
 the v2 wire, not to Django columns -- single-links are `string | null`, multi-links `string[]`,
 integers `number | null`, link fields use bare schema names (no `_ids` suffix), and the ten
@@ -32,6 +32,12 @@ fields.
 canonical schema YAML" banner, with `base_properties.yaml` never opened — the authority of
 generated output without the derivation. Deriving it changed not one field declaration, which
 is why nothing had ever caught it.)*
+
+`FIELD_DESCRIPTIONS` (read by `fieldDescription` in `src/v2/labels.ts`) is each field's `desc`, as written: the base
+fields, each type's own and the World's, from the walk's `decode_schema`. When `schema.json` stands beside the schema
+folder (the vendored tree), it must be byte for byte what the walk decodes, or codegen exits 1; a field with no `desc`
+exits 1 too. Pin's generic `element` also gives `element_type` and `element_id`, each with the same half-note the
+interfaces' doc comments carry.
 
 ## Where the schema comes from (changed 2026-07-28)
 

@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Added
+
+- **`fieldDescription(type, field)`**: what a field means in the standard's own words, the schema's sentence for it as written (`fieldDescription('character', 'birthplace')`), so a tool can show it beside the field without a dictionary of its own. `type` is an element type or `'world'`; a type's own field is read before the fields every element has, and a Pin's `element_type` and `element_id` each carry the link's sentence with a note on which half they are. A custom field, an unknown field or an unknown type gives `undefined`. The sentences are generated from the pinned schema with the types; a bundle that never calls it leaves them out.
+
 ### Documented
 
 - **`OwFileAddedBy.name` says what a reader who sees no usernames is served.** On onlyworlds.com a guest, a contributor or anyone else the member list shows no usernames reads "a member" for a person member's file and "the owner" for the owner's own, since 2026-12-11. `membership` and `owner` say whose file it is; the name is for showing. No type changes.

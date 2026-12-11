@@ -21,7 +21,7 @@ export {
   ELEMENT_FAMILIES, FAMILY_COLORS, FAMILY_ORDER, familyOf,
 } from './palette';
 export type { ElementGroup, ElementFamily } from './palette';
-export { FIELD_ACRONYMS, fieldLabel } from './labels';
+export { FIELD_ACRONYMS, fieldLabel, fieldDescription } from './labels';
 export type {
   ElementType, OwElement, OwElementBase, ListParams, OwBulkItem, OwBulkResponse,
   OwBulkItemResult, OwErrorBody, OwChange, OwChangesPage, OwClientConfig,

@@ -231,6 +231,12 @@ def render_element_base(schema_dir: Path) -> str:
     return "\n".join(lines)
 
 
+# What each half of a generic link (Pin's `element`) adds to the link's own sentence: one wording
+# for the interfaces' doc comments and the field descriptions fieldDescription reads.
+GENERIC_TYPE_HALF = " (type discriminator half of the generic link)"
+GENERIC_ID_HALF = " (UUID half of the generic link)"
+
+
 def _ts_field(f: dict) -> list[str]:
     """Return TS interface lines for one field (JSDoc + declaration)."""
     lines: list[str] = []
@@ -239,10 +245,10 @@ def _ts_field(f: dict) -> list[str]:
     if kind == "generic":
         # Emitted as a pair; annotate both with the shared description.
         if desc:
-            lines.append(f"  /** {desc} (type discriminator half of the generic link). */")
+            lines.append(f"  /** {desc}{GENERIC_TYPE_HALF}. */")
         lines.append(f'  {f["name"]}_type: string | null;')
         if desc:
-            lines.append(f"  /** {desc} (UUID half of the generic link). */")
+            lines.append(f"  /** {desc}{GENERIC_ID_HALF}. */")
         lines.append(f'  {f["name"]}_id: string | null;')
         return lines
 
@@ -1337,6 +1343,76 @@ def render_generic_links(schema_dir: Path) -> str:
     ])
 
 
+def render_field_descriptions(schema_dir: Path) -> str:
+    """Each field's sentence from the standard, for fieldDescription (src/v2/labels.ts): the base fields
+    every element has, each type's own fields and the World's, as the walk's decode_schema gives them
+    (what schema-dist ships as schema.json; when that file stands beside the schema folder, the two must
+    be byte for byte the same, or codegen exits 1). A generic link (Pin's `element`) keeps its own name
+    and adds its two data keys, each the link's sentence with the same half-note the interfaces carry.
+    A field with no `desc` exits 1: every field FIELD_SCHEMA lists has a sentence, or none is shipped.
+    A plain literal, no call, so a bundle that never asks for a description leaves the table out."""
+    decoded = walk.decode_schema(schema_dir)
+    beside = schema_dir.parent / "schema.json"
+    if beside.is_file():
+        if beside.read_bytes().decode("utf-8") != walk.dumps_schema(decoded):
+            sys.exit(f"FIELD_DESCRIPTIONS: {beside} is not what the walk decodes from {schema_dir}. "
+                     "The distribution ships the two together; re-vendor it (codegen/repin.py), never edit either.")
+    else:
+        note(f"FIELD_DESCRIPTIONS: no schema.json beside {schema_dir}; read from the walk's decode alone.")
+
+    missing: list[str] = []
+
+    def rows(where: str, fields: list[dict]) -> list[tuple[str, str]]:
+        out: list[tuple[str, str]] = []
+        for f in fields:
+            desc = f.get("desc")
+            if not desc:
+                missing.append(f"{where}.{f['name']}")
+                continue
+            out.append((f["name"], desc))
+            if f["kind"] == "generic":
+                out.append((f["type_key"], desc + GENERIC_TYPE_HALF))
+                out.append((f["id_key"], desc + GENERIC_ID_HALF))
+        return out
+
+    def literal(pairs: list[tuple[str, str]], indent: str) -> list[str]:
+        names = [n for n, _ in pairs]
+        if len(set(names)) != len(names):
+            sys.exit(f"FIELD_DESCRIPTIONS: a field name repeats in one table: {names}")
+        return [f"{indent}{json.dumps(n)}: {json.dumps(d, ensure_ascii=False)}," for n, d in pairs]
+
+    base = rows("base", decoded["base"])
+    types = {t: rows(t, fs) for t, fs in decoded["types"].items()}
+    world = rows("world", decoded["world"])
+    if missing:
+        sys.exit("FIELD_DESCRIPTIONS: fields with no `desc` in the schema: " + ", ".join(missing)
+                 + ". fieldDescription promises a sentence for every field FIELD_SCHEMA lists.")
+    if sorted(types) != sorted(ELEMENT_TYPES):
+        sys.exit(f"FIELD_DESCRIPTIONS: decode_schema's types are not the 22: {sorted(types)}")
+
+    lines = [
+        "/** Each field's sentence from the standard (the schema's `desc`, as written): `base` for the fields",
+        " *  every element has, `types` for each type's own, `world` for the World's. Pin's generic `element`",
+        " *  also gives its two data keys, `element_type` and `element_id`, the link's sentence with a half-note.",
+        " *  Source: the walk's decode_schema, which is schema-dist's schema.json. Read by fieldDescription. */",
+        "export const FIELD_DESCRIPTIONS: {",
+        "  readonly base: { readonly [field: string]: string };",
+        "  readonly types: { readonly [type: string]: { readonly [field: string]: string } };",
+        "  readonly world: { readonly [field: string]: string };",
+        "} = {",
+        "  base: {",
+        *literal(base, "    "),
+        "  },",
+        "  types: {",
+    ]
+    for t in ELEMENT_TYPES:
+        lines.append(f"    {t}: {{")
+        lines.extend(literal(types[t], "      "))
+        lines.append("    },")
+    lines += ["  },", "  world: {", *literal(world, "    "), "  },", "};", ""]
+    return "\n".join(lines)
+
+
 def render_message_profile(pair: tuple[str, str], mark: dict[str, str], note: tuple[str, str]) -> str:
     lines = [
         "/** The message profile's pair (schema-dist `profiles/message.md`, a convention on the 22 types,",
@@ -1437,6 +1513,7 @@ def main() -> None:
     parts.append(render_charter_pairs(charter_pairs))
     parts.append(render_views(load_views(schema_dir, all_fields, room_pairs, charter_pairs)))
     parts.append(render_generic_links(schema_dir))
+    parts.append(render_field_descriptions(schema_dir))
     parts.append(render_review_label(load_review_label(schema_dir)))
     parts.append(render_message_profile(*load_message_profile(schema_dir, room_pairs, all_fields)))
     parts.append(render_field_schema(all_fields, sections, required_sets))

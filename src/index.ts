@@ -139,8 +139,9 @@ export type { OwDragField } from './drag';
 export { VIEWS, viewOf } from './views';
 export type { OwView, OwViewRow, OwViewsTable } from './views';
 
-// Field labels: a field name as the words a tool shows (sentence case, acronyms kept)
-export { FIELD_ACRONYMS, fieldLabel } from './v2';
+// Field labels: a field name as the words a tool shows (sentence case, acronyms kept), and what a field
+// means in the standard's own words (the schema's sentence, baked at this release)
+export { FIELD_ACRONYMS, fieldLabel, fieldDescription } from './v2';
 
 // Element metadata (ported onto v2 slugs in 4.0; contents unchanged except number→integer)
 export {

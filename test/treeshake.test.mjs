@@ -101,3 +101,15 @@ for (const name of ['OwV2Client', 'parseOwLink', 'detectKeyKind']) {
     assert.ok(!text.includes(SENTENCE) && !text.includes('Co-builder') && !text.includes('0695db52-5433-7332-8000-db7fe10da375'));
   });
 }
+
+// The field descriptions (every field's sentence from the schema, about 27 kB): only fieldDescription carries them.
+const DESCRIPTION_WORDS = 'UUID half of the generic link';
+for (const name of ['fieldLabel', 'FIELD_SCHEMA', 'ELEMENT_TYPES', 'OwV2Client']) {
+  test(`a bundle of ${name} alone leaves the field descriptions out`, () => {
+    assert.ok(!bundle(name).includes(DESCRIPTION_WORDS));
+  });
+}
+
+test('the control: a bundle of fieldDescription keeps the field descriptions', () => {
+  assert.ok(bundle('fieldDescription').includes(DESCRIPTION_WORDS));
+});

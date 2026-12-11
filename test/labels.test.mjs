@@ -4,7 +4,8 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FIELD_ACRONYMS, FIELD_SCHEMA, fieldLabel } from '../dist/index.js';
+import { readFileSync } from 'node:fs';
+import { ELEMENT_TYPES, FIELD_ACRONYMS, FIELD_SCHEMA, fieldDescription, fieldLabel } from '../dist/index.js';
 
 test('fieldLabel: sentence case, acronyms kept wherever they fall', () => {
   assert.equal(fieldLabel('birth_date'), 'Birth date');
@@ -45,4 +46,61 @@ test('every schema field has a label that starts with a capital and holds no und
     }
   }
   assert.ok(n > 300, `only ${n} fields walked`);
+});
+// The standard's own sentences, read from the vendored distribution, never typed here.
+const SCHEMA = JSON.parse(readFileSync(new URL('../codegen/schema-dist/schema.json', import.meta.url), 'utf8'));
+const descOf = (fields, name) => fields.find((f) => f.name === name)?.desc;
+
+test("fieldDescription: a type's own field gives the schema's sentence as written", () => {
+  const want = descOf(SCHEMA.types.character, 'birthplace');
+  assert.equal(typeof want, 'string');
+  assert.equal(fieldDescription('character', 'birthplace'), want);
+});
+
+test('fieldDescription: a base field on every one of the 22 types', () => {
+  const want = descOf(SCHEMA.base, 'name');
+  assert.equal(ELEMENT_TYPES.length, 22);
+  for (const type of ELEMENT_TYPES) assert.equal(fieldDescription(type, 'name'), want, type);
+});
+
+test("fieldDescription: the World's fields under 'world'", () => {
+  assert.equal(fieldDescription('world', 'time_basic_unit'), descOf(SCHEMA.world, 'time_basic_unit'));
+  assert.equal(fieldDescription('world', 'name'), descOf(SCHEMA.world, 'name'));
+  assert.notEqual(fieldDescription('world', 'name'), fieldDescription('character', 'name'));
+  assert.equal(fieldDescription('world', 'supertype'), undefined);
+});
+
+test("fieldDescription: both halves of a Pin's element link, and the link's own name", () => {
+  const element = SCHEMA.types.pin.find((f) => f.kind === 'generic');
+  assert.equal(element.name, 'element');
+  assert.equal(fieldDescription('pin', 'element'), element.desc);
+  assert.equal(fieldDescription('pin', element.type_key), `${element.desc} (type discriminator half of the generic link)`);
+  assert.equal(fieldDescription('pin', element.id_key), `${element.desc} (UUID half of the generic link)`);
+  assert.equal(fieldDescription('marker', 'element_type'), undefined);
+});
+
+test('fieldDescription: an unknown field or type gives undefined, never a throw', () => {
+  for (const field of ['x_mood', 'atlas_pinned', 'mood', '', 'constructor', '__proto__', 'toString']) {
+    assert.equal(fieldDescription('character', field), undefined, field);
+    assert.equal(fieldDescription('world', field), undefined, field);
+  }
+  for (const type of ['dragon', 'Character', '', 'constructor', '__proto__', 'base', 'types']) {
+    assert.equal(fieldDescription(type, 'name'), undefined, type);
+  }
+});
+
+test('fieldDescription: every field FIELD_SCHEMA lists for every type has a sentence', () => {
+  let listed = 0;
+  let described = 0;
+  const without = [];
+  for (const [type, fields] of Object.entries(FIELD_SCHEMA)) {
+    for (const field of Object.keys(fields)) {
+      listed++;
+      const d = fieldDescription(type, field);
+      if (typeof d === 'string' && d.length > 0) described++;
+      else without.push(`${type}.${field}`);
+    }
+  }
+  assert.equal(described, listed, `FIELD_SCHEMA lists ${listed} fields, ${described} have a description; without: ${without.join(', ')}`);
+  assert.ok(listed > 300, `only ${listed} fields walked`);
 });
