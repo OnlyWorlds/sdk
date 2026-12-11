@@ -105,7 +105,8 @@ const nonEmpty = (v: unknown): v is string => typeof v === 'string' && v.length 
  * - `tool`: the first row of `tools` whose `client` is the door, as `{ id, name }`; else null.
  * - `last`: true on the first entry whose `at` is the same instant as `updated_at`, false on the rest.
  *   When no entry is `last`, the last write came through no door the field records: the server moves
- *   `updated_at` on a restore or a scrub, which no door writes. Without a valid `updated_at`, no entry is
+ *   `updated_at` on a scrub, which no door writes (a restore that sets an element back writes it through the
+ *   site, as the owner). Without a valid `updated_at`, no entry is
  *   `last`.
  *
  * A time is `YYYY-MM-DDTHH:MM:SS`, an optional `.` and fraction digits, then `Z` or `+HH:MM`/`-HH:MM`,

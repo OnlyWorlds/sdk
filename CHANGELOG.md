@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Documented
+
+- **`doorsOf` no longer says a restore moves `updated_at` through no door.** On onlyworlds.com a restore that sets an element back writes it through the site, as the owner, and stamps that door; an element already as the snapshot has it is not written at all. A scrub is still the write that moves `updated_at` through no door. No behaviour changes.
+
 ## [4.245.0] - 2026-12-10
 
 ### Added
