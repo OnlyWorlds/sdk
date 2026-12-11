@@ -135,6 +135,9 @@ export type { ElementGroup, ElementFamily } from './v2';
 // The link a drag between two types writes (the distribution's pairs.json, baked at this release), either order
 export { dragField } from './drag';
 export type { OwDragField } from './drag';
+// Every link field that joins two types, from the standard's field table: what a drawn line may offer
+export { linkFields } from './link-fields';
+export type { OwLinkField } from './link-fields';
 // How an element is shown by its kind (the distribution's views.json, baked at this release)
 export { VIEWS, viewOf } from './views';
 export type { OwView, OwViewRow, OwViewsTable } from './views';

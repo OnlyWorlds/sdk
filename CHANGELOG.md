@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.248.0] - 2026-12-11
+
+### Added
+
+- **`linkFields(a, b)`**: every link field that joins two types, from the standard's field table, each as `{ on, field, target, kind }`: first the fields on `a` that name a `b`, then those on `b` that name an `a`, in the table's order. One type twice lists each field once (`linkFields('location', 'location')` gives five). What a tool offers when a person draws a line between two elements; `dragField` stays the one link a drag writes. A Pin's `element`, which names any type, is never listed. Two types that share no link field, or a slug that is not one of the 22 as written, give an empty list.
+
 ## [4.247.0] - 2026-12-11
 
 ### Added
