@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.250.0] - 2026-12-12
+
+### Added
+
+- **`open.worlds` in the Open with menu**: a tools list row may name the only worlds its links open, as a non-empty list of distinct world ids in lower case (the tools list's new optional key). `openersFor` offers such a row only on a listed world and on an element of one, on a member's menu and a public page alike, and leaves it out elsewhere. Left out or `null`, a row opens any world, as before. A `worlds` that is not `null` or such a list is refused as a row that is not one. `OwToolOpen` gains `worlds?: readonly string[] | null`. The shared fixture holds 14 new cases, which the Python package's `openers_for` answers the same way.
+
 ## [4.249.0] - 2026-12-12
 
 ### Added

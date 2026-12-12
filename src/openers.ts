@@ -38,7 +38,12 @@ export interface OwToolOpen {
   element_types?: readonly string[] | null;
   /** True when the links open a public world for someone not signed in, though `needs` is `account` for a private one: a public page offers the row live. Only beside `needs: 'account'`; absent or false: as `needs` says. */
   opens_public?: boolean;
+  /** The only worlds the links open, as world ids (UUIDs in lower case), for a tool that carries a few worlds of its own: a menu offers the row only on those worlds and their elements. Null or absent: any world (a list older than the key has none). */
+  worlds?: readonly string[] | null;
 }
+
+/** A world's id as keel serves it, in `open.worlds`: a UUID in lower case. */
+const WORLD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** The keys of one tools list row that `openersFor` reads; a row straight from `tools.json` carries more, and they are ignored. */
 export interface OwTool {
@@ -139,7 +144,9 @@ function templateOf(row: string, key: 'world' | 'element', v: unknown): string |
  * open it. A world door alone opens the world, so it stays. On an element's menu, a row whose
  * `open.element_types` is a list that does not hold the address's type word is not there either, world
  * door or not: the tool opens other kinds of element (read from the address, so no element body is needed;
- * a world's menu reads no element types). For the `public` audience (the signed-out
+ * a world's menu reads no element types). A row whose `open.worlds` is a list that does not hold the
+ * address's world (read in lowercase) is not there, on a world's menu or an element's: the tool opens only
+ * the worlds it lists. For the `public` audience (the signed-out
  * reader) a row whose `open.needs` is `device` is not there, since a visitor's device holds no world of
  * this one's, and a row whose `needs` is `account` is there and says it needs one, unless its
  * `open.opens_public` is true: its links open a public world with nothing signed in, so on a public page
@@ -165,7 +172,8 @@ function templateOf(row: string, key: 'world' | 'element', v: unknown): string |
  * wrong type, an element given for a world's menu or naming another element than the address, a tools row
  * that is not one (a `needs`, an `element_skips` or an `element_types` word outside the list's format, an
  * empty `element_types`, `element_types` on a row with no element door, or an `opens_public` that is
- * not true or false, or true beside a `needs` other than `account`, included). An element whose own id is held
+ * not true or false, or true beside a `needs` other than `account`, or a `worlds` that is not null or a
+ * non-empty list of distinct lowercase world ids, included). An element whose own id is held
  * in upper case, the address's lowercase id otherwise its own, is no refusal: no address can name it, so the
  * answer is no rows (serial 123's release), and a surface draws its mark with an empty menu.
  */
@@ -253,7 +261,14 @@ export function openersFor(
       fail(`tool ${r.id}: open.element_types is null or a non-empty list of distinct type words (${STANDARD_TYPE_ORDER.join(', ')}); got ${JSON.stringify(o.element_types)}`);
     }
     if (elementDoor === null && types !== null) fail(`tool ${r.id}: open.element_types names what an element door opens, and the row has none`);
+    const worlds = o.worlds === undefined ? null : o.worlds;
+    if (worlds !== null && (!Array.isArray(worlds) || worlds.length === 0 || new Set(worlds).size !== worlds.length
+      || worlds.some((w) => typeof w !== 'string' || !WORLD_ID.test(w)))) {
+      fail(`tool ${r.id}: open.worlds is null or a non-empty list of distinct world ids (UUIDs in lower case); got ${JSON.stringify(o.worlds)}`);
+    }
     if (r.rung !== 'listed') continue;
+    // A tool that opens only the worlds it lists is no door on another world, nor on an element of one.
+    if (worlds !== null && !(worlds as readonly unknown[]).includes(world)) continue;
     if (audience === 'public' && needs === 'device') continue;
     const template = kind === 'element' ? elementDoor ?? worldDoor : worldDoor;
     if (template === null) continue;

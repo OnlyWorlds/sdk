@@ -1,6 +1,6 @@
 {
  "about": "Every public name of @onlyworlds/sdk, by exports-map entry, and its deprecation: written by scripts/verify-promise.mjs --write, read by it in CI. A name leaves this file only in a major.",
- "version": "4.249.0",
+ "version": "4.250.0",
  "major": 4,
  "entries": {
   ".": {
@@ -1318,6 +1318,7 @@
    "OwToolOpen.needs": {},
    "OwToolOpen.opens_public": {},
    "OwToolOpen.world": {},
+   "OwToolOpen.worlds": {},
    "OwTrailGround": {},
    "OwTrailGround.height": {},
    "OwTrailGround.map": {},

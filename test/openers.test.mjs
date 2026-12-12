@@ -12,8 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { openersFor, parseOwLink, OwAddressError, TOOLS } from '../dist/index.js';
 
 const FIXTURE = fileURLToPath(new URL('./fixtures/openers.fixture.json', import.meta.url));
-const FIXTURE_SHA256 = '8af6f6daded20444184303a66c73ce72b76a5aa111f639ffc4a9e9072fb07c74';
-const CASES = 111;
+const FIXTURE_SHA256 = 'df0e062ea79b2039a42116f3694995e9fc47f58fe405fd7844c3bd88f8622ccc';
+const CASES = 125;
 
 /** The fixture writes the surface's keys snake_case; this package spells one of them in camelCase. */
 const SPELLING = { signed_in: 'signedIn' };
