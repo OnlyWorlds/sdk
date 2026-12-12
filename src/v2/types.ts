@@ -1537,9 +1537,10 @@ export interface OwAccountWorld {
    * world). Absent, never an empty list, for a token that reads worlds only: a client that
    * registered itself (`dyn-…`) or a game (`worlds-only-games`). Such a token reads this list and
    * the reads of a world it names; every other
-   * route answers it 403 `permission_error`, revoking itself aside.
+   * route answers it 403 `permission_error`, revoking itself aside. `ended` is true for a key that is
+   * not kept and whose sign-in token has reached its end; `revoked` keeps its own meaning.
    */
-  keys?: Array<{ name: string; last4: string; scope: 'READ' | 'WRITE'; revoked: boolean }>;
+  keys?: Array<{ name: string; last4: string; scope: 'READ' | 'WRITE'; revoked: boolean; ended: boolean }>;
 }
 
 /** createAccountWorld's input, in camelCase; sent in the server's spelling (`key_name`), only the keys given. */
@@ -1566,8 +1567,8 @@ export interface OwCreatedAccountWorld {
   name: string;
   role: 'owner';
   public_read: boolean;
-  /** The world's one key, by name and last four. */
-  keys: Array<{ name: string; last4: string; scope: 'READ' | 'WRITE'; revoked: boolean }>;
+  /** The world's one key, by name and last four; `ended` as on listAccountWorlds' keys. */
+  keys: Array<{ name: string; last4: string; scope: 'READ' | 'WRITE'; revoked: boolean; ended: boolean }>;
   /** The full `ow_w_` write key, shown in this answer only. */
   key: string;
 }
@@ -1588,6 +1589,10 @@ export interface OwMintedKey {
   member?: OwWorldKeyMember;
   /** True when minted with `keep: true`: no revoke of the token that minted it takes it (a sign-out keeps it). */
   kept?: boolean;
+  /** True when minted with `bound: true`: never passed to the tool's newest token, revoked with its own. */
+  bound: boolean;
+  /** True for a key that is not kept and whose sign-in token has reached its end; `revoked` keeps its own meaning. */
+  ended: boolean;
 }
 
 /**
@@ -1618,6 +1623,10 @@ export interface OwWorldKeyRow {
   revoked: boolean;
   /** True when the key is kept across a sign-out (`keep` at the mint). */
   kept: boolean;
+  /** True when minted with `bound: true`: never passed to the tool's newest token, revoked with its own. */
+  bound: boolean;
+  /** True for a key that is not kept and whose sign-in token has reached its end; `revoked` keeps its own meaning. */
+  ended: boolean;
   /** On a member-bound key only: the membership it is bound to. An owner key has none. */
   member?: OwWorldKeyMember;
 }

@@ -1564,7 +1564,15 @@ export class OwV2Client {
    * disconnecting the tool, or a replayed sign-in code, still takes it; the answer says `kept`.
    * Without it, revoking a token a tool got through Sign in with OnlyWorlds revokes the keys it minted,
    * unless the person holds another live token of the same tool; a token made by hand or by a password
-   * sign-in (signInWithPassword), or one of a tool that asks each time, never takes its keys.
+   * sign-in (signInWithPassword), or one of a tool that asks each time, never takes its keys. A token
+   * that has an end (`expires_at` on its row) is refused `keep: true` with a 422. A key that is not
+   * kept ends with its token: once the token reaches its end, the key's row says `ended: true` and a
+   * request with the key answers 401 `key_revoked`, "This key ended with its sign-in. Sign in again for
+   * a new key."
+   *
+   * `bound: true` binds the key to the token that minted it: it is never passed to the tool's newest
+   * token, and revoking its own token revokes it; the answer says `bound`. The server refuses `bound`
+   * together with `keep` (422), and for a token that keeps its keys.
    *
    * `idempotencyKey` is sent as the Idempotency-Key header. The mint is never replayed (a stored
    * answer would keep the key): a second mint with the same key makes a second key. The server
@@ -1580,11 +1588,14 @@ export class OwV2Client {
    */
   async mintWorldKey(
     worldId: string,
-    opts: { scope?: 'read' | 'write'; name?: string | null; keep?: boolean; idempotencyKey?: string; signal?: AbortSignal } = {},
+    opts: { scope?: 'read' | 'write'; name?: string | null; keep?: boolean; bound?: boolean; idempotencyKey?: string; signal?: AbortSignal } = {},
   ): Promise<OwMintedKey> {
-    only('mintWorldKey', opts, ['scope', 'name', 'keep', 'idempotencyKey', 'signal']);
+    only('mintWorldKey', opts, ['scope', 'name', 'keep', 'bound', 'idempotencyKey', 'signal']);
     if (opts.keep !== undefined && typeof opts.keep !== 'boolean') {
       throw new TypeError(`mintWorldKey: keep is true or false, got ${JSON.stringify(opts.keep)}. Nothing was sent.`);
+    }
+    if (opts.bound !== undefined && typeof opts.bound !== 'boolean') {
+      throw new TypeError(`mintWorldKey: bound is true or false, got ${JSON.stringify(opts.bound)}. Nothing was sent.`);
     }
     if (opts.idempotencyKey !== undefined && (typeof opts.idempotencyKey !== 'string' || opts.idempotencyKey === '')) {
       throw new TypeError(`mintWorldKey: idempotencyKey is a non-empty string, got ${JSON.stringify(opts.idempotencyKey)}. Nothing was sent.`);
@@ -1596,6 +1607,7 @@ export class OwV2Client {
     if (opts.scope !== undefined) body.scope = opts.scope;
     if (opts.name !== undefined) body.name = opts.name;
     if (opts.keep !== undefined) body.keep = opts.keep;
+    if (opts.bound !== undefined) body.bound = opts.bound;
     return this.request('POST', `/account/worlds/${seg('worldId', worldId)}/keys`, {
       body,
       ...(opts.idempotencyKey !== undefined ? { idempotencyKey: opts.idempotencyKey } : {}),

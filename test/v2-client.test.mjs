@@ -901,6 +901,23 @@ test('listAccountWorlds and mintWorldKey need an account token and send the docu
   assert.equal(bf.calls.length, 4, 'the refused keep sent nothing');
 });
 
+test('mintWorldKey: bound is sent as given, absent when not given, anything else refused; bound with keep goes to the server', async () => {
+  const minted = { id: 'k3', name: '', last4: 'yyyy', scope: 'WRITE', last_used_at: null, revoked: false, key: 'ow_w_full', bound: true, ended: false };
+  const { client, fetchImpl } = makeClient({ status: 201, body: minted }, { apiKey: 'ow_a_tok' });
+  assert.deepEqual(await client.mintWorldKey('w1', { scope: 'write', bound: true }), minted);
+  assert.deepEqual(JSON.parse(fetchImpl.calls[0].init.body), { scope: 'write', bound: true });
+  await client.mintWorldKey('w1', { bound: false });
+  assert.deepEqual(JSON.parse(fetchImpl.calls[1].init.body), { bound: false });
+  await client.mintWorldKey('w1', { scope: 'read', name: 'k' });
+  assert.ok(!('bound' in JSON.parse(fetchImpl.calls[2].init.body)), 'no bound in the body when not given');
+  // The server owns the rule that refuses bound with keep: the client sends both as given.
+  await client.mintWorldKey('w1', { keep: true, bound: true });
+  assert.deepEqual(JSON.parse(fetchImpl.calls[3].init.body), { keep: true, bound: true });
+  await assert.rejects(client.mintWorldKey('w1', { bound: 'yes' }), (e) => e instanceof TypeError && /bound is true or false/.test(e.message));
+  await assert.rejects(client.mintWorldKey('w1', { bund: true }), (e) => e instanceof TypeError && /unknown/.test(e.message));
+  assert.equal(fetchImpl.calls.length, 4, 'the refused calls sent nothing');
+});
+
 test('draught sends the seven policy keys to /character/{id}/context; list sends ids and created_by', async () => {
   const { client, fetchImpl } = makeClient({ status: 200, body: { world: { id: 'w' }, character: null, cut: {} } });
   await client.draught('c1', { components: ['self', 'events'], mode: 'act', asOf: 453, undated: 'exclude', since: 'cur', budget: 5, depth: 0 });

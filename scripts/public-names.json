@@ -1,6 +1,6 @@
 {
  "about": "Every public name of @onlyworlds/sdk, by exports-map entry, and its deprecation: written by scripts/verify-promise.mjs --write, read by it in CI. A name leaves this file only in a major.",
- "version": "4.251.0",
+ "version": "4.252.0",
  "major": 4,
  "entries": {
   ".": {
@@ -909,6 +909,8 @@
    "OwMintedAiToken.expires_at": {},
    "OwMintedAiToken.token": {},
    "OwMintedKey": {},
+   "OwMintedKey.bound": {},
+   "OwMintedKey.ended": {},
    "OwMintedKey.id": {},
    "OwMintedKey.kept": {},
    "OwMintedKey.key": {},
@@ -1568,6 +1570,8 @@
    "OwWorldKeyMember.name": {},
    "OwWorldKeyMember.username": {},
    "OwWorldKeyRow": {},
+   "OwWorldKeyRow.bound": {},
+   "OwWorldKeyRow.ended": {},
    "OwWorldKeyRow.id": {},
    "OwWorldKeyRow.kept": {},
    "OwWorldKeyRow.last4": {},

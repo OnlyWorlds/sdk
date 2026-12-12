@@ -381,6 +381,9 @@ export function hasEnded(signedIn: { endsAt: Date | null }, now: Date = new Date
  * account token that was revoked or is past its end. A world key that was revoked answers the same,
  * so pass the client that made the call: then only an account token's error counts. Without it, the
  * caller says the error came from the signed-in client. Then show `signInSentence('ended', { tool })`.
+ * A world key that ended with its sign-in (not kept, its token past its end) answers the same 401, its
+ * message "This key ended with its sign-in. Sign in again for a new key."; with a world key's client
+ * passed, that error reads false here too.
  */
 export function isSignInEnded(err: unknown, client?: Pick<OwSignInClient, 'keyKind'>): boolean {
   if (!isApiError(err) || err.status !== 401 || err.code !== 'key_revoked') return false;

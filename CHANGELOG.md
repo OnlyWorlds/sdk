@@ -5,6 +5,14 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.252.0] - 2026-12-12
+
+### Added
+
+- **`mintWorldKey(worldId, { bound: true })`**: the key is bound to the token that minted it, so it is never passed to the tool's newest token and is revoked with its own. Sent only when given; a `bound` that is not true or false is a TypeError before anything is sent. The server refuses `bound` together with `keep` (422), and for a token that keeps its keys; the client leaves both rules to it.
+- **`ended` on the key rows**: `OwMintedKey`, `OwWorldKeyRow` (madeWorldKey) and the keys on `OwAccountWorld` (listAccountWorlds) and `OwCreatedAccountWorld` (createAccountWorld) gain `ended: boolean`, true for a key that is not kept and whose sign-in token has reached its end. `revoked` keeps its meaning. A request with such a key answers 401 `key_revoked`, "This key ended with its sign-in. Sign in again for a new key." `OwMintedKey` and `OwWorldKeyRow` gain `bound: boolean` too.
+- The doc comments of `mintWorldKey` and `isSignInEnded` say the server's new rules: `keep: true` from a token that has an end is refused with a 422, and an ended key answers as above.
+
 ## [4.251.0] - 2026-12-12
 
 ### Added
