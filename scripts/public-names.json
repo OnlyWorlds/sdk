@@ -1,6 +1,6 @@
 {
  "about": "Every public name of @onlyworlds/sdk, by exports-map entry, and its deprecation: written by scripts/verify-promise.mjs --write, read by it in CI. A name leaves this file only in a major.",
- "version": "4.248.0",
+ "version": "4.249.0",
  "major": 4,
  "entries": {
   ".": {
@@ -786,6 +786,11 @@
    "OwLinkField.kind": {},
    "OwLinkField.on": {},
    "OwLinkField.target": {},
+   "OwLinkPhrase": {},
+   "OwLinkPhrase.back": {},
+   "OwLinkPhrase.from": {},
+   "OwLinkPhrase.out": {},
+   "OwLinkPhrase.side": {},
    "OwLinked": {},
    "OwLinked.degree": {},
    "OwLinked.id": {},
@@ -1852,6 +1857,7 @@
    "layoutOf": {},
    "lensesInUse": {},
    "linkFields": {},
+   "linkPhrase": {},
    "lookupWorld": {},
    "mapSpace": {},
    "misnamedFixedName": {},

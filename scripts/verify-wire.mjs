@@ -2294,6 +2294,8 @@ const UNION_ROWS = {
 };
 const UNION_OWN = {
   'OwLinkField.kind': 'the two link kinds of the field table the SDK generates from the schema (FIELD_SCHEMA in src/v2/types.generated.ts), as linkFields reads them (src/link-fields.ts)',
+  'OwLinkPhrase.side': 'the two ends of a link a phrase reads from, as the distribution\'s phrases.json names them (its `side`), baked as LINK_PHRASES in src/v2/types.generated.ts and read by linkPhrase (src/link-phrase.ts)',
+  'OwLinkPhrase.from': 'where linkPhrase took its answer: a row of phrases.json, or the field\'s label (src/link-phrase.ts)',
   'OwKindFault.kind': 'two of the field kinds the SDK generates from the schema (FIELD_SCHEMA in src/v2/types.generated.ts), the two kindFaults reads (src/v2/kinds.ts)',
   'type OwFolderSkipReason': 'the folder source\'s own words for a file it does not serve (src/folder/read.ts): one that does not parse, one with no id, a second file for an id (the folder format spec, section 4: one id, one file)',
   'type OwFolderWorldFault': 'the folder source\'s own words for a world.json it could not read for its text (src/folder/read.ts), three of OwFolderSkipReason',

@@ -5,9 +5,15 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.249.0] - 2026-12-12
+
 ### Added
 
 - **`linkPhrase(type, field)`**: a short phrase for each end of a link field, from the distribution's new `phrases.json`, as `{ out, back, side, from }`: `out` reads from the element that holds the field ("includes"), `back` from the element it names ("part of"), and `side` is the one a tool shows when a line has room for one. A link field with no row in the file answers with its label (`fieldLabel(field)`) on both ends, `side` `'out'` and `from` `'label'`, so every field `linkFields` lists has an answer. Anything that is not a link between two types (a scalar or base field, a Pin's `element`, a slug that is not one of the 22 as written) gives `undefined`. Codegen refuses a `phrases.json` out of its shape, as the distribution's publisher does: a key that is not a link field of one of the 22 types, a row other than exactly `out`, `back`, `side`, a phrase past 24 characters, empty, with whitespace at an end or holding a control character, a line break or a lone surrogate, or a repeated key. A phrase is counted in code points, as the publisher counts it: one outside the basic plane is two UTF-16 units in JavaScript.
+
+### Changed
+
+- **schema-dist serial 159** (`v0.34.1-dist.159`): the pin moves for its one new file, `phrases.json`, whose 32 rows `linkPhrase` reads. No schema file, profile or fixture moved; the standard stays 00.34.01 and the folder format 0.3.31.
 
 ## [4.248.0] - 2026-12-11
 

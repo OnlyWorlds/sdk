@@ -1,9 +1,9 @@
 // GENERATED from OnlyWorlds canonical schema YAML -- do not hand-edit. Regenerate: python codegen/generate_types.py
 //
-// SOURCE: https://github.com/OnlyWorlds/schema-dist @ v0.34.1-dist.158
-//         commit          c9d4c43dfff3155f8548c67f9f5229b50edc00ed
-//         MANIFEST sha256 6cd2760db217ac2887e85b30e78b68c15b5462e93ee0d864d1509e15b2c10eeb
-//         canonical 00.34.01, dist serial 158, published 2026-12-11
+// SOURCE: https://github.com/OnlyWorlds/schema-dist @ v0.34.1-dist.159
+//         commit          73a92c276c89f4fb40287dcae6040f6bf6839ece
+//         MANIFEST sha256 586c7c9db882c21a35f7d32c11af71c2c2792b3de9706fe00c1f59f790e8a75d
+//         canonical 00.34.01, dist serial 159, published 2026-12-12
 //
 // The distribution is vendored at codegen/schema-dist/ and verified two ways by
 // codegen/verify_dist.py: every file against MANIFEST.json, and MANIFEST.json
@@ -465,6 +465,46 @@ export const DRAG_PAIRS: { readonly [pair: string]: { readonly on: ElementType; 
   'species+trait': { on: 'species', field: 'traits', holds: false },
   'species+zone': { on: 'species', field: 'zones', holds: false },
   'title+zone': { on: 'title', field: 'zones', holds: false },
+};
+
+/** A short phrase for each end of a link, per link field (`type.field`): `out` read from the element that
+ *  holds the field, `back` from the element it names, `side` the one a tool shows when a line has room for
+ *  one. Source: the distribution's `phrases.json` sidecar, checked against the walk at codegen. A drawing aid,
+ *  NOT part of the council-governed OnlyWorlds standard: a field with no row is shown with its label. Read it
+ *  with linkPhrase, which answers for every link field. */
+export const LINK_PHRASES: { readonly [field: string]: { readonly out: string; readonly back: string; readonly side: 'out' | 'back' } } = {
+  "character.abilities": { out: "can use", back: "ability of", side: 'out' },
+  "character.birthplace": { out: "born at", back: "birthplace of", side: 'out' },
+  "character.family": { out: "belongs to", back: "includes", side: 'out' },
+  "character.institutions": { out: "affiliated with", back: "affiliated with", side: 'out' },
+  "character.languages": { out: "knows", back: "known by", side: 'out' },
+  "character.location": { out: "is at", back: "location of", side: 'out' },
+  "character.objects": { out: "tied to", back: "tied to", side: 'out' },
+  "character.species": { out: "belongs to", back: "includes", side: 'out' },
+  "character.traits": { out: "has", back: "trait of", side: 'out' },
+  "collective.characters": { out: "includes", back: "part of", side: 'back' },
+  "collective.equipment": { out: "equipped with", back: "equipment of", side: 'out' },
+  "collective.species": { out: "includes", back: "part of", side: 'out' },
+  "creature.abilities": { out: "can use", back: "ability of", side: 'out' },
+  "creature.languages": { out: "knows", back: "known by", side: 'out' },
+  "creature.location": { out: "found at", back: "location of", side: 'out' },
+  "creature.species": { out: "belongs to", back: "includes", side: 'out' },
+  "creature.traits": { out: "has", back: "trait of", side: 'out' },
+  "event.characters": { out: "known to", back: "knows of", side: 'back' },
+  "event.locations": { out: "involves", back: "involved in", side: 'out' },
+  "family.heirlooms": { out: "hands down", back: "heirloom of", side: 'back' },
+  "language.spread": { out: "used in", back: "uses", side: 'out' },
+  "law.locations": { out: "applies in", back: "under", side: 'out' },
+  "law.zones": { out: "applies in", back: "under", side: 'out' },
+  "location.parent_location": { out: "part of", back: "contains", side: 'out' },
+  "location.populations": { out: "home to", back: "residing in", side: 'back' },
+  "narrative.events": { out: "tells of", back: "told in", side: 'back' },
+  "narrative.protagonist": { out: "centers on", back: "protagonist", side: 'back' },
+  "object.location": { out: "is at", back: "holds", side: 'out' },
+  "phenomenon.environments": { out: "occurs at", back: "site of", side: 'out' },
+  "title.holders": { out: "held by", back: "holds", side: 'back' },
+  "title.symbols": { out: "marked by", back: "symbol of", side: 'back' },
+  "zone.populations": { out: "home to", back: "residing in", side: 'back' },
 };
 
 /** The room profile's pairs (schema-dist `profiles/room.md`, a convention on the 22 types,
