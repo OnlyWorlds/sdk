@@ -302,6 +302,41 @@ export interface OwChangesPage {
    * `reason` (`err.resyncReason`), which covers every move since it. Never empty a copy on your own.
    */
   epoch_reason?: OwResyncReason | null;
+  /**
+   * Only on a walk (a read from `since: 'kept'`, or from one of its tokens; since 4.251.0, the server's of
+   * 2026-12-12): where this page started. Absent on any other read.
+   */
+  kept?: OwKept;
+}
+
+/**
+ * Where a walk from the kept place started (`OwChangesPage.kept`). `from`: `kept`, after the kept place;
+ * `walk`, where the token sent as `since` left off, or where its walk started if the view changed since;
+ * `newest`, from the world's newest change, with `why` saying why. `why`, said on each page that started at
+ * the newest change or found the view changed, null on the others: `nothing_kept` (the key kept no place),
+ * `past_head` (the place or the token was beyond the newest change), `role` or `view` (the key's role or
+ * view changed since the place was kept or the token was made: rows may have come into the view that these
+ * pages do not show, and what left it has no row, so beside these pages read the world as it stands; a
+ * reader that keeps its own copy keeps a plain cursor of its own instead). `token`: true when the page's
+ * `cursor` is a token, false on a read with `after`, whose cursor is ordinary and cannot move the place.
+ */
+export interface OwKept {
+  from: 'kept' | 'newest' | 'walk';
+  why: 'nothing_kept' | 'past_head' | 'role' | 'view' | null;
+  token: boolean;
+}
+
+/**
+ * POST /me/kept's answer (`keepMyPlace`, 4.251.0). `moved: false` is an answer, not an error: `why` says
+ * which of six facts held (null when the place moved): `nothing_past_kept`, `overtaken` (since the walk
+ * began the place moved past where it reached), `walk_not_from_kept`, `view_moved` (walk again),
+ * `key_revoked`, `past_head` (walk again). `kept_cursor` is the kept place now as an ordinary cursor, null
+ * when none is kept or the view changed since it was.
+ */
+export interface OwKeptMove {
+  moved: boolean;
+  why: 'nothing_past_kept' | 'overtaken' | 'walk_not_from_kept' | 'view_moved' | 'key_revoked' | 'past_head' | null;
+  kept_cursor: string | null;
 }
 
 /**
@@ -811,6 +846,11 @@ export interface OwMe {
   name?: string;
   /** AI seats only: when your visit ends (ISO 8601, UTC), after which this key no longer works; null for a seat that stays until it is removed. */
   ends_at?: string | null;
+  /**
+   * This key's kept place as an ordinary cursor (since 4.251.0, the server's of 2026-12-12), null when it keeps
+   * none or its view changed since the place was kept. A classic ten-digit key keeps no place.
+   */
+  kept_cursor?: string | null;
   /** Who you are here, who answers for you, and the house rules. */
   front_door: OwFrontDoor;
   /** What to read first in this world, as this key reads it: the Charter, the Guide, the Domains and the strand. */

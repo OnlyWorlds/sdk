@@ -14,7 +14,7 @@
 import type { ElementType } from './types.generated';
 import { kindFaults, OwKindError } from './kinds';
 import type {
-  ListParams, OwBacklinks, OwBacklinksQuery, OwBulkItem, OwBulkResponse, OwChange, OwChangesPage,
+  ListParams, OwBacklinks, OwBacklinksQuery, OwBulkItem, OwBulkResponse, OwChange, OwChangesPage, OwKeptMove,
   OwClientConfig, OwElement, OwLinkEdit, OwMediaTicket, OwPage, OwRemovalTicket, OwRemovedImage, OwSearchResults,
   OwUploadedImage, OwWorldMeta, OwJoinPreview, OwJoinedMembership, OwAskAnswer, OwAllowance, OwAiUse, OwAiMeter, OwAiAskAnswer, OwAiSortAnswer, OwAiAskBody, OwAiSortBody, OwMe, OwMember, OwWorldLenses,
   OwSortAnswer, OwSortNote, OwSortRef, OwMemberRole, OwWorldLink, OwCreatedWorldLink, OwSeat, OwSeatCreated, OwMemberLenses, OwAccountWorld, OwAccountToken, OwMintedAiToken, OwMintedKey, OwWorldKeyRow, OwDraught, OwDraughtCompact, OwDraughtPolicy, OwHiddenRow, OwJoined, OwAgentJoined, OwPlayerJoined,
@@ -556,12 +556,35 @@ export class OwV2Client {
    * `world` names (`world=<id>`), as the person's own access there: a guest's or a contributor's
    * slice as for their key, a world they cannot read a 404. Without `world` set it is a TypeError
    * before sending. Keep a cursor and a tag per world and per signed-in person, never shared.
+   * `since: 'kept'` (4.251.0) reads from the place the server keeps for this key, for a session that keeps
+   * nothing itself; each such page carries `kept`, and keepMyPlace moves the place once a walk is taken in.
    */
   async changes(opts: { since?: string; limit?: number; after?: string } = {}): Promise<OwChangesPage> {
     only('changes', opts, ['since', 'limit', 'after']);
     const query = buildQuery({ since: opts.since, limit: opts.limit ?? this.changesPageSize, after: opts.after });
     const page = await this.headPoll.feedRead(() => this.request('GET', '/changes/', { query, accountToken: 'world' })) as Omit<OwChangesPage, 'cursor'> & { cursor: string | number };
     return { ...page, cursor: String(page.cursor) };
+  }
+
+  /**
+   * POST /me/kept -- move this key's kept place (4.251.0, the server's of 2026-12-12). A walk is a read
+   * from `since: 'kept'` (each page's `kept` says where it started, see OwChangesPage.kept), passing each
+   * page's `cursor` back as `since` as usual; once you have taken in a walk's changes, send the `cursor` of
+   * its last page here, as it was served, and the next walk from `'kept'` starts after it. The answer says
+   * whether the place moved and where it stands (`kept_cursor`); `moved: false` is an answer with its
+   * `why`, never an error. A read key is enough; a write key sends its PIN as every write does. 422
+   * (`invalid_request`) for a cursor this server cannot read or one made for another key or world, a
+   * classic ten-digit key, or the practice world's key: those keep no place. A reader that keeps its own
+   * copy of a world keeps a plain cursor of its own instead. Not for an account token: TypeError before sending.
+   */
+  async keepMyPlace(cursor: string): Promise<OwKeptMove> {
+    if (typeof cursor !== 'string' || cursor === '') {
+      throw new TypeError('keepMyPlace: cursor is the cursor of the last page of a walk, a non-empty string. Nothing was sent.');
+    }
+    if (this.keyKind === 'account') {
+      throw new TypeError('keepMyPlace needs a world key: an account token keeps no place. Nothing was sent.');
+    }
+    return this.request('POST', '/me/kept', { body: { cursor } }) as Promise<OwKeptMove>;
   }
 
   /**

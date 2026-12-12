@@ -744,6 +744,26 @@ test('setMyLenses sends PUT /me/lenses with the ids in order and the PIN, no age
   assert.equal(fetchImpl.calls.length, 3, 'a refused list sends nothing');
 });
 
+test('keepMyPlace sends POST /me/kept with the cursor and the PIN, and returns the answer as served', async () => {
+  const answer = { moved: false, why: 'nothing_past_kept', kept_cursor: 'k1' };
+  const { client, fetchImpl } = makeClient({ status: 200, body: answer });
+  assert.deepEqual(await client.keepMyPlace('t.abc'), answer);
+  const [a] = fetchImpl.calls;
+  assert.equal(a.init.method, 'POST');
+  const u = new URL(a.url);
+  assert.equal(u.pathname, '/api/v2/me/kept');
+  assert.equal(u.search, '');
+  assert.deepEqual(JSON.parse(a.init.body), { cursor: 't.abc' });
+  assert.equal(a.init.headers['API-Key'], 'ow_w_test');
+  assert.equal(a.init.headers['API-Pin'], '1234');
+  for (const bad of ['', undefined, 5, null]) {
+    await assert.rejects(client.keepMyPlace(bad), (e) => e instanceof TypeError && /cursor of the last page of a walk/.test(e.message), String(bad));
+  }
+  const acct = makeClient({ status: 200, body: answer }, { apiKey: 'ow_a_test', world: 'w1' });
+  await assert.rejects(acct.client.keepMyPlace('t.abc'), (e) => e instanceof TypeError && /keeps no place/.test(e.message));
+  assert.equal(fetchImpl.calls.length + acct.fetchImpl.calls.length, 1, 'a refused call sends nothing');
+});
+
 test('setMyLenses on an account token: the Bearer and world=<id> from the client\'s world, no API-Key or PIN; without world a TypeError before sending', async () => {
   const me = { world: { id: 'w 1', name: 'W' }, kind: 'person', role: 'contributor', membership: 'm1', character: null, lenses: ['l1'] };
   const acct = makeClient({ status: 200, body: me }, { apiKey: 'ow_a_test', world: 'w 1', agent: true, client: 'atlas' });

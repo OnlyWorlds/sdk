@@ -316,6 +316,7 @@ async function driveWorldKey(client) {
   if (typeof client.setMyCharacter === 'function') await client.setMyCharacter(null); // PUT /me/character (4.50.0)
   if (typeof client.members === 'function') await client.members();
   if (typeof client.setMyLenses === 'function') await client.setMyLenses([ID]); // PUT /me/lenses (4.92.0)
+  if (typeof client.keepMyPlace === 'function') await client.keepMyPlace('c'); // POST /me/kept (4.251.0)
   if (typeof client.worldLenses === 'function') await client.worldLenses(ID, { resolve: true, readAs: 'guest' }); // GET /world/{world_id}/lenses
   // The draught's lens option arrived with setMyLenses (4.92.0): an older SDK refuses the key, so it is asked only there.
   if (typeof client.setMyLenses === 'function') await client.draught(ID, { lens: ID, compact: true });
@@ -1114,6 +1115,9 @@ function sdkPathKeys(name, steps) {
 const STRAND_SLOTS = ['narrative', 'event', 'location', 'character', 'now'];
 const SCHEMA_PAIRS = [
   { sdk: 'OwChangesPage', doc: 'ChangesPage', route: 'GET /changes', clientOnly: [] },
+  // the kept place (4.251.0): a walk's page block, and POST /me/kept's answer, written inline on its route
+  { sdk: 'OwKept', doc: 'ChangesPage', path: ['kept'], route: 'GET /changes (a walk\'s kept)', clientOnly: [], needs: 'keepMyPlace' },
+  { sdk: 'OwKeptMove', at: ['post', '/api/v2/me/kept', '200'], route: 'POST /me/kept', clientOnly: [], needs: 'keepMyPlace' },
   { sdk: 'OwBacklinks', doc: 'Backlinks', route: 'GET /{type}/{id}/backlinks', clientOnly: [], needs: 'backlinks' },
   { sdk: 'OwBacklinkRow', doc: 'Backlinks', path: ['data', '[]'], route: 'GET /{type}/{id}/backlinks (a row)', clientOnly: [], needs: 'backlinks' },
   // the feed's items, one level down (2026-10-15: change_seq was required on both and the SDK's
@@ -1714,7 +1718,7 @@ const REQUIRED_NAMED = {
 {
   const EXERCISED = new Set(['health', 'getWorld', 'patchWorld', 'bulk', 'changes', 'createMediaTicket',
     'createRemovalTicket', 'list', 'get', 'create', 'upsert', 'patch', 'delete', 'editLinks', 'hide', 'unhide', 'listHidden', 'listAccountWorlds', 'mintWorldKey', 'madeWorldKey', 'revokeWorldKey', 'listAccountTokens', 'revokeAccountToken', 'mintAiToken', 'signInWithOnlyWorlds', 'completeSignIn', 'draught', 'search',
-    'previewJoin', 'redeemJoin', 'acceptJoin', 'ask', 'sort', 'allowance', 'aiUses', 'ai', 'changesHead', 'me', 'setMyCharacter', 'members', 'setMyLenses', 'worldLenses',
+    'previewJoin', 'redeemJoin', 'acceptJoin', 'ask', 'sort', 'allowance', 'aiUses', 'ai', 'changesHead', 'me', 'setMyCharacter', 'members', 'setMyLenses', 'keepMyPlace', 'worldLenses',
     'propose', 'listProposals', 'worldProposals', 'acceptProposal', 'declineProposal', 'withdrawProposal', 'reviewNewElement',
     'createAccountWorld', 'createWorldLink', 'listWorldLinks', 'revokeWorldLink', 'createSeat', 'listSeats', 'rekeySeat', 'removeSeat', 'setMemberLenses',
     'signInWithPassword', 'listFiles', 'worldFiles', 'createFileTicket', 'fileDownloadLink', 'removeFile', 'backlinks',
@@ -2276,6 +2280,10 @@ const UNION_ROWS = {
   'type OwProposalHouse': { at: ['#Proposal: house', '#ProposalList: data[]<1>.house'] },
   'type OwDeleteReason': { at: ['#ChangesPage: changes[]<1>.reason'] },
   'type OwResyncReason': { at: ['#ChangesPage: epoch_reason', '#Error: error.reason'] },
+  // the kept place (4.251.0): a walk's block and POST /me/kept's answer
+  'OwKept.from': { at: ['#ChangesPage: kept.from'] },
+  'OwKept.why': { at: ['#ChangesPage: kept.why'] },
+  'OwKeptMove.why': { at: ['POST /me/kept 200: why'] },
   'type OwFileKind': { at: ['GET /character/{id}/files 200: data[].kind', 'POST /character/{id}/files body: kind'] },
   'type ElementType': { at: ['GET /search param: type', 'POST /account/sort body: slice[].type'] },
   // keel's codes: the SDK names three and reserves one keel does not send (errors.ts says why)

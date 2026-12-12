@@ -22,7 +22,7 @@ export type { OwKeyKind, OwAuthErrorCode, OwSignInReason } from './v2';
 export { ELEMENT_TYPES, SPATIAL_TYPES, AGENT_DOORS, isAgentDoor, isKnownOf } from './v2';
 export type {
   ElementType, OwElement, OwElementBase, ListParams, OwBulkItem, OwBulkResponse,
-  OwBulkItemResult, OwErrorBody, OwChange, OwChangesPage, OwClientConfig,
+  OwBulkItemResult, OwErrorBody, OwChange, OwChangesPage, OwKept, OwKeptMove, OwClientConfig,
   OwLinkEdit, OwMediaTicket, OwPage, OwRemovalTicket, OwRemovedImage, OwSearchResult, OwSearchResults, OwUploadedImage, OwWorldMeta, OwWorldPublicPage,
   OwWorldOrigin, OwWorldSource, OwWorldProducer,
   OwBacklinkRow, OwBacklinkCount, OwBacklinks, OwBacklinksQuery,

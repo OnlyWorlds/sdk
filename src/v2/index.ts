@@ -24,7 +24,7 @@ export type { ElementGroup, ElementFamily } from './palette';
 export { FIELD_ACRONYMS, fieldLabel, fieldDescription } from './labels';
 export type {
   ElementType, OwElement, OwElementBase, ListParams, OwBulkItem, OwBulkResponse,
-  OwBulkItemResult, OwErrorBody, OwChange, OwChangesPage, OwClientConfig,
+  OwBulkItemResult, OwErrorBody, OwChange, OwChangesPage, OwKept, OwKeptMove, OwClientConfig,
   OwLinkEdit, OwMediaTicket, OwPage, OwRemovalTicket, OwRemovedImage, OwSearchResult, OwSearchResults, OwUploadedImage, OwWorldMeta, OwWorldPublicPage,
   OwWorldOrigin, OwWorldSource, OwWorldProducer,
   OwBacklinkRow, OwBacklinkCount, OwBacklinks, OwBacklinksQuery,

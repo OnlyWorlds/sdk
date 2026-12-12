@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.251.0] - 2026-12-12
+
+### Added
+
+- **The kept place** (the server's of 2026-12-12): a key can let the server keep its place in the change feed, for a session that keeps nothing itself. `changes({ since: 'kept' })` reads from that place, and each such page carries `kept` (`OwKept`: `from` is `kept`, `newest` or `walk`; `why` is null or `nothing_kept`, `past_head`, `role` or `view`; `token`). Once a walk is taken in, `keepMyPlace(cursor)` sends the last page's `cursor` to `POST /me/kept` and answers `OwKeptMove` (`moved`, `why`, `kept_cursor`): `moved: false` is an answer with its reason, never an error. `OwMe` gains `kept_cursor`. A classic ten-digit key and the practice world's key keep no place (422). A reader that keeps its own copy of a world keeps a plain cursor of its own, as before.
+
 ## [4.250.0] - 2026-12-12
 
 ### Added

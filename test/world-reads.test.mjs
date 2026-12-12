@@ -284,6 +284,7 @@ const METHODS = {
   getWorld: ['read', (c) => c.getWorld()],
   patchWorld: ['refused', (c) => c.patchWorld({ name: 'W' })],
   setMyCharacter: ['refused', (c) => c.setMyCharacter(null)],
+  keepMyPlace: ['refused', (c) => c.keepMyPlace('t.abc')],
   setMyLenses: ['read', (c) => c.setMyLenses([])],
   worldLenses: ['path', (c) => c.worldLenses(W)],
   me: ['refused', (c) => c.me()],
