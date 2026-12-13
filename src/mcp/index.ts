@@ -339,8 +339,8 @@ function newestFirst(rows: Body[]): Body[] {
 
 /**
  * The database's name order, as near as a collator comes: its collation passes over spaces and punctuation
- * first ("Weaponized Crumbs" before "We Sail", "MoppetopiaMap" before "Moppetopia Space Map", as the door
- * listed the practice world's names), so this one ignores them too.
+ * first ("Weaponized Crumbs" before "We Sail", as the door listed the practice world's names), so this one
+ * ignores them too.
  */
 const collator = new Intl.Collator('en', { ignorePunctuation: true });
 
