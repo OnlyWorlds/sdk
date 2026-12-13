@@ -65,6 +65,8 @@ const MESSAGES: Record<OwAddressReason, string> = {
   bad_form: 'the form is neither human nor text',
 };
 
+const ADDRESS_ERROR = Symbol.for('@onlyworlds/sdk/OwAddressError');
+
 /** An address was refused; nothing was read or written. `reason` names why, by the profile's name, for a tool to word its own message. */
 export class OwAddressError extends Error {
   readonly reason: OwAddressReason;
@@ -72,8 +74,18 @@ export class OwAddressError extends Error {
     super(message);
     this.name = 'OwAddressError';
     this.reason = reason;
+    Object.defineProperty(this, ADDRESS_ERROR, { value: true });
   }
 }
+
+// Recognize the standalone Waymark's errors without adding a public declaration.
+// Subclasses still require their own prototype.
+Object.defineProperty(OwAddressError, Symbol.hasInstance, {
+  value(this: typeof OwAddressError, value: unknown): boolean {
+    return Function.prototype[Symbol.hasInstance].call(this, value) ||
+      (this === OwAddressError && (value as { [ADDRESS_ERROR]?: unknown } | null)?.[ADDRESS_ERROR] === true);
+  },
+});
 
 const refuse = (reason: OwAddressReason): never => {
   throw new OwAddressError(reason);
