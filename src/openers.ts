@@ -26,9 +26,9 @@ export type OwToolNeeds = 'account' | 'device';
 
 /** A tool's `open` in the tools list: its link templates and what they need first. */
 export interface OwToolOpen {
-  /** The link that opens a world, holding `{world}` (the world's id); null without one. */
+  /** The link that opens a world, holding `{world}` (the world's id) and, if it wants it, `{from}` (see `openersFor`); null without one. */
   world: string | null;
-  /** The link that opens one element, holding `{id}` and, if it needs them, `{world}` and `{type}` (the type word); null without one. */
+  /** The link that opens one element, holding `{id}` and, if it needs them, `{world}`, `{type}` (the type word) and `{from}`; null without one. */
   element: string | null;
   /** What the person needs first; null for nothing. A public page offers those rows, and an `account` row only as one that opens nothing ("Needs an account"). */
   needs: OwToolNeeds | null;
@@ -102,6 +102,9 @@ export interface OwOpener {
 const SURFACE_KEYS: readonly string[] = ['tool', 'audience', 'signedIn', 'browser', 'phone', 'online'];
 const NEEDS: readonly unknown[] = ['account', 'device', null];
 const PLACEHOLDER = /\{(world|type|id)\}/g;
+const FROM = '{from}';
+/** `{from}`'s one form: a query parameter's whole value, `?NAME={from}` or `&NAME={from}`, then `&`, `#` or the end. */
+const FROM_PARAM = /([?&])[A-Za-z0-9_.-]+=\{from\}(?=[&#]|$)/;
 /** A web address: its scheme is http or https. Read from the row's filled href. */
 const WEB = /^https?:/i;
 const OFFLINE: OwOpenerState = 'Needs a connection';
@@ -125,7 +128,31 @@ function templateOf(row: string, key: 'world' | 'element', v: unknown): string |
   const scheme = SCHEME.exec(v as string)?.[1].toLowerCase();
   if (scheme === undefined) fail(`tool ${row}: open.${key} begins with its scheme`);
   if (NO_APP.includes(scheme as string)) fail(`tool ${row}: open.${key} is a ${scheme}: link, which opens no app`);
+  const froms = (v as string).split(FROM).length - 1;
+  if (froms > 1 || (froms === 1 && !FROM_PARAM.test(v as string))) {
+    fail(`tool ${row}: open.${key} holds {from} only as a query parameter's whole value, once: ?NAME={from} or &NAME={from}, then &, # or the end`);
+  }
   return v as string;
+}
+
+/** The tool's client name percent-encoded: A-Z a-z 0-9 - . _ ~ stay, every other UTF-8 byte is %XX. */
+const encodeFrom = (tool: string): string =>
+  encodeURIComponent(tool).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+
+/**
+ * A template's `{from}` parameter filled with `tool`, or, when `tool` is null or empty, removed with the
+ * separator before it, a `&` it leaves first or a `?` it leaves dangling mended. A template without one as is.
+ */
+function fillFrom(template: string, tool: string | null): string {
+  const m = FROM_PARAM.exec(template);
+  if (m === null) return template;
+  const before = template.slice(0, m.index);
+  const after = template.slice(m.index + m[0].length);
+  if (tool !== null && tool !== '') return before + m[0].slice(0, -FROM.length) + encodeFrom(tool) + after;
+  if (m[1] === '?') return after.startsWith('&') ? `${before}?${after.slice(1)}` : before + after;
+  if (before.endsWith('?') && (after === '' || after.startsWith('#'))) return before.slice(0, -1) + after;
+  if (before.endsWith('?') && after.startsWith('&')) return before + after.slice(1);
+  return before + after;
 }
 
 /**
@@ -152,6 +179,12 @@ function templateOf(row: string, key: 'world' | 'element', v: unknown): string |
  * `open.opens_public` is true: its links open a public world with nothing signed in, so on a public page
  * it needs nothing and reads as a live row. Anywhere else the row reads as its `needs` says.
  *
+ * A template may hold `{from}` as a query parameter's whole value, once (`?NAME={from}` or `&NAME={from}`,
+ * then `&`, `#` or the end, in a fragment's own query too): it is filled with `surface.tool` percent-encoded
+ * (every byte but A-Z a-z 0-9 - . _ ~), the surface's own row included; when `surface.tool` is null, absent or
+ * empty the parameter goes with the separator before it (`X?from={from}&a=1` is `X?a=1`, `X?from={from}#top`
+ * is `X#top`). Then `{world}`, `{type}` and `{id}` are filled.
+ *
  * Each row's `state`, the first that holds: "You are here" for the surface's own tool (its `client` is
  * `surface.tool`); then, when `surface.online` is false, "Needs a connection" for a row whose href is a
  * web address (scheme `http:` or `https:`; a row whose link opens an app on the device is unaffected,
@@ -173,7 +206,8 @@ function templateOf(row: string, key: 'world' | 'element', v: unknown): string |
  * that is not one (a `needs`, an `element_skips` or an `element_types` word outside the list's format, an
  * empty `element_types`, `element_types` on a row with no element door, or an `opens_public` that is
  * not true or false, or true beside a `needs` other than `account`, or a `worlds` that is not null or a
- * non-empty list of distinct lowercase world ids, included). An element whose own id is held
+ * non-empty list of distinct lowercase world ids, or a template holding `{from}` in any other form or more than
+ * once, included). An element whose own id is held
  * in upper case, the address's lowercase id otherwise its own, is no refusal: no address can name it, so the
  * answer is no rows (serial 123's release), and a surface draws its mark with an empty menu.
  */
@@ -230,7 +264,8 @@ export function openersFor(
   const marks = element === null ? [] : marksOf(element as Record<string, unknown>);
 
   const values: Record<string, string> = { world, type, id };
-  const fill = (template: string): string => template.replace(PLACEHOLDER, (_, n: string) => values[n]);
+  // `{from}` first, then `{world}`, `{type}` and `{id}`.
+  const fill = (template: string): string => fillFrom(template, tool).replace(PLACEHOLDER, (_, n: string) => values[n]);
   const offline = (href: string): boolean => !online && WEB.test(href);
   const site = kind === 'element' ? page : elementAddress({ form: 'human', world });
   const siteState: OwOpenerState | null = tool === 'onlyworlds' ? 'You are here' : offline(site) ? OFFLINE : null;
