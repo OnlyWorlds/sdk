@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.256.2] - 2026-12-14
+
+### Fixed
+
+- **An era's `abbrev` that is not a string is ignored** in `formatStep`, `formatYearLabel` and `parseDate`: `{era}` prints the era's name, and a date parse that reaches it reads past it, where it threw a TypeError for most texts (`1 Thaw, 3` among them) and a label printed `12`, `true` or `[object Object]`. A string `abbrev` reads as before, the empty string as an empty label.
+
 ## [4.256.1] - 2026-12-14
 
 ### Changed

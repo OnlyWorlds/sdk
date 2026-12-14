@@ -716,3 +716,31 @@ describe('malformed step sizes (S367 critic K1)', () => {
         }
     });
 });
+
+describe('an era abbrev that is not a string is ignored', () => {
+  const base = { version: 1, grain: 'day', bundles: { months: { names: ['Frost', 'Thaw'], lengths: [10, 10] } } };
+  const withAbbrev = (abbrev) => ({ ...base, eras: [{ name: 'Old', start: 0, abbrev }] });
+  it('labels the era by its name: an object, a number, true and a list', () => {
+    for (const abbrev of [{}, 12, true, ['AT']]) {
+      expect(formatStep(withAbbrev(abbrev), 50)).toBe('1 Thaw, 3 Old');
+      expect(formatYearLabel(withAbbrev(abbrev), 50)).toBe('3 Old');
+    }
+  });
+  it('a string abbrev still labels the era, the empty string as an empty label', () => {
+    expect(formatStep(withAbbrev('OE'), 50)).toBe('1 Thaw, 3 OE');
+    expect(formatStep(withAbbrev(null), 50)).toBe('1 Thaw, 3 Old');
+  });
+  it('parseDate reads past it instead of throwing, and matches the name', () => {
+    for (const abbrev of [{}, 12, true, []]) {
+      const cfg = withAbbrev(abbrev);
+      expect(parseDate(cfg, '1 Thaw, 3')).toEqual({ step: 50 });
+      expect(parseDate(cfg, '1 Thaw, 3 Old')).toEqual({ step: 50 });
+      expect(isParseError(parseDate(cfg, '1 Thaw, 3 12'))).toBe(true);
+    }
+  });
+  it('a list of 300 one-letter strings stays a calendar: nothing of it is counted', () => {
+    const cfg = withAbbrev(Array.from({ length: 300 }, () => 'a'));
+    expect(validateCalendarConfig(cfg)).toEqual([]);
+    expect(readCalendarConfig(cfg)).not.toBe(null);
+  });
+});

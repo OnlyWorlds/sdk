@@ -878,7 +878,7 @@ export function formatStep(cfg: CalendarConfig, step: number): string {
     month: b.monthName,
     weekday: b.weekday,
     year: String(b.year),
-    era: b.era ? (b.era.abbrev ?? b.era.name) : null,
+    era: b.era ? (eraAbbrev(b.era) ?? b.era.name) : null,
     step: String(step),
     intercalary: b.intercalary,
   };
@@ -906,7 +906,7 @@ export function formatYearLabel(cfg: CalendarConfig, step: number): string {
   const era = eraForStep(cfg, step);
   const year = displayYear(cfg, step, era);
   if (pastExact(year)) return String(step);
-  const eraLabel = era ? (era.abbrev ?? era.name) : '';
+  const eraLabel = era ? (eraAbbrev(era) ?? era.name) : '';
   return eraLabel ? `${year} ${eraLabel}` : String(year);
 }
 
@@ -994,10 +994,17 @@ const PARSE_OPTION_KEYS: readonly (keyof ParseOptions)[] = ['now'];
 
 interface EraMatch { era: CalendarEra; }
 
+/** An era's `abbrev` when it is a string; any other kind is ignored, so `{era}` prints the name (ruled 2026-11-27). */
+function eraAbbrev(era: CalendarEra): string | undefined {
+  const a: unknown = era.abbrev;
+  return typeof a === 'string' ? a : undefined;
+}
+
 function findEra(cfg: CalendarConfig, word: string): EraMatch | null {
   const lower = word.toLowerCase();
   for (const era of cfg.eras ?? []) {
-    if (era.abbrev && era.abbrev.toLowerCase() === lower) return { era };
+    const abbrev = eraAbbrev(era);
+    if (abbrev && abbrev.toLowerCase() === lower) return { era };
     if (era.name.toLowerCase() === lower) return { era };
   }
   return null;
@@ -1072,7 +1079,7 @@ export function parseDate(cfg: CalendarConfig, input: string, opts: ParseOptions
 
   // Eras first (longest names first so "After Empire" beats "Empire").
   const eraCandidates = [...(cfg.eras ?? [])]
-    .flatMap((e) => [{ key: e.name, e }, ...(e.abbrev ? [{ key: e.abbrev, e }] : [])])
+    .flatMap((e) => { const a = eraAbbrev(e); return [{ key: e.name, e }, ...(a ? [{ key: a, e }] : [])]; })
     .sort((a, b) => b.key.length - a.key.length);
   for (const c of eraCandidates) if (eat(c.key)) { era = c.e; break; }
 
