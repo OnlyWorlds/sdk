@@ -184,6 +184,8 @@ test('a leap rule with an offset near the safe line counts each year exactly, as
         if (y >= 0) for (let k = 0; k < y; k++) start += leap(k) ? 2n : 1n;
         else for (let k = y; k < 0; k++) start -= leap(k) ? 2n : 1n;
         if (BigInt(yearStartStep(cfg, y)) !== start) wrong.push(`every ${n} except ${except} offset ${offset} year ${y}`);
+        // yearLength is the path through the one-year leap check (ruleHolds); yearStartStep counts without it.
+        if (yearLength(cfg, y) !== (leap(y) ? 2 : 1)) wrong.push(`length: every ${n} except ${except} offset ${offset} year ${y}`);
       }
     }
   }
