@@ -283,7 +283,8 @@ export interface OwChangesPage {
   /**
    * World's current change_seq. If a persisted cursor is ever AHEAD of head,
    * the server rewound (disaster restore) -- re-baseline from cursor zero
-   * instead of assuming caught-up.
+   * instead of assuming caught-up. A walk from the kept place (`since: 'kept'`) needs no such check: a kept
+   * place beyond head reads from the world's newest change, with `kept.why` `past_head`.
    */
   head: number;
   /**
