@@ -424,11 +424,12 @@ test('a keyless read over its budget is isRateLimited with Retry-After in second
   await assert.rejects(q.list('character'), (e) => e.isQuotaExceeded && !e.isRateLimited);
 });
 
-test('a write carrying x_served_trimmed is isServedTrimmedNotWritable, and the client sent the mark as given', async () => {
+test('a raw write carrying x_served_trimmed is isServedTrimmedNotWritable; the typed patch leaves the mark out', async () => {
   const calls = [];
   const fail = failing(422, 'served_trimmed_not_writable');
   const c = new OwV2Client({ apiKey: 'ow_w_key', apiPin: '1234', fetch: async (url, init) => { calls.push(init); return fail(); } });
-  await assert.rejects(c.patch('narrative', EL, { characters: [], x_served_trimmed: ['characters'] }),
+  await assert.rejects(c.request('PATCH', `/narrative/${EL}/`, { write: true, body: { characters: [], x_served_trimmed: ['characters'] } }),
     (e) => e.name === 'OwApiError' && e.isServedTrimmedNotWritable && !e.isNotAuthor);
-  assert.deepEqual(JSON.parse(calls[0].body).x_served_trimmed, ['characters'], 'the mark is left in, keel refuses it by name');
+  await assert.rejects(c.patch('narrative', EL, { characters: [], x_served_trimmed: ['characters'] }));
+  assert.deepEqual(JSON.parse(calls[1].body), { characters: [] }, 'the mark goes, the list it names stays');
 });

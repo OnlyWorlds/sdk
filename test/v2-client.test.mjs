@@ -158,6 +158,35 @@ test('a read body echoed into upsert, patch, create and bulk sends no known_of',
   assert.equal('known_of' in lastBody(bulk.fetchImpl).items[0].element, false);
 });
 
+// -- the marks: a served copy sent back whole ----------------------------------
+
+// A Message served with its addressing trimmed: the mark goes (the server answers it 422), what it names stays.
+const SERVED_MESSAGE = {
+  id: '0eac22e7-f8d1-40d4-b550-18c164c38678', type: 'narrative', name: 'M', supertype: 'Message',
+  characters: ['ec5f6f30-70ba-4210-b11f-85456fc0a25c'], narrator: null,
+  x_served_trimmed: ['characters', 'narrator'], left_out_seal: 'seal-1', x_tool_note: 'kept', hidden: true,
+};
+
+test('every element write leaves x_served_trimmed out, sends hidden only on a create, and keeps what the mark names', async () => {
+  const { client, fetchImpl } = makeClient({ status: 201, body: { id: SERVED_MESSAGE.id, name: 'M', items: [] } });
+  const id = SERVED_MESSAGE.id;
+  await client.create('narrative', SERVED_MESSAGE);
+  await client.upsert('narrative', id, SERVED_MESSAGE);
+  await client.bulk([{ type: 'narrative', element: SERVED_MESSAGE }]);
+  await client.patch('narrative', id, SERVED_MESSAGE);
+  await client.propose('narrative', id, { fields: SERVED_MESSAGE, evidence: 'e' });
+  const [create, put, bulk, patch, propose] = fetchImpl.calls.map((c) => JSON.parse(c.init.body));
+  const sent = [create, put, bulk.items[0].element, patch, propose.fields];
+  for (const body of sent) {
+    assert.equal('x_served_trimmed' in body, false);
+    assert.deepEqual(body.characters, SERVED_MESSAGE.characters);
+    assert.equal(body.narrator, null);
+    assert.equal(body.left_out_seal, 'seal-1');
+    assert.equal(body.x_tool_note, 'kept', 'an x_ extension still passes');
+  }
+  assert.deepEqual(sent.map((b) => ('hidden' in b ? b.hidden : 'absent')), [true, true, true, 'absent', 'absent']);
+});
+
 test('a known-of stub is a TypeError on every element write, before anything is sent', async () => {
   const { client, fetchImpl } = makeClient({ status: 200, body: { id: 'x', name: 'Dev' } });
   await assert.rejects(client.upsert('character', 'x', STUB_READ), TypeError);

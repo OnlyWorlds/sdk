@@ -373,7 +373,7 @@ export class OwV2Client {
     only('create', opts, ['idempotencyKey']);
     refuseKnownOf(element, 'create');
     checkKinds(type, element, 'create');
-    const body = sanitizePayload(element);
+    const body = sanitizePayload(element, true);
     if (body.id === undefined || body.id === null || body.id === '') {
       body.id = opts.idempotencyKey ? keyedId(opts.idempotencyKey, 0) : mintUuid();
     }
@@ -395,7 +395,7 @@ export class OwV2Client {
   async upsert(type: ElementType | string, id: string, element: OwElement | Record<string, unknown>): Promise<OwElement> {
     refuseKnownOf(element, 'upsert');
     checkKinds(type, element, 'upsert');
-    return this.request('PUT', `/${seg('type', type)}/${seg('id', id)}/`, { write: true, elementWrite: true, proposable: true, body: sanitizePayload(element) }) as Promise<OwElement>;
+    return this.request('PUT', `/${seg('type', type)}/${seg('id', id)}/`, { write: true, elementWrite: true, proposable: true, body: sanitizePayload(element, true) }) as Promise<OwElement>;
   }
 
   /**
@@ -512,7 +512,7 @@ export class OwV2Client {
     });
     const body = {
       items: items.map((it, index) => {
-        const element = sanitizePayload(it.element);
+        const element = sanitizePayload(it.element, true);
         if (element.id === undefined || element.id === null || element.id === '') {
           element.id = opts.idempotencyKey ? keyedId(opts.idempotencyKey, index) : mintUuid();
         }
@@ -2108,9 +2108,23 @@ class HeadPollState {
  * through writes untouched — every tool that round-trips its own state through
  * other tools depends on it (e.g. tangle's x_tangle_battle). A whitelist would
  * silently strip them and corrupt cross-tool state. Consumer-review-upheld
- * (2026-07-18, reaffirmed 2026-07-23).
+ * (2026-07-18, reaffirmed 2026-07-23). A mark is not an extension, whatever its prefix: that is
+ * why `x_served_trimmed` is on this list while every other `x_*` key passes untouched.
+ *
+ * The platform's three marks are here (`known_of`, `hidden`, `x_served_trimmed`; schema-dist's
+ * `server_fields.json`, list `marks`): a mark is the platform's word about a copy, never a person's
+ * value, so a write leaves it out (the server answers a write that carries `x_served_trimmed` 422,
+ * naming the key). The field a mark names (`characters`, `narrator`) stays in the body, and
+ * `left_out_seal` goes back as served. `hidden` is the one a create takes (CREATE_FIELDS).
  */
-const READ_ONLY_FIELDS = ['world', 'type', 'created_at', 'updated_at', 'change_seq', 'known_of'] as const;
+const READ_ONLY_FIELDS = ['world', 'type', 'created_at', 'updated_at', 'change_seq', 'known_of', 'hidden', 'x_served_trimmed'] as const;
+
+/**
+ * The one mark a create takes, kept by `sanitizePayload(payload, true)`: `hidden: true` on a create
+ * (create, upsert, bulk) makes the element hidden from its first moment; an update (patch, a PUT
+ * that replaces, propose) ignores it, so patch and propose leave it out.
+ */
+const CREATE_FIELDS: readonly string[] = ['hidden'];
 
 /**
  * The world's own read-only keys, stripped by patchWorld on top of READ_ONLY_FIELDS: the public
@@ -2233,10 +2247,13 @@ function valueTooDeep(value: unknown): boolean {
   return false;
 }
 
-function sanitizePayload<T extends Record<string, unknown>>(payload: T): Record<string, unknown> {
+/** A copy of `payload` without READ_ONLY_FIELDS; `create` keeps the fields a create takes (CREATE_FIELDS: `hidden`). */
+function sanitizePayload<T extends Record<string, unknown>>(payload: T, create = false): Record<string, unknown> {
   if (!payload || typeof payload !== 'object') return payload;
   const rest: Record<string, unknown> = { ...(payload as Record<string, unknown>) };
-  for (const field of READ_ONLY_FIELDS) delete rest[field];
+  for (const field of READ_ONLY_FIELDS) {
+    if (!(create && CREATE_FIELDS.includes(field))) delete rest[field];
+  }
   return rest;
 }
 
