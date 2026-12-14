@@ -3,15 +3,20 @@
   "_why_manifest_sha256": "Verifying a fetched tree against the MANIFEST.json that came with it only proves the tree is internally consistent. If the tag moved, the manifest moved with it and both agree perfectly about the wrong content — the sha256 would not be broken, it would be complicit (2026-07-28; CVE-2025-30066 is the same shape, 23,000 victims). Recording the hash we FIRST ACCEPTED is what makes a moved tag visible.",
   "_why_dist_serial_is_recorded_here": "Serial 3 shipped with `serial: 1` inside its own VERSION file — the builder's default, with --serial not passed (disclosed 2026-07-28). A consumer reading VERSION to answer 'what do I have?' got the wrong answer while holding a correct tree, and the currency gate cannot catch it: build with the same wrong serial and it agrees with itself. Self-consistent error, one layer over from the moved-tag case. Recording the serial HERE, from the publisher's own announcement rather than from the artifact, is a second witness to the same fact.",
   "repo": "https://github.com/OnlyWorlds/schema-dist",
-  "tag": "v0.34.1-dist.160",
-  "commit": "5281d4ee5a88f4cc5d3dcc695fde034d91ae1687",
-  "manifest_sha256": "dc97c16b36daef4e0261ad9e4e8881f3222a591d9ec681be3294fe79d62cae84",
+  "tag": "v0.34.1-dist.161",
+  "commit": "dbeeab7b5bdf255e1a03408e8a1c7b2b6e806b46",
+  "manifest_sha256": "9902c81f68bfd10bc11c4f0f61ae4c7ac81e55ac0ace9d10585cd03a3913c946",
   "canonical_version": "00.34.01",
-  "dist_serial": 160,
+  "dist_serial": 161,
   "published": "2026-12-14",
   "pinned_at": "2026-12-14",
-  "pinned_by": "The maintainer: tree from `git archive` of the tag in a schema-dist checkout (256 files: the 255 the MANIFEST lists, and MANIFEST.json itself); files re-hashed against MANIFEST.json by verify_dist.py; MANIFEST self-hash matched against the raw file GitHub serves at the tag, whose ref resolves to the commit above.",
+  "pinned_by": "The maintainer: tree from `git archive` of the tag in a schema-dist checkout (267 files: the 266 the MANIFEST lists, and MANIFEST.json itself); files re-hashed against MANIFEST.json by verify_dist.py; MANIFEST self-hash matched against the raw file GitHub serves at the tag, whose ref resolves to the commit above.",
   "previous_pins": [
+    {
+      "tag": "v0.34.1-dist.160",
+      "manifest_sha256": "dc97c16b36daef4e0261ad9e4e8881f3222a591d9ec681be3294fe79d62cae84",
+      "note": "a multi-link's order is part of its value; the address page's lone type word and a read at or past the end; two phrase rows; folder format 0.3.32"
+    },
     {
       "tag": "v0.34.1-dist.159",
       "manifest_sha256": "586c7c9db882c21a35f7d32c11af71c2c2792b3de9706fe00c1f59f790e8a75d",

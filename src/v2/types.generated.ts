@@ -1,9 +1,9 @@
 // GENERATED from OnlyWorlds canonical schema YAML -- do not hand-edit. Regenerate: python codegen/generate_types.py
 //
-// SOURCE: https://github.com/OnlyWorlds/schema-dist @ v0.34.1-dist.160
-//         commit          5281d4ee5a88f4cc5d3dcc695fde034d91ae1687
-//         MANIFEST sha256 dc97c16b36daef4e0261ad9e4e8881f3222a591d9ec681be3294fe79d62cae84
-//         canonical 00.34.01, dist serial 160, published 2026-12-14
+// SOURCE: https://github.com/OnlyWorlds/schema-dist @ v0.34.1-dist.161
+//         commit          dbeeab7b5bdf255e1a03408e8a1c7b2b6e806b46
+//         MANIFEST sha256 9902c81f68bfd10bc11c4f0f61ae4c7ac81e55ac0ace9d10585cd03a3913c946
+//         canonical 00.34.01, dist serial 161, published 2026-12-14
 //
 // The distribution is vendored at codegen/schema-dist/ and verified two ways by
 // codegen/verify_dist.py: every file against MANIFEST.json, and MANIFEST.json
@@ -496,6 +496,8 @@ export const LINK_PHRASES: { readonly [field: string]: { readonly out: string; r
   "language.spread": { out: "used in", back: "uses", side: 'out' },
   "law.locations": { out: "applies in", back: "under", side: 'out' },
   "law.zones": { out: "applies in", back: "under", side: 'out' },
+  "location.extraction_markets": { out: "sends extracted goods to", back: "extraction market of", side: 'out' },
+  "location.industry_markets": { out: "sends industry goods to", back: "industry market of", side: 'out' },
   "location.parent_location": { out: "part of", back: "contains", side: 'out' },
   "location.populations": { out: "home to", back: "residing in", side: 'back' },
   "narrative.events": { out: "tells of", back: "told in", side: 'back' },

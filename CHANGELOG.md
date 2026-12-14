@@ -5,6 +5,13 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.254.0] - 2026-12-14
+
+### Changed
+
+- **A world folder the package writes says folder format 0.3.32** (`FOLDER_FORMAT_VERSION`), and the schema pin is serial 161 (`v0.34.1-dist.161`). Nothing a folder holds is written differently. The serial says a multi-link's order is part of its value: a list that holds the same ids in another order is another value, and the folder writer already writes each list in the order it was given.
+- **`linkPhrase` knows Location's two market fields**: `extraction_markets` reads "sends extracted goods to", and from the other end "extraction market of"; `industry_markets` "sends industry goods to" and "industry market of".
+- **The address profile's eight new cases pass unchanged**: a lone type word written in another case (`ow://Event`, `ow://EVENT`, `/w/Event`) is read as a world and refused `bad_world`, and a read at or past the end of the text finds none.
 - **Built with TypeScript 7** (was 6.0). The JavaScript and the declaration files are byte for byte the same. The declaration files are made by `rollup-plugin-dts` (`scripts/declarations.mjs`, one run per entry) where tsup's `--dts` made them, since tsup calls a part of the compiler that TypeScript 7's package no longer exports. The checks that read the compiler's API take it from `@typescript/typescript6`. `npm run dev` watches the JavaScript; `npm run dev:types` watches the declarations.
 
 ## [4.253.0] - 2026-12-14
