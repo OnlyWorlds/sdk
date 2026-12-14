@@ -9,7 +9,7 @@
 
 import { elementAddress } from '../address';
 import { doorsOf, doorWhere } from '../doors';
-import { openersFor, type OwOpener, type OwOpenerState, type OwTool } from '../openers';
+import { openersFor, type OwOpener, type OwOpenerSkip, type OwOpenerState, type OwTool } from '../openers';
 import { refuseUnknownOptions } from '../options';
 import { typeWord } from '../names';
 import { TOOLS } from '../tools.generated';
@@ -53,6 +53,11 @@ export interface OwWaymarkOptions {
   entry?: OwWaymarkEntry;
   /** With `menu` or `both`: the surface's own visible element (its "..." button) that takes focus when the fan-out, opened from the entry, closes by Escape; absent, the entry takes it. Refused with `mark`. */
   returnFocus?: HTMLElement | null;
+  /**
+   * Called once for each tools row left out because it cannot be read (`openersFor`'s `onSkip`), at the mount,
+   * in the list's order; the rest of the menu is drawn. Absent or null: one `console.warn` line at the mount names them.
+   */
+  onSkip?: ((skip: OwOpenerSkip) => void) | null;
 }
 
 /** The disposer `mountWaymark` returns: call it to remove every node, listener and timer the fan-out added. */
@@ -64,7 +69,7 @@ export interface OwWaymark {
 
 const OPTION_KEYS: readonly string[] = [
   'world', 'element', 'reader', 'tool', 'signedIn', 'browser', 'phone', 'tools', 'lenses', 'ground', 'entry',
-  'returnFocus',
+  'returnFocus', 'onSkip',
 ];
 const READERS: readonly unknown[] = ['member', 'guest', 'public'];
 const GROUNDS: readonly unknown[] = ['dark', 'paper'];
@@ -152,7 +157,10 @@ function shapedOn(at: string, now: Date): string {
  *
  * Refuses, before anything is drawn, an unknown option key by name and a value of the wrong kind (a
  * TypeError), and an address `elementAddress` refuses (an `OwAddressError`: a world id that is not an
- * id, an unknown type, an element or lens id that is not a UUID). Returns the disposer.
+ * id, an unknown type, an element or lens id that is not a UUID). A tools row that is not one is no refusal:
+ * `openersFor` leaves it out and the rest is drawn, and `onSkip` hears each such row once, at the mount (the
+ * rows are read twice, with a connection and without, and only the first read reports); with no `onSkip`, one
+ * `console.warn` line at the mount names them. Returns the disposer.
  */
 export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaymark {
   if (target === null || typeof target !== 'object' || typeof (target as Element).appendChild !== 'function' || !(target as Element).ownerDocument) {
@@ -162,7 +170,7 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
   refuseUnknownOptions('mountWaymark', options, OPTION_KEYS);
   const {
     world, element = null, reader, tool = null, signedIn = null, browser = true, phone = false,
-    tools = TOOLS, lenses = null, ground = 'dark', entry = 'mark', returnFocus = null,
+    tools = TOOLS, lenses = null, ground = 'dark', entry = 'mark', returnFocus = null, onSkip = null,
   } = options;
   if (world === null || typeof world !== 'object' || typeof world.id !== 'string' || typeof world.name !== 'string') {
     fail('world is an object with a string id and name');
@@ -191,10 +199,12 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
     ? { form: 'human' as const, world: world.id }
     : { form: 'human' as const, world: world.id, type: element.type, id: element.id };
   // The rows with a connection and without: both read now, so a refusal draws nothing; the open picks one.
-  const rowsFor = (online: boolean): OwOpener[] =>
-    openersFor(tools, kind, address, { tool, audience: isPublic ? 'public' : 'member', signedIn, browser, phone, online }, { element });
-  const rowsOnline = rowsFor(true);
-  const rowsOffline = rowsFor(false);
+  // A tools row left out is the same row in both, so the caller hears it from the first read only (its
+  // handler, or with none the one console line), and the second passes it over.
+  const rowsFor = (online: boolean, skip: ((s: OwOpenerSkip) => void) | null): OwOpener[] =>
+    openersFor(tools, kind, address, { tool, audience: isPublic ? 'public' : 'member', signedIn, browser, phone, online }, { element, onSkip: skip });
+  const rowsOnline = rowsFor(true, onSkip);
+  const rowsOffline = rowsFor(false, () => {});
   const throughLenses = isPublic ? [] : [...(lenses ?? [])];
   const linkFor = (lens: string | null): string => elementAddress({ ...address, lens });
   for (const l of throughLenses) linkFor(l.id);

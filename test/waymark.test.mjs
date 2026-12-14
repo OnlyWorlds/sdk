@@ -175,6 +175,31 @@ test('an unknown option key is refused by name, and a bad value or address, befo
   assert.equal(name.innerHTML, before, 'nothing drawn');
 });
 
+test('a tools row it cannot read is left out: the mark is drawn with the rest, and onSkip hears it once (or the console, once)', (t) => {
+  const bad = { id: 'skiff', name: 'Skiff', url: 'https://skiff.example', client: 'skiff', rung: 'listed', open: { world: 'javascript:alert(1)//{world}', element: null, needs: null } };
+  const tools = [TOOLS_ALL[0], bad, TOOLS_ALL[1]];
+  const warned = t.mock.method(console, 'warn', () => {});
+  const { name } = page();
+  const heard = [];
+  const dispose = mountWaymark(name, { world: WORLD, element: ELEMENT, reader: 'member', tools, ...SURFACE, onSkip: (s) => heard.push(s) });
+  assert.ok(name.querySelector('.ow-waymark__mark'), 'the mark is drawn');
+  assert.deepEqual([...name.querySelectorAll('[data-opener]')].map((a) => a.dataset.opener), ['onlyworlds', 'atlas', 'lantern']);
+  assert.deepEqual(heard, [{ id: 'skiff', index: 1, reason: 'tool skiff: open.world is a javascript: link, which opens no app' }]);
+  assert.equal(warned.mock.callCount(), 0, 'a handler, so the console hears nothing');
+  dispose();
+  // No handler: one console line for the mount, though the rows are read twice (with a connection and without).
+  const { name: name2 } = page();
+  mountWaymark(name2, { world: WORLD, element: ELEMENT, reader: 'member', tools, ...SURFACE });
+  assert.ok(name2.querySelector('.ow-waymark__mark'));
+  assert.equal(warned.mock.callCount(), 1);
+  assert.match(warned.mock.calls[0].arguments[0], /^openersFor: left out tools rows \(onSkip takes them\): skiff \(tool skiff: open\.world is a javascript: link, which opens no app\)$/);
+  // An onSkip that is not a function is refused by name (openersFor's words), before anything is drawn.
+  const { name: name3 } = page();
+  const before = name3.innerHTML;
+  assert.throws(() => mountWaymark(name3, { world: WORLD, element: ELEMENT, reader: 'member', tools, onSkip: 'log' }), /openersFor: options\.onSkip is a function/);
+  assert.equal(name3.innerHTML, before, 'nothing drawn');
+});
+
 test('the subpath\'s object parameters are fenced (a static read of src/waymark/index.ts)', () => {
   assert.deepEqual(objectParameters('../src/waymark/index.ts'), ['mountWaymark#1']);
 });

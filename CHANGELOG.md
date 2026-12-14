@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Changed
+
+- **`openersFor` leaves out a tools row it cannot read, and answers the rest of the menu.** A row that is not an object, has no string `id` or `name`, or carries an `open` value outside the tools list's format (a link template that refuses, a `needs`, `element_skips`, `element_types`, `opens_public` or `worlds` it does not allow) no longer throws and takes the whole menu away: that row is left out, and the menu is answered as if it were not in the list. A row left out is never silent: the new option `onSkip` is called once for each, in the list's order, with an `OwOpenerSkip` (`{ id, index, reason }`: the row's `id` when it is a string, else null, its place in the list, and what is wrong with it); with no `onSkip`, the call names every row left out in one `console.warn` line. A caller's own mistakes (the address, `kind`, the surface, the options, a `tools` that is not an array, an `onSkip` that is not a function) are still refused. `mountWaymark` takes `onSkip` too and hears each row once at the mount. The shared fixture's 31 cases of a bad row now expect the rest of the menu and the row's skip, and it gains four (144 cases).
+
 ## [4.255.0] - 2026-12-14
 
 ### Changed

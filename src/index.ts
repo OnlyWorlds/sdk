@@ -121,7 +121,7 @@ export type { OwNameFound, OwNameFinder, OwNameShared, OwNameFinderOptions, OwNa
 // OnlyWorlds tools list (baked at this release as TOOLS).
 export { openersFor } from './openers';
 export { TOOLS } from './tools.generated';
-export type { OwTool, OwToolOpen, OwToolNeeds, OwOpener, OwOpenerKind, OwOpenerState, OwOpenerSurface, OwOpenersOptions, OwElementMark } from './openers';
+export type { OwTool, OwToolOpen, OwToolNeeds, OwOpener, OwOpenerKind, OwOpenerState, OwOpenerSurface, OwOpenersOptions, OwOpenerSkip, OwElementMark } from './openers';
 // The door history: which tools wrote an element, newest first, from its doors field (or its last write),
 // and where each entry wrote it, in the Open with menu's words.
 export { doorsOf, doorWhere } from './doors';

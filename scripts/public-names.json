@@ -1,6 +1,6 @@
 {
  "about": "Every public name of @onlyworlds/sdk, by exports-map entry, and its deprecation: written by scripts/verify-promise.mjs --write, read by it in CI. A name leaves this file only in a major.",
- "version": "4.252.0",
+ "version": "4.255.0",
  "major": 4,
  "entries": {
   ".": {
@@ -957,6 +957,7 @@
    "OwOpener.name": {},
    "OwOpener.state": {},
    "OwOpenerKind": {},
+   "OwOpenerSkip": {},
    "OwOpenerState": {},
    "OwOpenerSurface": {},
    "OwOpenerSurface.audience": {},
@@ -967,6 +968,7 @@
    "OwOpenerSurface.tool": {},
    "OwOpenersOptions": {},
    "OwOpenersOptions.element": {},
+   "OwOpenersOptions.onSkip": {},
    "OwPage": {},
    "OwPage.data": {},
    "OwPage.has_more": {},
@@ -2267,6 +2269,7 @@
    "OwWaymarkOptions.entry": {},
    "OwWaymarkOptions.ground": {},
    "OwWaymarkOptions.lenses": {},
+   "OwWaymarkOptions.onSkip": {},
    "OwWaymarkOptions.phone": {},
    "OwWaymarkOptions.reader": {},
    "OwWaymarkOptions.returnFocus": {},
