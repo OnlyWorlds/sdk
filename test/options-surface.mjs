@@ -10,7 +10,7 @@
  * A parameter is named `fn#index`: `readWorldFile#1`, `new OwV2Client#0`, `OwV2Client.list#1`.
  */
 
-import ts from 'typescript';
+import ts from '@typescript/typescript6';
 import { fileURLToPath } from 'node:url';
 
 export function objectParameters(from = '../src/index.ts') {

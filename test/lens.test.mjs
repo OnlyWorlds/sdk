@@ -563,7 +563,7 @@ test('resolveLens refuses what is not a reading: a bad reader, world, lens, as_o
 });
 
 test('the documented call compiles against the built types', async () => {
-  const ts = (await import('typescript')).default;
+  const ts = (await import('@typescript/typescript6')).default;
   const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');

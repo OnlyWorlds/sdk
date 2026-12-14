@@ -5,6 +5,8 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+- **Built with TypeScript 7** (was 6.0). The JavaScript and the declaration files are byte for byte the same. The declaration files are made by `rollup-plugin-dts` (`scripts/declarations.mjs`, one run per entry) where tsup's `--dts` made them, since tsup calls a part of the compiler that TypeScript 7's package no longer exports. The checks that read the compiler's API take it from `@typescript/typescript6`. `npm run dev` watches the JavaScript; `npm run dev:types` watches the declarations.
+
 ## [4.253.0] - 2026-12-14
 
 ### Added

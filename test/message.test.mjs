@@ -118,7 +118,7 @@ test('recipientsOf gives the ids as written; empty is everyone, which isAddresse
 });
 
 test('the documented calls compile against the built types: bodies and member rows as the client returns them', async () => {
-  const ts = (await import('typescript')).default;
+  const ts = (await import('@typescript/typescript6')).default;
   const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');

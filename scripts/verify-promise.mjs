@@ -27,7 +27,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
+import ts from '@typescript/typescript6';
 
 const ROOT = process.env.OW_PROMISE_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), '..');
 const NAMES = process.env.OW_PROMISE_NAMES ?? join(ROOT, 'scripts', 'public-names.json');

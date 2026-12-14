@@ -974,7 +974,7 @@ test('draught: room and proposed are sent when named; the published types carry 
 
   // The shape keel serializes (_Item.row(): via, circles?, her_links, grade, element; dated on events
   // and knowledge; work's packet; messages' author), compiled against the built types.
-  const ts = (await import('typescript')).default;
+  const ts = (await import('@typescript/typescript6')).default;
   const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
@@ -1541,7 +1541,7 @@ test('the published types: OwWorldMeta.origin, the origin\'s two keys, and a get
   assert.match(origin, /\bproducer: OwWorldProducer \| null;/);
 
   // The documented calls, compiled against the built types (4.62.0's lesson: TS2559 on typeWord).
-  const ts = (await import('typescript')).default;
+  const ts = (await import('@typescript/typescript6')).default;
   const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
