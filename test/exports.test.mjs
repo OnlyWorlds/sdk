@@ -35,6 +35,7 @@ const NOT_EXPORTED = {
   ].map((n) => [n, 'exported from the main entry'])),
   'waymark.d.ts': {
     OwElementMark: 'exported from the main entry',
+    OwOpenerSkip: 'exported from the main entry',
     OwTool: 'exported from the main entry',
     OwToolNeeds: 'exported from the main entry',
     OwToolOpen: 'exported from the main entry',
