@@ -1,9 +1,9 @@
 // GENERATED from OnlyWorlds canonical schema YAML -- do not hand-edit. Regenerate: python codegen/generate_types.py
 //
-// SOURCE: https://github.com/OnlyWorlds/schema-dist @ v0.34.1-dist.159
-//         commit          73a92c276c89f4fb40287dcae6040f6bf6839ece
-//         MANIFEST sha256 586c7c9db882c21a35f7d32c11af71c2c2792b3de9706fe00c1f59f790e8a75d
-//         canonical 00.34.01, dist serial 159, published 2026-12-12
+// SOURCE: https://github.com/OnlyWorlds/schema-dist @ v0.34.1-dist.160
+//         commit          5281d4ee5a88f4cc5d3dcc695fde034d91ae1687
+//         MANIFEST sha256 dc97c16b36daef4e0261ad9e4e8881f3222a591d9ec681be3294fe79d62cae84
+//         canonical 00.34.01, dist serial 160, published 2026-12-14
 //
 // The distribution is vendored at codegen/schema-dist/ and verified two ways by
 // codegen/verify_dist.py: every file against MANIFEST.json, and MANIFEST.json
@@ -499,7 +499,7 @@ export const LINK_PHRASES: { readonly [field: string]: { readonly out: string; r
   "location.parent_location": { out: "part of", back: "contains", side: 'out' },
   "location.populations": { out: "home to", back: "residing in", side: 'back' },
   "narrative.events": { out: "tells of", back: "told in", side: 'back' },
-  "narrative.protagonist": { out: "centers on", back: "protagonist", side: 'back' },
+  "narrative.protagonist": { out: "centers on", back: "protagonist of", side: 'back' },
   "object.location": { out: "is at", back: "holds", side: 'out' },
   "phenomenon.environments": { out: "occurs at", back: "site of", side: 'out' },
   "title.holders": { out: "held by", back: "holds", side: 'back' },

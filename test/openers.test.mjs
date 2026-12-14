@@ -84,7 +84,9 @@ test('TOOLS, the baked list, gives the site\'s row and then each listed tool wit
   assert.ok(TOOLS.length >= 1);
   const world = '0199c3a1-7b2e-7c3d-8e4f-5a6b7c8d9e0f';
   const member = openersFor(TOOLS, 'world', { form: 'human', world }, { audience: 'member', signedIn: true });
-  const offered = TOOLS.filter((t) => t.rung === 'listed' && t.open && t.open.world);
+  // A row whose open.worlds names worlds opens only on those (the listing's optional key; Windrose's row since 4.253.0).
+  const opensOn = (t, w) => !Array.isArray(t.open.worlds) || t.open.worlds.includes(w);
+  const offered = TOOLS.filter((t) => t.rung === 'listed' && t.open && t.open.world && opensOn(t, world));
   assert.deepEqual(member.map((r) => r.id), ['onlyworlds', ...offered.map((t) => t.id)]);
   assert.equal(member[0].href, `https://www.onlyworlds.com/w/${world}`);
   for (const r of member.slice(1)) assert.ok(r.href.startsWith('https://') && r.href.includes(world) && !r.href.includes('{'), r.href);
@@ -92,4 +94,9 @@ test('TOOLS, the baked list, gives the site\'s row and then each listed tool wit
   // The public: a tool that needs the device is not there; one that needs an account says so.
   assert.deepEqual(open.map((r) => r.id), ['onlyworlds', ...offered.filter((t) => t.open.needs !== 'device').map((t) => t.id)]);
   for (const r of open.slice(1)) assert.equal(r.state, ((o) => o.needs === 'account' && o.opens_public !== true)(offered.find((t) => t.id === r.id).open) ? 'Needs an account' : null, r.id);
+  // On one of its own worlds, a row limited by open.worlds is offered.
+  for (const t of TOOLS.filter((t) => t.rung === 'listed' && t.open && t.open.world && Array.isArray(t.open.worlds))) {
+    const own = openersFor(TOOLS, 'world', { form: 'human', world: t.open.worlds[0] }, { audience: 'member', signedIn: true });
+    assert.ok(own.some((r) => r.id === t.id), `${t.id} is offered on its own world`);
+  }
 });

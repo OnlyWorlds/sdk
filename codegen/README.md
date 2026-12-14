@@ -5,7 +5,7 @@ and emits `src/v2/types.generated.ts` and `SCHEMA.md`: the `ElementType` union, 
 interface per element type extending a shared `OwElementBase`, and the `ELEMENT_TYPES` /
 `ELEMENT_GROUPS` / `GROUP_ORDER` / `GROUP_COLORS` / `ELEMENT_ICONS` / `PUBLIC_FIELDS` / `ELEMENT_SECTIONS` / `FIELD_SCHEMA` /
 `SINGLE_LINK_FIELDS` / `MULTI_LINK_FIELDS` / `ROOM_PAIRS` / `ROOM_MARK` / `MESSAGE_PAIR` /
-`MESSAGE_READ_MARK` / `NOTE_PAIR` / `READING_AID_PAIRS` / `READING_AID_MARK` / `CHARTER_PAIRS` / `DRAG_PAIRS` / `FIELD_DESCRIPTIONS` /
+`MESSAGE_READ_MARK` / `NOTE_PAIR` / `READING_AID_PAIRS` / `READING_AID_MARK` / `CHARTER_PAIRS` / `DRAG_PAIRS` / `LINK_PHRASES` / `FIELD_DESCRIPTIONS` /
 `ONLYWORLDS_VERSION` constants. Field shapes are pinned to
 the v2 wire, not to Django columns -- single-links are `string | null`, multi-links `string[]`,
 integers `number | null`, link fields use bare schema names (no `_ids` suffix), and the ten
@@ -65,6 +65,10 @@ wrapper keys are no longer read). **The colour groups are generated whole** (4.1
 hex is `#rrggbb`; a type whose group is outside the order exits 1 too. The deprecated
 `ELEMENT_FAMILIES`, `FAMILY_COLORS`, `FAMILY_ORDER` and `familyOf` are derived in `src/v2/palette.ts`
 through one legacy table, the only place the pre-4.102.0 words stand, and leave in 5.0.
+`LINK_PHRASES` (read by `linkPhrase`) comes from the `phrases.json` sidecar beside `pairs.json`, presentation as well:
+`load_link_phrases()` exits 1 unless the version is 1, no key repeats, each key is a link field of one of the 22 types
+whose target is a type, each row is exactly `{out, back, side}`, and each phrase is 1 to 24 code points with no
+whitespace at an end and no control character, line break or lone surrogate.
 `DRAG_PAIRS` (serial 95 on, read by `dragField`) comes from the `pairs.json` sidecar beside it, presentation too:
 `load_drag_pairs()` exits 1 unless the version is 1, no key repeats, each key is two distinct type slugs in code
 point order joined by `+`, and each row's `field` is a link field of its `on` whose target, by the walk, is the

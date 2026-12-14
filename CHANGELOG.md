@@ -5,6 +5,19 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.253.0] - 2026-12-14
+
+### Added
+
+- **`{from}` in an Open with template**: a row's `open.world` or `open.element` may hold `{from}` as the whole value of one query parameter (`?NAME={from}` or `&NAME={from}`, at most once). `openersFor` fills it with `surface.tool`, percent-encoded (`A-Z a-z 0-9 - . _ ~` kept), before the other placeholders; with no tool, or an empty one, the parameter is dropped with its separator, and a dangling `?` or a leading `&` is mended. Any other use of `{from}` is a TypeError naming the row. The Waymark passes its `tool` option through, so a tool learns which menu a reader pressed. The Python package's `openers_for` answers the same cases from the same fixture.
+
+### Changed
+
+- **The Waymark is built in a pass of its own**: `@onlyworlds/sdk/waymark` loads one file of about 16 KB gzipped, where it loaded five files and 36 KB, because the entry no longer shares a chunk holding the schema tables the other entries use. A page that imports both the root and `/waymark` loads some code twice.
+- **`OwAddressError` is recognised across bundles**: an error the Waymark's own copy throws is still `instanceof` the class the package's root exports. The declaration files do not change.
+- **Schema pin: v0.34.1-dist.160** (canonical 00.34.01 unchanged): `LINK_PHRASES['narrative.protagonist'].back` is now "protagonist of"; `linkPhrase` answers it.
+- **`TOOLS`** follows the listing's newest commit: Windrose's row now opens a world and an element (`?world={world}`, `&element={id}`) and skips rooms, hidden and proposed elements, which its copy never holds.
+
 ## [4.252.0] - 2026-12-12
 
 ### Added
