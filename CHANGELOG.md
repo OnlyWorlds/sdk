@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.256.1] - 2026-12-14
+
+### Changed
+
+- **The schema pin is serial 163** (`v0.34.1-dist.163`). The message page's rule 6 says a room's read mark changes nothing in who a message is for, who sent it, what is unread or which thread it is in; its eight new cases (131 in the fixture) pass unchanged, so nothing this package reads or writes changes. The room page and the README move their text; the standard stays 00.34.01 and the folder format 0.3.32.
+
 ## [4.256.0] - 2026-12-14
 
 ### Changed
