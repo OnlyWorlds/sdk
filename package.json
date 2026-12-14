@@ -101,9 +101,12 @@
     "url": "https://github.com/OnlyWorlds/sdk/issues"
   },
   "devDependencies": {
+    "@typescript/typescript6": "^6.0.2",
     "happy-dom": "^21.0.4",
+    "rollup": "^4.71.0",
+    "rollup-plugin-dts": "^6.5.1",
     "tsup": "^9.0.0",
-    "typescript": "^6.0.3"
+    "typescript": "^7.0.2"
   },
   "peerDependencies": {
     "typescript": ">=4.5.0"
