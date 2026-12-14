@@ -18,7 +18,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   breakdownStep, formatStep, readCalendarConfig, readCalendarValue, validateCalendarConfig, eraForStep,
-  yearLength, yearStartStep, absoluteYear, intercalaryInYear, parseDate, isParseError, worldCalendars,
+  yearLength, yearStartStep, monthStartSteps, absoluteYear, intercalaryInYear, parseDate, isParseError, worldCalendars,
 } from '../dist/index.js';
 
 const read = (rel) => JSON.parse(readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8'));
@@ -162,4 +162,33 @@ test('the vendored calendar fixture: every case reads as written', () => {
     if (!ok) failed.push(c.name);
   }
   assert.deepEqual(failed, []);
+});
+
+test('a leap rule with an offset near the safe line counts each year exactly, as BigInt does', () => {
+  // y + offset in a double rounds past 2^53: an offset of 2^53 - 1 put year 3's start at step 5, not 6.
+  const SAFE = Number.MAX_SAFE_INTEGER;
+  const mod = (a, m) => ((a % m) + m) % m;
+  const wrong = [];
+  for (const [n, except] of [[1, []], [3, []], [4, [100, 400]], [7, [49]]]) {
+    for (const offset of [0, 12345, 2 ** 52, SAFE - 2, SAFE - 1, SAFE, -SAFE + 1, -SAFE]) {
+      const cfg = { version: 2, grain: 'day', bundles: { months: { names: ['A'], lengths: [1] } },
+        intercalary: [{ name: 'Leap', after_month: 1, every_years: n, ...(except.length ? { except } : {}), offset }] };
+      const leap = (k) => {
+        const Y = BigInt(k) + BigInt(offset);
+        let on = mod(Y, BigInt(n)) === 0n;
+        for (const d of except) if (mod(Y, BigInt(d)) === 0n) on = !on;
+        return on;
+      };
+      for (let y = -40; y <= 40; y++) {
+        let start = 0n;
+        if (y >= 0) for (let k = 0; k < y; k++) start += leap(k) ? 2n : 1n;
+        else for (let k = y; k < 0; k++) start -= leap(k) ? 2n : 1n;
+        if (BigInt(yearStartStep(cfg, y)) !== start) wrong.push(`every ${n} except ${except} offset ${offset} year ${y}`);
+      }
+    }
+  }
+  assert.deepEqual(wrong, []);
+  const cfg = { version: 2, grain: 'day', bundles: { months: { names: ['A'], lengths: [1] } },
+    intercalary: [{ name: 'Leap', after_month: 1, every_years: 1, offset: SAFE }] };
+  assert.deepEqual(monthStartSteps(cfg, 3), [{ month: 1, name: 'A', step: 6 }]);
 });

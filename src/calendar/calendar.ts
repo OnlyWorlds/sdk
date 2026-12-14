@@ -421,15 +421,24 @@ function yearShape(cfg: CalendarConfig): YearShape {
 
 /** True when the rule selects absolute year y: floorMod(y + offset, n) === 0, flipped by each except dividing it. */
 function ruleHolds(r: LeapRule, y: number): boolean {
-  const Y = y + r.offset;
-  let on = floorMod(Y, r.n) === 0;
-  for (const d of r.except) if (floorMod(Y, d) === 0) on = !on;
+  let on = sumMod(y, r.offset, r.n) === 0;
+  for (const d of r.except) if (sumMod(y, r.offset, d) === 0) on = !on;
   return on;
+}
+
+/**
+ * floorMod(y + offset, m), each term reduced first: y + offset in a double rounds once it passes 2^53 (an offset
+ * of 2^53 - 1 counted year 3's leap day wrong), while each remainder is below m and their sum is exact.
+ */
+function sumMod(y: number, offset: number, m: number): number {
+  return floorMod(floorMod(y, m) + floorMod(offset, m), m);
 }
 
 /** How many k in [a, b) have floorMod(k + offset, m) === 0. */
 function multiplesIn(a: number, b: number, m: number, offset: number): number {
-  return floorDiv(b - 1 + offset, m) - floorDiv(a - 1 + offset, m);
+  // Only offset's remainder counts, and taking it first keeps both sums exact (see sumMod).
+  const o = floorMod(offset, m);
+  return floorDiv(b - 1 + o, m) - floorDiv(a - 1 + o, m);
 }
 
 /**

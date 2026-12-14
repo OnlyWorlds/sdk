@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.256.3] - 2026-12-14
+
+### Fixed
+
+- **`yearStartStep`, `monthStartSteps` and every step they give: a leap rule's `offset` near the safe-integer line counts each year exactly.** A year plus an offset was added in a double, which rounds past 2^53, so with an offset of 2^53 - 1 and a leap day every year, year 3 started at step 5 instead of 6 and later years were off by one in turn. Each remainder is now taken before the sum. A date whose year plus offset passes the line is still worded as its plain step number, as the calendar profile says; only the counted steps move, to the exact ones.
+
 ## [4.256.2] - 2026-12-14
 
 ### Fixed
