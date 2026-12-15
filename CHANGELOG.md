@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.256.5] - 2026-12-15
+
+### Changed
+
+- **The schema pin is serial 165** (`v0.34.1-dist.165`). It writes down the calendar profile's steps 4 and 5: how a line closes up around an empty token, and which steps an era holds (a step on an `up` era's `end` is outside it, one on a `down` era's `end` inside it, and an open era runs to the next `up` era by `start`, wherever it stands in the list). Its 13 calendar cases pass unchanged (221 in the fixture), so nothing this package answers changes; the standard stays 00.34.01 and the folder format 0.3.32.
+
 ## [4.256.4] - 2026-12-15
 
 ### Fixed
