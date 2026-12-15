@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.256.4] - 2026-12-15
+
+### Fixed
+
+- **The schema pin is serial 164** (`v0.34.1-dist.164`), and a calendar era's `direction` reads as the calendar profile now says: anything but the string `down` reads as if the key were absent. An era with `direction` set to another value (`"sideways"`, a number, an object) counted its own years up but never ended an open era before it, so a step past its `end` was named by that older era (`1 Thaw, 13 Old` where the profile says `1 Thaw, 12`), and a valid calendar was refused as overlapping; the end-before-start check now holds such an era as it holds an `up` one. The serial's 17 calendar cases pass (208 in the fixture); the standard stays 00.34.01 and the folder format 0.3.32.
+
 ## [4.256.3] - 2026-12-14
 
 ### Fixed

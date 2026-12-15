@@ -36,7 +36,7 @@ export interface CalendarEra {
   restart?: boolean;
   /** First year number of a restart era: 0 or 1 (default 1). */
   year_base?: 0 | 1;
-  /** 'up' (default) or 'down' (BC / Dune B.G. — counts toward the pivot). */
+  /** 'up' (default) or 'down' (BC / Dune B.G. — counts toward the pivot). Any value but the string 'down' reads as 'up' (serial 164). */
   direction?: 'up' | 'down';
   /** Closed eras format old dates but are never offered at date entry. */
   closed?: boolean;
@@ -188,7 +188,7 @@ export function validateCalendarConfig(cfg: CalendarConfig): string[] {
     if (!era.name) errors.push('Every era needs a name');
     if (!Number.isFinite(era.start)) errors.push(`Era "${era.name}": start must be a number`);
     if (era.end != null && !Number.isFinite(era.end)) errors.push(`Era "${era.name}": end must be a number`);
-    if ((era.direction ?? 'up') === 'up' && era.end != null && era.end <= era.start) {
+    if ((era.direction ?? 'up') !== 'down' && era.end != null && era.end <= era.start) {
       errors.push(`Era "${era.name}": end must be after start`);
     }
     if ((era.direction ?? 'up') === 'down' && era.end != null && era.end >= era.start) {
@@ -528,7 +528,7 @@ export function resolveEraDomains(eras: CalendarEra[]): EraDomain[] {
   let after: CalendarEra | undefined;
   for (let i = sorted.length - 1; i >= 0; i--) {
     nextUps[i] = after;
-    if ((sorted[i].direction ?? 'up') === 'up') after = sorted[i];
+    if ((sorted[i].direction ?? 'up') !== 'down') after = sorted[i];
   }
   const out: EraDomain[] = [];
   for (let i = 0; i < sorted.length; i++) {
