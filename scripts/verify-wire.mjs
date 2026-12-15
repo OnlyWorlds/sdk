@@ -1833,6 +1833,13 @@ const REQUIRED_NAMED = {
         if (r.limit !== name || r[flag] !== true) miss.push(`limit ${name} (err.limit, err.${flag})`);
         if (!limits.includes(name)) miss.push(`limit ${name} (not a key of info.x-ow-limits)`);
       }
+      // A world's totals (keel 766, 2026-12-15): no predicate of their own, so err.limit carries each name as sent;
+      // the doc comments on err.limit and OwErrorBody.limit name these three.
+      for (const name of ['world_elements', 'world_bytes', 'world_links']) {
+        const r = parseErrorEnvelope(422, { error: { type: 'invalid_request', code: 'invalid_request', message: 'probe', param: null, doc_url: 'https://example.invalid/e', limit: name } });
+        if (r.limit !== name) miss.push(`limit ${name} (err.limit)`);
+        if (!limits.includes(name)) miss.push(`limit ${name} (not a key of info.x-ow-limits)`);
+      }
     }
     if (extra.includes('target_type') || extra.includes('target_id')) {
       const r = parseErrorEnvelope(400, { error: { type: 'invalid_request', code: 'invalid_link', message: 'probe', param: 'friends', doc_url: 'https://example.invalid/e', target_type: 'probe-type', target_id: 'probe-id' } });

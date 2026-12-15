@@ -409,7 +409,8 @@ export interface OwErrorBody {
   allowed_fields?: string[];
   /**
    * On a 422 `invalid_request` for a size limit only: which limit was passed, as a key of the API document's
-   * `info.x-ow-limits` (`element_bytes`, `element_link_ids`, `extensions_bytes`). An open string: more values
+   * `info.x-ow-limits`: one element's (`element_bytes`, `element_link_ids`, `extensions_bytes`), or since
+   * 2026-12-15 a world's totals (`world_elements`, `world_bytes`, `world_links`). An open string: more values
    * may come, each a key of that block.
    */
   limit?: string;

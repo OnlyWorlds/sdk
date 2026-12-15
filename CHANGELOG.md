@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.256.6] - 2026-12-15
+
+### Changed
+
+- **`err.limit` names a world's totals too.** The server now refuses a write that would take a world past 50,000 elements, 16,777,216 bytes of text and extension fields, or 250,000 links with a 422 `invalid_request` whose `limit` is `world_elements`, `world_bytes` or `world_links` (each a key of the API document's `info.x-ow-limits`, with its number and unit), and nothing is written; a world past one can still be read, changed and made smaller. `err.limit` already returned any string the server sends; its documentation and `OwErrorBody.limit`'s now name the three, and say that `world_full` is the player cap at a join, not this. No code changed.
+
 ## [4.256.5] - 2026-12-15
 
 ### Changed
