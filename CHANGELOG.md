@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.259.1] - 2026-12-16
+
+- **A table's padding is bounded.** `markdownToHtml` pads a table row with fewer cells than its header out to the header's width; a text with a header of many cells over many short rows (a line of `|` alone is a row) drew output that grew as rows times columns: a 48,000-character description drew 360 MB in close to two minutes. The cells padded in are now bounded across the whole text, at 65,536 (markdown-it's bound, which it counts per table): a short row that would pass it ends its table, and the lines from it on are drawn as text, so nothing is dropped. A row with every cell, or more, costs nothing and earns nothing back. Tables that pad fewer cells than that draw as before.
+
 ## [4.259.0] - 2026-12-16
 
 - **A link's href, read whole.** `readOwHref(href)` reads an href as an element address inside this world (`ow://<type>/<id>`, an optional `@moment` and `?lens=<id>`) when the address ends exactly where the href ends, and answers `{ type, id, idAsWritten, moment, lens, lensAsWritten }`, else null: another form, `OW://` or a type word in capitals, an id not in the id form, anything before or after the address, or a value that is not a string. The id and the lens come lowercase and as written, so a caller can look an id up as written before lowercase. Given `has(id)`, the answer also carries `heldId`: the id as written when `has` holds it, else the lowercase id, else null. The reading is `readOwLinkAt`'s, so a link mark's href and an address in prose are read by one rule; taken with the cases of the first editor that read hrefs this way.
