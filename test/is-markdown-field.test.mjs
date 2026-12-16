@@ -61,4 +61,12 @@ describe('isMarkdownField', () => {
       expect(isMarkdownField(type, 'description')).toBe(false);
     }
   });
+
+  it('reads own keys only: a name on the object prototype answers false as the type, the field or both', () => {
+    for (const name of ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'valueOf']) {
+      expect(isMarkdownField(name, 'description')).toBe(false);
+      expect(isMarkdownField('character', name)).toBe(false);
+      expect(isMarkdownField(name, name)).toBe(false);
+    }
+  });
 });
