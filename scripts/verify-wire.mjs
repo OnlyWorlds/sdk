@@ -2308,6 +2308,7 @@ const UNION_ROWS = {
   'OwV2Client.mintWorldKey.scope': { at: ['POST /account/worlds/{world_id}/keys body: scope'], rule: 'within' },
 };
 const UNION_OWN = {
+  'OwCardField.kind': 'cardFields\' own four words for what a card row holds (src/card-fields.ts): text lines, a value, links, or nothing served for a trimmed field, held by test/card-fields.test.mjs',
   'OwLinkField.kind': 'the two link kinds of the field table the SDK generates from the schema (FIELD_SCHEMA in src/v2/types.generated.ts), as linkFields reads them (src/link-fields.ts)',
   'OwLinkPhrase.side': 'the two ends of a link a phrase reads from, as the distribution\'s phrases.json names them (its `side`), baked as LINK_PHRASES in src/v2/types.generated.ts and read by linkPhrase (src/link-phrase.ts)',
   'OwLinkPhrase.from': 'where linkPhrase took its answer: a row of phrases.json, or the field\'s label (src/link-phrase.ts)',

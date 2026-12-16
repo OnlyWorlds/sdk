@@ -27,10 +27,21 @@ export function expect(actual) {
     toBeLessThan: (n) => assert.ok(actual < n, `expected ${actual} < ${n}`),
     toContain: (part) => assert.ok(actual.includes(part), `expected ${JSON.stringify(actual)} to contain ${JSON.stringify(part)}`),
     toMatch: (re) => assert.match(actual, re),
+    // The card-fields port (4.258.0): a subset of an object, nested objects and arrays matched the same way; null.
+    toMatchObject: (expected) => assert.ok(matches(actual, expected), `expected ${JSON.stringify(actual)} to match ${JSON.stringify(expected)}`),
+    toBeNull: () => assert.equal(actual, null),
     not: {
       toBe: (expected) => assert.ok(!Object.is(actual, expected), `expected ${String(actual)} not to be ${String(expected)}`),
       toContain: (part) => assert.ok(!actual.includes(part), `expected ${JSON.stringify(actual)} not to contain ${JSON.stringify(part)}`),
       toMatch: (re) => assert.doesNotMatch(actual, re),
+      toBeNull: () => assert.notEqual(actual, null),
     },
   };
+}
+
+/** vitest's toMatchObject: every key of `expected` matches in `actual`; an array matches item by item, the same length. */
+function matches(actual, expected) {
+  if (Array.isArray(expected)) return Array.isArray(actual) && actual.length === expected.length && expected.every((e, i) => matches(actual[i], e));
+  if (expected && typeof expected === 'object') return !!actual && typeof actual === 'object' && Object.keys(expected).every((k) => matches(actual[k], expected[k]));
+  return Object.is(actual, expected);
 }

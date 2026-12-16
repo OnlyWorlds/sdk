@@ -18,7 +18,7 @@ import {
   OwV2Client, OwSignInError, TokenResource, readWorldFile, writeWorldFile, typeWord, planPhoto,
   preparePhoto, parseDate, resolveCalendar, resolveCalendarLens, buildWorldIndex, lookupWorld, renderElement, buildAskContext,
   isToEveryone, hasUnseenRecipients, readMarkOf, pendingSignInResume,
-  elementAddress, resolveLens, worldGraph, openersFor, landingOf, mostLinkedOf, trailByPlace, layoutAround, unplacedAround, layoutByLinks3d, readReportLine, readReportLines, nameFinder, markdownToHtml,
+  elementAddress, resolveLens, worldGraph, openersFor, landingOf, mostLinkedOf, trailByPlace, layoutAround, unplacedAround, layoutByLinks3d, readReportLine, readReportLines, nameFinder, markdownToHtml, cardFields,
 } from '../dist/index.js';
 import { objectParameters } from './options-surface.mjs';
 
@@ -104,6 +104,8 @@ const FENCED = {
   'lookupWorld#2': () => lookupWorld(index, 'Eknomos', U),
   'renderElement#2': () => renderElement(elements[0], index, U),
   'markdownToHtml#1': () => markdownToHtml('**a**', U), // 4.257.0: a misspelt owLink would draw no element link
+  // 4.258.0: the card's input is data with a closed set of keys: a misspelt `calendar` would draw dates with none.
+  'cardFields#0': () => cardFields({ type: 'character', body: {}, held: () => null, names: null, calendar: null, unit: null, ...U }),
   'buildAskContext#2': () => buildAskContext(elements, index, U),
   'isToEveryone#1': () => isToEveryone({ characters: [] }, U),
   'hasUnseenRecipients#1': () => hasUnseenRecipients({ characters: [] }, U),
