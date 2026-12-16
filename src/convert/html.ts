@@ -354,6 +354,26 @@ export function inline(children: readonly (HtmlNode | string)[], pre = false): s
   return out.join('');
 }
 
+/** The most empty cells a table writer fills into one table's short rows (the Python package's MAX_PADDED_CELLS). */
+const MAX_PADDED_CELLS = 65536;
+
+/**
+ * Each row filled out to `width` with empty cells, in order, while the cells filled into the table stay within
+ * `MAX_PADDED_CELLS`; a row that would pass it is written as it stands (the Python package's `pad_rows`). No cell is
+ * dropped, and a table of many short rows beside one wide row writes text that grows with its input.
+ */
+function padRows(rows: string[][], width: number): string[][] {
+  const out: string[][] = [];
+  let padded = 0;
+  for (const row of rows) {
+    const pad = width - row.length;
+    if (pad > 0 && padded + pad > MAX_PADDED_CELLS) { out.push(row); continue; }
+    padded += Math.max(pad, 0);
+    out.push(pad > 0 ? [...row, ...Array<string>(pad).fill('')] : row);
+  }
+  return out;
+}
+
 /** Inline text with each line trimmed of the spaces HTML layout leaves. */
 export function clean(text: string): string {
   return strip(text).split('\n').map(strip).join('\n');
@@ -425,7 +445,7 @@ function block(node: HtmlNode): string {
     walk(node);
     const width = rows.reduce((w, r) => Math.max(w, r.length), 0);
     if (!width) return '';
-    rows = rows.map(r => [...r, ...Array(width - r.length).fill('')]);
+    rows = padRows(rows, width);
     const lines = [`| ${rows[0].join(' | ')} |`, `| ${Array(width).fill('---').join(' | ')} |`];
     return [...lines, ...rows.slice(1).map(r => `| ${r.join(' | ')} |`)].join('\n');
   }

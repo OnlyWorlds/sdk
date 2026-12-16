@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.260.2] - 2026-12-16
+
+- **`htmlToMarkdown` fills a table's short rows within a bound.** It writes a table with every row filled out to the widest row's cells, so HTML with one wide row over many short ones wrote Markdown that grew as rows times columns: 28 KB (a row of 1,000 cells over 2,000 empty rows) wrote 6 MB. A table now fills at most 65,536 empty cells, row by row, and a row that would pass that is written as it stands: the same HTML writes 215 KB, and no cell is dropped. Tables that fill fewer cells are written as before, so the Kanka import's output is unchanged for them. The Python package's readers answer the same bytes (onlyworlds 0.177.9).
+
 ## [4.260.1] - 2026-12-16
 
 - **A link may hold an image.** `[![alt](src) end](url)` was drawn as an image followed by the outer link's source text; it is now one link whose label shows the image as its alt text (`alt end`), as CommonMark reads it. `markdownLinkSpans` reads such a link whole, still in order and none overlapping. A link still holds no link: in `[a [b](x) c](y)` the link is `[b](x)`.
