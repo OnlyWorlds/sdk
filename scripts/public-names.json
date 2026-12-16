@@ -1,6 +1,6 @@
 {
  "about": "Every public name of @onlyworlds/sdk, by exports-map entry, and its deprecation: written by scripts/verify-promise.mjs --write, read by it in CI. A name leaves this file only in a major.",
- "version": "4.258.1",
+ "version": "4.259.0",
  "major": 4,
  "entries": {
   ".": {
@@ -649,6 +649,15 @@
    "OwHiddenRow.set_at": {},
    "OwHiddenRow.set_by": {},
    "OwHiddenRow.type": {},
+   "OwHrefLink": {},
+   "OwHrefLink.id": {},
+   "OwHrefLink.idAsWritten": {},
+   "OwHrefLink.lens": {},
+   "OwHrefLink.lensAsWritten": {},
+   "OwHrefLink.moment": {},
+   "OwHrefLink.type": {},
+   "OwHrefLinkHeld": {},
+   "OwHrefLinkHeld.heldId": {},
    "OwInstant": {},
    "OwInstant.microseconds": {},
    "OwInstant.seconds": {},
@@ -1937,6 +1946,7 @@
    "readCalendarShape": {},
    "readCalendarValue": {},
    "readMarkOf": {},
+   "readOwHref": {},
    "readOwLinkAt": {},
    "readReportLine": {},
    "readReportLines": {},

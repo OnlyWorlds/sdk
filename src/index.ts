@@ -111,9 +111,10 @@ export { typeWord } from './names';
 export type { OwNamesMap, OwWordPair } from './names';
 // The address profile (schema-dist profiles/address.md): an element's three spellings (the site's address
 // and the two ow:// text forms) and a world's own, with an optional moment and lens, written and read;
-// readOwLinkAt finds one in prose and says where it ends (serial 123); findOwLinks finds every one in a text.
-export { elementAddress, parseOwLink, readOwLinkAt, findOwLinks, OwAddressError } from './address';
-export type { OwAddress, OwAddressAt, OwAddressFound, OwAddressReading, OwAddressForm, OwAddressReason } from './address';
+// readOwLinkAt finds one in prose and says where it ends (serial 123); findOwLinks finds every one in a text;
+// readOwHref reads a link mark's href whole, an address inside this world or null.
+export { elementAddress, parseOwLink, readOwLinkAt, findOwLinks, readOwHref, OwAddressError } from './address';
+export type { OwAddress, OwAddressAt, OwAddressFound, OwAddressReading, OwAddressForm, OwAddressReason, OwHrefLink, OwHrefLinkHeld } from './address';
 // Element names found in prose: read a world's names once, then find them in any text (it finds, it never writes).
 export { nameFinder } from './name-finder';
 export type { OwNameFound, OwNameFinder, OwNameShared, OwNameFinderOptions, OwNameFindOptions, OwNameCase } from './name-finder';

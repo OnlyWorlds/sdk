@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.259.0] - 2026-12-16
+
+- **A link's href, read whole.** `readOwHref(href)` reads an href as an element address inside this world (`ow://<type>/<id>`, an optional `@moment` and `?lens=<id>`) when the address ends exactly where the href ends, and answers `{ type, id, idAsWritten, moment, lens, lensAsWritten }`, else null: another form, `OW://` or a type word in capitals, an id not in the id form, anything before or after the address, or a value that is not a string. The id and the lens come lowercase and as written, so a caller can look an id up as written before lowercase. Given `has(id)`, the answer also carries `heldId`: the id as written when `has` holds it, else the lowercase id, else null. The reading is `readOwLinkAt`'s, so a link mark's href and an address in prose are read by one rule; taken with the cases of the first editor that read hrefs this way.
+
 ## [4.258.1] - 2026-12-16
 
 - `TOOLS` is baked at the tools list's `c49b245`: Windrose's world and element links carry `{from}`, so Windrose can tell a press from onlyworlds.com. `openersFor` and the Waymark fill it as they fill every other row's.

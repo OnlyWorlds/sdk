@@ -446,3 +446,80 @@ export function findOwLinks(text: string): OwAddressFound[] {
     }
   }
 }
+
+/** What `readOwHref` answers: an element address inside this world, read whole from an href. */
+export interface OwHrefLink {
+  /** The type word (lowercase: the profile reads no other). */
+  type: ElementType;
+  /** The element's id, lowercase (the profile's reading). */
+  id: string;
+  /** The id as the href spells it, so a caller can look it up as written before lowercase. */
+  idAsWritten: string;
+  /** The moment, else null. */
+  moment: number | null;
+  /** The lens's id, lowercase, else null. */
+  lens: string | null;
+  /** The lens as the href spells it, else null. */
+  lensAsWritten: string | null;
+}
+
+/** What `readOwHref` answers when it is given `has`: the link, and the id it names among those `has` holds. */
+export interface OwHrefLinkHeld extends OwHrefLink {
+  /** `idAsWritten` when `has` holds it, else `id` when that differs and `has` holds it, else null. */
+  heldId: string | null;
+}
+
+const LENS_KEY = '?lens=';
+
+/**
+ * An href read whole: an element address inside this world (`ow://<type>/<id>`, an optional `@moment` and
+ * `?lens=<id>`) that ends exactly where the href ends, else null. Anything else is null, never an error: a value that
+ * is not a string, another form (`OW://`, a type word in capitals, the site's address, an address across worlds, a
+ * world's own), an id that is not in the id form (a hand-made id such as `wren-the-traitor`), and an href with
+ * anything before or after the address. The reading is `readOwLinkAt`'s, so a link mark's href and an address in
+ * prose are read by one rule.
+ *
+ * Given `has`, the answer also carries `heldId`: the element the address names among the ids `has` holds, its id as
+ * written first, then its lowercase reading when the two differ; null when `has` holds neither. `has` is called with
+ * those ids only, in that order.
+ *
+ * ```ts
+ * readOwHref('ow://character/01A1D4EF-0000-7000-8000-000000000084@3');
+ * // { type: 'character', id: '01a1d4ef-…', idAsWritten: '01A1D4EF-…', moment: 3, lens: null, lensAsWritten: null }
+ * readOwHref('ow://Character/01a1d4ef-0000-7000-8000-000000000084'); // null
+ * ```
+ */
+export function readOwHref(href: unknown): OwHrefLink | null;
+export function readOwHref(href: unknown, has: (id: string) => boolean): OwHrefLinkHeld | null;
+export function readOwHref(href: unknown, has?: (id: string) => boolean): OwHrefLink | OwHrefLinkHeld | null {
+  if (has !== undefined && typeof has !== 'function') throw new TypeError('readOwHref: has must be a function');
+  if (typeof href !== 'string' || !href.startsWith(TEXT_PREFIX)) return null;
+  const at = readOwLinkAt(href, 0);
+  if (!at || at.end !== href.length) return null;
+  const r = at.reading;
+  if (r.form !== 'text' || r.world !== null || r.type === null || r.id === null) return null;
+  // Where the id and the lens sit: the lens is the address's last part and ends where its 36 characters end; no
+  // other part of an address carries an `@`.
+  let pathEnd = href.length;
+  let lensAsWritten: string | null = null;
+  if (r.lens !== null) {
+    const lensAt = href.length - ID_LENGTH;
+    lensAsWritten = href.slice(lensAt);
+    if (href.slice(lensAt - LENS_KEY.length, lensAt) !== LENS_KEY || lensAsWritten.toLowerCase() !== r.lens) return null;
+    pathEnd = lensAt - LENS_KEY.length;
+  }
+  if (r.moment !== null) {
+    const sign = href.indexOf('@');
+    if (sign === -1 || sign >= pathEnd) return null;
+    pathEnd = sign;
+  }
+  const idAt = pathEnd - ID_LENGTH;
+  const idAsWritten = href.slice(idAt, pathEnd);
+  if (idAt < 0 || idAsWritten.toLowerCase() !== r.id) return null;
+  const link: OwHrefLink = { type: r.type, id: r.id, idAsWritten, moment: r.moment, lens: r.lens, lensAsWritten };
+  if (has === undefined) return link;
+  let heldId: string | null = null;
+  if (has(idAsWritten)) heldId = idAsWritten;
+  else if (r.id !== idAsWritten && has(r.id)) heldId = r.id;
+  return { ...link, heldId };
+}
