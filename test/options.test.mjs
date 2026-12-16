@@ -18,7 +18,7 @@ import {
   OwV2Client, OwSignInError, TokenResource, readWorldFile, writeWorldFile, typeWord, planPhoto,
   preparePhoto, parseDate, resolveCalendar, resolveCalendarLens, buildWorldIndex, lookupWorld, renderElement, buildAskContext,
   isToEveryone, hasUnseenRecipients, readMarkOf, pendingSignInResume,
-  elementAddress, resolveLens, worldGraph, openersFor, landingOf, mostLinkedOf, trailByPlace, layoutAround, unplacedAround, layoutByLinks3d, readReportLine, readReportLines, nameFinder,
+  elementAddress, resolveLens, worldGraph, openersFor, landingOf, mostLinkedOf, trailByPlace, layoutAround, unplacedAround, layoutByLinks3d, readReportLine, readReportLines, nameFinder, markdownToHtml,
 } from '../dist/index.js';
 import { objectParameters } from './options-surface.mjs';
 
@@ -103,6 +103,7 @@ const FENCED = {
   'resolveCalendarLens#2': () => resolveCalendarLens(elements, undefined, U), // 4.85.0: the old name, until 5.0
   'lookupWorld#2': () => lookupWorld(index, 'Eknomos', U),
   'renderElement#2': () => renderElement(elements[0], index, U),
+  'markdownToHtml#1': () => markdownToHtml('**a**', U), // 4.257.0: a misspelt owLink would draw no element link
   'buildAskContext#2': () => buildAskContext(elements, index, U),
   'isToEveryone#1': () => isToEveryone({ characters: [] }, U),
   'hasUnseenRecipients#1': () => hasUnseenRecipients({ characters: [] }, U),
@@ -220,6 +221,7 @@ test('the fenced calls work without the unknown key: a refusal is the key, not t
   assert.equal(resolveCalendar(elements, undefined, { fallbackToOnly: true })?.id, 'c');
   assert.equal(lookupWorld(index, 'Eknomos', { limit: 1 }).length, 1);
   assert.match(renderElement(elements[0], index, { descMax: 10 }), /Eknomos/);
+  assert.equal(markdownToHtml('**a**', { breaks: true }), markdownToHtml('**a**'));
   assert.equal(buildAskContext(elements, index, { includeRoom: false }).kept.length, 2);
   assert.equal(planPhoto({ width: 10, height: 10, type: 'image/png' }, { maxSide: 5 }).width, 5);
   assert.equal(readWorldFile(writeWorldFile([worldJson], 'w'), { maxBytes: 1e6 }).worldId, 'w');

@@ -117,6 +117,15 @@ export type { OwAddress, OwAddressAt, OwAddressFound, OwAddressReading, OwAddres
 // Element names found in prose: read a world's names once, then find them in any text (it finds, it never writes).
 export { nameFinder } from './name-finder';
 export type { OwNameFound, OwNameFinder, OwNameShared, OwNameFinderOptions, OwNameFindOptions, OwNameCase } from './name-finder';
+// A text field's Markdown drawn by the standard's set (a text field MAY hold CommonMark; a reader that draws
+// draws headings, emphasis and strong, strike, lists, quotes, code, rules, tables and links, never raw HTML,
+// never fetching an image), as HTML; an ow:// link is drawn by the caller's owLink (parseOwLink reads it).
+// Taken byte for byte from Atlas's src/core (8ecb1e74), with the link grammar it reads and a label's escape.
+export { markdownToHtml } from './markdown';
+export { escapeHtmlText } from './prose-markdown';
+export type { MarkdownDrawOptions as OwMarkdownDrawOptions } from './prose-markdown';
+export { markdownLinkSpans, escapeLinkLabel, unescapeLinkLabel } from './markdown-link-label';
+export type { MarkdownLink as OwMarkdownLink } from './markdown-link-label';
 // The Open with menu: the rows that open a world or an element in a tool, each with its word, from the
 // OnlyWorlds tools list (baked at this release as TOOLS).
 export { openersFor } from './openers';

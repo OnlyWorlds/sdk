@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.257.0] - 2026-12-16
+
+- **A text field's Markdown, drawn.** A text field of the 22 types may hold CommonMark, and a reader that draws it draws a fixed set. `markdownToHtml(text, { owLink, breaks })` gives that set as HTML: headings, emphasis and strong, strike, lists, quotes, code, rules, tables, and links on `http` and `https`. It never draws raw HTML and never fetches an image (an image shows as its alt text with its link). An `ow://` address goes to your `owLink(address, labelHtml)`, which `parseOwLink` can read; without one, the label is text. Every character but the marks reaches the output, and a long or hostile text costs its length. `escapeHtmlText`, and the link grammar beside it (`markdownLinkSpans`, `escapeLinkLabel`, `unescapeLinkLabel`, `OwMarkdownLink`), are exported too. The code is Atlas's own drawing, taken unchanged so the two give the same HTML; the name finder keeps its own simpler link reading, held to the Python package's.
+
 ## [4.256.7] - 2026-12-16
 
 - **The image and file tickets name the client.** `createMediaTicket()`, so `uploadImage()` too, and `createFileTicket()`, so `uploadFile()` too, now send `X-OW-Client` with the client's name (`client`, or `sdk` when none is given), as the element writes do. The API document declares the header on `POST /media/ticket` and the 22 `POST /{type}/{id}/files` routes since 16 Dec, and the server names the tool in its record of a ticket refused at a world's daily count. Nothing it answers changes. A browser may send the header there: the server's CORS answer allows it.
