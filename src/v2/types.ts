@@ -2084,7 +2084,8 @@ export interface OwClientConfig {
   agent?: boolean;
   /**
    * This client's own name, sent as `X-OW-Client` on every element write (create, upsert, patch,
-   * delete, editLinks, bulk), on propose, acceptProposal and reviewNewElement, and on no
+   * delete, editLinks, bulk), on propose, acceptProposal and reviewNewElement, on an AI use's call,
+   * on the image and file tickets (createMediaTicket, createFileTicket, since 4.256.7), and on no
    * read. The server stores it on the element as
    * `changed_client`, and on a /changes delete as `deleted_client`, so a reader can tell which tool
    * made a change: `'atlas'`, `'lantern'`, your app's name. Default `'sdk'`.
