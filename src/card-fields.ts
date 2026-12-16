@@ -67,6 +67,26 @@ const INPUT_KEYS = ['type', 'body', 'held', 'names', 'calendar', 'unit'] as cons
 const LEFT_OUT = new Set(['name', 'description', 'image_url']);
 const SCHEMA = FIELD_SCHEMA as unknown as Record<string, Record<string, { type: string }>>;
 
+/** The standard's text fields that keep their one-line meaning. */
+const ONE_LINE = new Set(['name', 'supertype', 'subtype', 'image_url']);
+/** Text fields a program reads, not prose: a map's colour, a pin's type word, a zone's shape. */
+const READ_BY_PROGRAMS = new Set(['map.background_color', 'pin.element_type', 'zone.shape']);
+
+/**
+ * Whether a reader draws this field's value as Markdown (4.261.0): a field `FIELD_SCHEMA` types `text` on the type
+ * (a text field may hold CommonMark; `markdownToHtml` draws it), but for the four that keep their one-line meaning
+ * (`name`, `supertype`, `subtype`, `image_url`) and the three a program reads (`map.background_color`,
+ * `pin.element_type`, `zone.shape`). A Narrative's `story` is drawn. A field the schema does not name for the type (a
+ * custom field, an `x_` key) and a type that is not one of the 22 lowercase keys answer false. One rule for every
+ * reader that draws an element's fields, taken from the first one that drew them.
+ */
+export function isMarkdownField(type: string, field: string): boolean {
+  if (ONE_LINE.has(field) || READ_BY_PROGRAMS.has(`${type}.${field}`)) return false;
+  if (!Object.prototype.hasOwnProperty.call(SCHEMA, type)) return false;
+  const fields = SCHEMA[type];
+  return Object.prototype.hasOwnProperty.call(fields, field) && fields[field].type === 'text';
+}
+
 /** A text field as a card shows it: line ends as `\n`, a line of white space alone blank, a run of blank lines one, trimmed. '' for anything but a string. */
 export function cardLines(v: unknown): string {
   if (typeof v !== 'string') return '';

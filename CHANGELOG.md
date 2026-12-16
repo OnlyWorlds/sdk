@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.261.0] - 2026-12-16
+
+- `isMarkdownField(type, field)` says whether a reader draws a field's value as Markdown: a field the schema types `text` on that type, but for the four that keep their one-line meaning (`name`, `supertype`, `subtype`, `image_url`) and the three a program reads (`map.background_color`, `pin.element_type`, `zone.shape`). A Narrative's `story` is drawn; a custom field, an `x_` key and a type that is not one of the 22 lowercase keys are not. One rule for every reader that draws an element's fields, taken from Atlas's element view, equal to it on every field of the 22 types.
+
 ## [4.260.2] - 2026-12-16
 
 - **`htmlToMarkdown` fills a table's short rows within a bound.** It writes a table with every row filled out to the widest row's cells, so HTML with one wide row over many short ones wrote Markdown that grew as rows times columns: 28 KB (a row of 1,000 cells over 2,000 empty rows) wrote 6 MB. A table now fills at most 65,536 empty cells, row by row, and a row that would pass that is written as it stands: the same HTML writes 215 KB, and no cell is dropped. Tables that fill fewer cells are written as before, so the Kanka import's output is unchanged for them. The Python package's readers answer the same bytes (onlyworlds 0.177.9).

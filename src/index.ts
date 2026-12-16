@@ -129,7 +129,7 @@ export { markdownLinkSpans, escapeLinkLabel, unescapeLinkLabel } from './markdow
 export type { MarkdownLink as OwMarkdownLink } from './markdown-link-label';
 // An element's full card below its name: its fields in FIELD_SCHEMA order, each with its value as a card says it (a
 // date in the world's calendar, a link by its name); one rule for every card, the Waymark's View among them.
-export { cardFields, cardLines, cardCalendar, worldUnit } from './card-fields';
+export { cardFields, cardLines, cardCalendar, worldUnit, isMarkdownField } from './card-fields';
 export type { OwCardField, OwCardFieldLink, OwCardFieldsInput, OwHeldOf } from './card-fields';
 // The Open with menu: the rows that open a world or an element in a tool, each with its word, from the
 // OnlyWorlds tools list (baked at this release as TOOLS).
