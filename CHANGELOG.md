@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.258.1] - 2026-12-16
+
+- `TOOLS` is baked at the tools list's `c49b245`: Windrose's world and element links carry `{from}`, so Windrose can tell a press from onlyworlds.com. `openersFor` and the Waymark fill it as they fill every other row's.
+
 ## [4.258.0] - 2026-12-16
 
 - **An element's full card, its fields.** `cardFields({ type, body, held, names, calendar, unit })` gives what an element's full card says below its name: one row per field of its type that holds a value, in `FIELD_SCHEMA` order, each with its label and its value as a card says it. Text keeps its lines (`cardLines`), a date speaks the world's calendar (`cardCalendar`) or its unit (`worldUnit`), and a link is its target's name, else the world's word for the target's kind with "with no name". A target the caller does not hold is counted, not drawn. `name`, `description`, `image_url` and every key the schema does not name for the type are left out; a field the server trimmed for this reader keeps a row that says so. One rule for every card that shows an element whole, the Waymark's View card among them, taken with the cases of the first card that drew it; the words and the drawing stay each card's.
