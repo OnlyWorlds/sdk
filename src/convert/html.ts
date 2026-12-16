@@ -6,7 +6,8 @@
  * headings, bold, italic, strike, code, links, lists, quotes, rules, images and tables; any other
  * tag is read through to its text. Mentions and other tokens in the text are left as written.
  *
- * Module-internal: not in the package's exports.
+ * Public from `@onlyworlds/sdk/convert` since 4.260.0: `htmlToMarkdown`, `parseHtml`, `htmlTreeToMarkdown` and
+ * `HtmlNode`. The rest is the module's own.
  */
 
 import { HTML5_ENTITIES, INVALID_CHARREFS, INVALID_CODEPOINTS } from './html-entities.generated';
@@ -284,6 +285,7 @@ const attrMap = (attrs: [string, string | null][]): Map<string, string> => {
 
 /** HTML as a forgiving tree: an end tag closes up to its own open tag, a stray one is ignored. */
 export function parseHtml(html: string): HtmlNode {
+  if (typeof html !== 'string') throw new TypeError('parseHtml: html must be a string');
   const root: HtmlNode = { tag: 'root', attrs: new Map(), children: [] };
   const stack = [root];
   const parser = new Parser({
@@ -430,8 +432,20 @@ function block(node: HtmlNode): string {
   return blocks(node).join('\n\n');
 }
 
-/** An export's HTML as Markdown; mentions and other tokens are left as written. */
+/**
+ * A tree from `parseHtml` as Markdown, exactly as `htmlToMarkdown` writes the HTML it was parsed from. For a tool
+ * that changes the tree first (takes a section out, rewrites a link), then writes it. A node that is not a tree is a
+ * TypeError.
+ */
+export function htmlTreeToMarkdown(node: HtmlNode): string {
+  if (node === null || typeof node !== 'object' || typeof node.tag !== 'string' || !Array.isArray(node.children)) {
+    throw new TypeError('htmlTreeToMarkdown: node must be a tree from parseHtml');
+  }
+  return strip(blocks(node).join('\n\n'));
+}
+
+/** An export's HTML as Markdown; mentions and other tokens are left as written. Empty or null HTML is '', and any other value that is not a string a TypeError. */
 export function htmlToMarkdown(html: string | null): string {
-  if (!html) return '';
-  return strip(blocks(parseHtml(html)).join('\n\n'));
+  if (html === null || html === '') return '';
+  return htmlTreeToMarkdown(parseHtml(html));
 }

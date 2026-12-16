@@ -1,6 +1,6 @@
 {
  "about": "Every public name of @onlyworlds/sdk, by exports-map entry, and its deprecation: written by scripts/verify-promise.mjs --write, read by it in CI. A name leaves this file only in a major.",
- "version": "4.259.0",
+ "version": "4.260.0",
  "major": 4,
  "entries": {
   ".": {
@@ -2097,6 +2097,10 @@
   },
   "./convert": {
    "ANY_TYPE": {},
+   "HtmlNode": {},
+   "HtmlNode.attrs": {},
+   "HtmlNode.children": {},
+   "HtmlNode.tag": {},
    "KANKA_MADE_NAMES": {},
    "OwConvertError": {},
    "OwConvertError.reason": {},
@@ -2178,7 +2182,10 @@
    "OwKankaUntagged.tag": {},
    "OwKankaUntagged.why": {},
    "convertKanka": {},
+   "htmlToMarkdown": {},
+   "htmlTreeToMarkdown": {},
    "kankaReportText": {},
+   "parseHtml": {},
    "worldFolderFiles": {}
   },
   "./folder": {

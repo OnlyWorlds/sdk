@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.260.0] - 2026-12-16
+
+- **An export's HTML as Markdown, public.** `@onlyworlds/sdk/convert` now exports the HTML reader the Kanka door uses: `htmlToMarkdown(html)` writes HTML as Markdown the way the Python package's readers do (paragraphs, breaks, headings, emphasis, strike, code, links, lists, quotes, rules, images and tables; any other tag read through to its text), and `parseHtml(html)` with `htmlTreeToMarkdown(node)` do it in two steps, for a tool that changes the tree between them (takes a section out, rewrites a link). The tree is `HtmlNode`: a tag, its attributes as a `Map`, its children as nodes and strings. Two steps write exactly what the one call writes. A value that is not a string, or not a tree, is a `TypeError`; `htmlToMarkdown` still answers `''` for `null` or an empty string.
+
 ## [4.259.1] - 2026-12-16
 
 - **A table's padding is bounded.** `markdownToHtml` pads a table row with fewer cells than its header out to the header's width; a text with a header of many cells over many short rows (a line of `|` alone is a row) drew output that grew as rows times columns: a 48,000-character description drew 360 MB in close to two minutes. The cells padded in are now bounded across the whole text, at 65,536 (markdown-it's bound, which it counts per table): a short row that would pass it ends its table, and the lines from it on are drawn as text, so nothing is dropped. A row with every cell, or more, costs nothing and earns nothing back. Tables that pad fewer cells than that draw as before.

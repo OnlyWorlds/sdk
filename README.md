@@ -148,6 +148,7 @@ if (pasted.kind === 'key') console.log(pasted.keyKind, pasted.demo); // legacy t
 - **A folder as the source.** `folderFetch(entries)` from `@onlyworlds/sdk/folder` lets the same client read a world folder or a world file, with no account and no key. [A world folder as the source](https://docs.onlyworlds.com/docs/development/typescript#a-world-folder-as-the-source)
 - **The MCP tools on a folder.** `folderMcpTools` from `@onlyworlds/sdk/mcp` answers the MCP server's read tools from a world folder, for your own MCP server to carry. [The MCP tools on a world folder](https://docs.onlyworlds.com/docs/development/typescript#the-mcp-tools-on-a-world-folder)
 - **A Kanka export.** `convertKanka(bytes)` from `@onlyworlds/sdk/convert` turns a Kanka JSON export into a world folder's files and a report, in memory, the same folder as the Python package's Kanka import. [Kanka](https://docs.onlyworlds.com/docs/development/python-import#kanka)
+- **HTML as Markdown.** `htmlToMarkdown(html)` from `@onlyworlds/sdk/convert` writes another tool's HTML as Markdown, the way the import doors do; `parseHtml` and `htmlTreeToMarkdown` do it in two steps, so a tool can change the tree between them.
 - **A world as a folder.** `worldFolderFiles(world, elements)` from `@onlyworlds/sdk/convert` writes a world you hold as plain objects (its record, and a list of element bodies per type) as a world folder's files, in memory, the same bytes as the Python package's `write_folder`; `writeWorldFile` packs them into a world file.
 
 ## Reading worlds as a tool
