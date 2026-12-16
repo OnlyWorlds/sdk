@@ -22,7 +22,7 @@
  * footnotes, bare URLs.
  */
 
-import { markdownLinkSpans, type MarkdownLink } from './markdown-link-label';
+import { markdownLinkSpansHeld, type MarkdownLink } from './markdown-link-label';
 
 export interface MarkdownDrawOptions {
   /**
@@ -266,7 +266,7 @@ export function markdownToHtml(text: string, opts: MarkdownDrawOptions = {}): st
       let cur: string[] = [];
       for (const b of body) {
         if (isBlank(b)) { if (cur.length) paras.push(cur.join('\n')); cur = []; }
-        else cur.push(b);
+        else cur.push(b.replace(LEADING_SPACE_RE, ''));
       }
       if (cur.length) paras.push(cur.join('\n'));
       out.push(`<blockquote>${paras.map(p => `<p>${inline(p, true)}</p>`).join('')}</blockquote>`);
@@ -330,7 +330,8 @@ export function markdownToHtml(text: string, opts: MarkdownDrawOptions = {}): st
       }
     }
 
-    para.push(line);
+    // A paragraph line's leading spaces and tabs are not drawn (CommonMark, as the standard's set rules).
+    para.push(line.replace(LEADING_SPACE_RE, ''));
     i++;
   }
   flushPara();
@@ -338,6 +339,9 @@ export function markdownToHtml(text: string, opts: MarkdownDrawOptions = {}): st
 }
 
 interface CodeSpan { start: number; end: number; contentStart: number; contentEnd: number }
+
+/** A line's leading spaces and tabs. */
+const LEADING_SPACE_RE = /^[ \t]+/;
 
 /** The most cells short table rows are padded with in one text, every table together (markdown-it's MAX_AUTOCOMPLETED_CELLS, there per table). */
 const MAX_PADDED_CELLS = 65536;
@@ -391,10 +395,10 @@ function codeSpans(text: string): CodeSpan[] {
  * span inside a kept link is part of it. Both lists are in order and each
  * holds no overlap, so one sweep of two pointers settles them.
  */
-function settleOverlaps(allLinks: MarkdownLink[], codes: CodeSpan[]): { links: MarkdownLink[]; keptCodes: CodeSpan[] } {
+function settleOverlaps(allLinks: MarkdownLink[], codes: CodeSpan[], images: Map<MarkdownLink, MarkdownLink[]>): { links: MarkdownLink[]; keptCodes: CodeSpan[] } {
   const links: MarkdownLink[] = [];
   let cp = 0;
-  for (const l of allLinks) {
+  const consider = (l: MarkdownLink): void => {
     while (cp < codes.length && codes[cp].end <= l.start) cp++;
     let ok = true;
     for (let j = cp; j < codes.length && codes[j].start < l.end; j++) {
@@ -402,7 +406,10 @@ function settleOverlaps(allLinks: MarkdownLink[], codes: CodeSpan[]): { links: M
       if (!(c.start >= l.labelStart && c.end <= l.labelEnd)) { ok = false; break; }
     }
     if (ok) links.push(l);
-  }
+    // A link a code span cuts into is text, and the images its label held are read in its place.
+    else for (const img of images.get(l) ?? []) consider(img);
+  };
+  for (const l of allLinks) consider(l);
   const keptCodes: CodeSpan[] = [];
   let lp = 0;
   for (const c of codes) {
@@ -422,11 +429,23 @@ function drawCode(text: string, span: CodeSpan): string {
   return `<code>${escapeHtmlText(content)}</code>`;
 }
 
-function drawLink(text: string, l: MarkdownLink, image: boolean, opts: MarkdownDrawOptions): string {
-  const label = escapeHtmlText(unescapePunct(text.slice(l.labelStart, l.labelEnd)).split('\n').join(' '));
+/** A link's label as text: escapes read, and each image inside it as its own label (its alt text), as CommonMark draws one. */
+function labelSource(text: string, l: MarkdownLink, images: Map<MarkdownLink, MarkdownLink[]>): string {
+  let out = '';
+  let at = l.labelStart;
+  for (const img of images.get(l) ?? []) {
+    out += unescapePunct(text.slice(at, img.start - 1)) + labelSource(text, img, images);
+    at = img.end;
+  }
+  return out + unescapePunct(text.slice(at, l.labelEnd));
+}
+
+function drawLink(text: string, l: MarkdownLink, image: boolean, opts: MarkdownDrawOptions, images: Map<MarkdownLink, MarkdownLink[]>): string {
+  const source = labelSource(text, l, images);
+  const label = escapeHtmlText(source.split('\n').join(' '));
   const address = text.slice(l.destStart, l.destEnd);
   const mail = MAILTO_RE.test(address) ? address.slice(7) : null;
-  if (mail !== null && !image) return unescapePunct(text.slice(l.labelStart, l.labelEnd)).trim() === mail ? label : `${label} (${escapeHtmlText(mail)})`;
+  if (mail !== null && !image) return source.trim() === mail ? label : `${label} (${escapeHtmlText(mail)})`;
   if (HTTP_RE.test(address)) {
     return `<a href="${escapeHtmlText(address)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
   }
@@ -464,7 +483,8 @@ function renderInline(text: string, opts: MarkdownDrawOptions, breaks: boolean):
   const hold = (html: string): string => `${HELD_OPEN}${held.push(html) - 1}${HELD_CLOSE}`;
 
   const codes = codeSpans(text);
-  const { links, keptCodes } = settleOverlaps(markdownLinkSpans(text), codes);
+  const read = markdownLinkSpansHeld(text);
+  const { links, keptCodes } = settleOverlaps(read.links, codes, read.images);
   const pieces: { start: number; end: number; draw: () => string; link?: MarkdownLink }[] = [
     ...keptCodes.map(c => ({ start: c.start, end: c.end, draw: () => drawCode(text, c) })),
     ...links.map(l => ({ start: l.start, end: l.end, draw: () => '', link: l })),
@@ -480,7 +500,7 @@ function renderInline(text: string, opts: MarkdownDrawOptions, breaks: boolean):
       segEnd = p.start - 1;
     }
     s += scanText(text.slice(last, segEnd), hold, breaks);
-    s += hold(p.link ? drawLink(text, p.link, image, opts) : p.draw());
+    s += hold(p.link ? drawLink(text, p.link, image, opts, read.images) : p.draw());
     last = p.end;
   }
   s += scanText(text.slice(last), hold, breaks);

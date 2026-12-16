@@ -1,0 +1,52 @@
+/**
+ * Two mends to markdownToHtml (4.260.1), each found by the first editor that draws with it:
+ * - a link may hold an image (CommonMark): `[![alt](src) end](url)` is one link whose label draws the image as its
+ *   alt text, never the outer link as source text; markdownLinkSpans reads the whole as one link.
+ * - a paragraph line's leading spaces and tabs are not drawn (CommonMark, as the standard's set was ruled), in a
+ *   quote's paragraphs too.
+ * Runs against the compiled public bundle.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { markdownToHtml, markdownLinkSpans } from '../dist/index.js';
+
+const owLink = (href, label) => `<OW ${href}>${label}</OW>`;
+const A = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+const ID = '01a1d4ef-0000-7000-8000-000000000084';
+
+test('a link that holds an image is one link, its label the image\'s alt text', () => {
+  assert.equal(markdownToHtml('[![alt](https://e.com/p.png) end](https://e.com/u)'), `<p>${A('https://e.com/u', 'alt end')}</p>`);
+  assert.equal(markdownToHtml(`[a ![alt](p) b](ow://character/${ID})`, { owLink }), `<p><OW ow://character/${ID}>a alt b</OW></p>`);
+  // An image inside an image inside a link: each is its alt text.
+  assert.equal(markdownToHtml('[![![a](p)](q) end](https://e.com/u)'), `<p>${A('https://e.com/u', 'a end')}</p>`);
+});
+
+test('markdownLinkSpans reads a link that holds an image whole, and still none overlapping', () => {
+  const t = 'x [![alt](https://e.com/p.png) end](https://e.com/u) y [b](z)';
+  assert.deepEqual(markdownLinkSpans(t).map(l => t.slice(l.start, l.end)), ['[![alt](https://e.com/p.png) end](https://e.com/u)', '[b](z)']);
+});
+
+test('a link still holds no link, and an image alone is drawn as before', () => {
+  assert.equal(markdownToHtml('[a [b](x) c](y)'), '<p>[a b c](y)</p>');
+  assert.equal(markdownToHtml('![img](https://e.com/p.png)'), `<p>${A('https://e.com/p.png', 'img')}</p>`);
+  assert.equal(markdownToHtml('\\![x](https://e.com/p.png)'), `<p>!${A('https://e.com/p.png', 'x')}</p>`);
+});
+
+test('an escaped ! before the inner [ makes it a link, so the outer brackets are prose', () => {
+  const t = '[\\![a](p) end](https://e.com/u)';
+  assert.deepEqual(markdownLinkSpans(t).map(l => t.slice(l.start, l.end)), ['[a](p)']);
+});
+
+test('a link a code span cuts into is text, and the image its label held is still drawn', () => {
+  assert.equal(markdownToHtml('[![a](https://e.com/p.png) `x](y)`'), `<p>[${A('https://e.com/p.png', 'a')} <code>x](y)</code></p>`);
+});
+
+test('a paragraph line\'s leading spaces and tabs are not drawn', () => {
+  assert.equal(markdownToHtml('para\n   indented', { breaks: true }), '<p>para\nindented</p>');
+  assert.equal(markdownToHtml('para\n   indented'), '<p>para indented</p>');
+  assert.equal(markdownToHtml('   lead\n\t\ttab', { breaks: true }), '<p>lead\ntab</p>');
+  assert.equal(markdownToHtml('>  q1\n>    q2', { breaks: true }), '<blockquote><p>q1\nq2</p></blockquote>');
+  // Spaces inside a line, and a hard break's trailing spaces, are the text's.
+  assert.equal(markdownToHtml('a   b\n  c', { breaks: true }), '<p>a   b\nc</p>');
+  assert.equal(markdownToHtml('a  \n   b', { breaks: false }), '<p>a<br>b</p>');
+});

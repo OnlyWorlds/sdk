@@ -5,6 +5,11 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.260.1] - 2026-12-16
+
+- **A link may hold an image.** `[![alt](src) end](url)` was drawn as an image followed by the outer link's source text; it is now one link whose label shows the image as its alt text (`alt end`), as CommonMark reads it. `markdownLinkSpans` reads such a link whole, still in order and none overlapping. A link still holds no link: in `[a [b](x) c](y)` the link is `[b](x)`.
+- **A paragraph line's leading spaces are not drawn.** `markdownToHtml` drew `para\n   indented` with its spaces, which a view with `white-space: pre-wrap` showed; a paragraph line's leading spaces and tabs are now left out, as CommonMark draws them, in a quote's paragraphs too. The set has no indented code block, so a line indented four spaces is a paragraph line like any other. A writer's text is unchanged.
+
 ## [4.260.0] - 2026-12-16
 
 - **An export's HTML as Markdown, public.** `@onlyworlds/sdk/convert` now exports the HTML reader the Kanka door uses: `htmlToMarkdown(html)` writes HTML as Markdown the way the Python package's readers do (paragraphs, breaks, headings, emphasis, strike, code, links, lists, quotes, rules, images and tables; any other tag read through to its text), and `parseHtml(html)` with `htmlTreeToMarkdown(node)` do it in two steps, for a tool that changes the tree between them (takes a section out, rewrites a link). The tree is `HtmlNode`: a tag, its attributes as a `Map`, its children as nodes and strings. Two steps write exactly what the one call writes. A value that is not a string, or not a tree, is a `TypeError`; `htmlToMarkdown` still answers `''` for `null` or an empty string.
