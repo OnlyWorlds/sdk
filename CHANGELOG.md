@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.256.7] - 2026-12-16
+
+- **The image and file tickets name the client.** `createMediaTicket()`, so `uploadImage()` too, and `createFileTicket()`, so `uploadFile()` too, now send `X-OW-Client` with the client's name (`client`, or `sdk` when none is given), as the element writes do. The API document declares the header on `POST /media/ticket` and the 22 `POST /{type}/{id}/files` routes since 16 Dec, and the server names the tool in its record of a ticket refused at a world's daily count. Nothing it answers changes. A browser may send the header there: the server's CORS answer allows it.
+
 ## [4.256.6] - 2026-12-15
 
 ### Changed

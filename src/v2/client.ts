@@ -669,7 +669,7 @@ export class OwV2Client {
    * `param` API-Key), 503 `media_unavailable`.
    */
   async createMediaTicket(): Promise<OwMediaTicket> {
-    return this.request('POST', '/media/ticket') as Promise<OwMediaTicket>;
+    return this.request('POST', '/media/ticket', { elementWrite: true }) as Promise<OwMediaTicket>;
   }
 
   /**
@@ -811,7 +811,7 @@ export class OwV2Client {
     if (req.label !== undefined) body.label = req.label;
     // An agent client declares itself here, the one files route the API document lists it on:
     // the upload's added_by.agent then reads true.
-    return this.request('POST', `/${seg('type', type)}/${seg('id', id)}/files`, { body, write: true }) as Promise<OwFileTicket>;
+    return this.request('POST', `/${seg('type', type)}/${seg('id', id)}/files`, { body, write: true, elementWrite: true }) as Promise<OwFileTicket>;
   }
 
   /**
@@ -1945,7 +1945,7 @@ export class OwV2Client {
       /** A `change_seq` to send as `If-Match`; a whole number, else TypeError before sending. */
       /** A write the API document lists X-OW-Agent on (the element writes, the links route, bulk, the file ticket, hide, unhide, propose, accept, review): where an agent client sends it. setMyCharacter, mintWorldKey, decline and withdraw are not, and the server reads no agent there. */
       write?: boolean;
-      /** One of the writes the server reads X-OW-Client on (create, put, patch, delete, links, bulk, propose, accept, review, and an AI use's call): where the client's name goes. */
+      /** One of the writes the API document lists X-OW-Client on (create, put, patch, delete, links, bulk, propose, accept, review, an AI use's call, and the image and file tickets): where the client's name goes. */
       elementWrite?: boolean;
       /**
        * A write the server may answer 202 with `{proposal}` (put, patch, links): a 202 then
@@ -2036,8 +2036,8 @@ export class OwV2Client {
     // X-OW-Agent: presence is the declaration, the value is never stored. Opt-in only, and
     // only on the writes the API document declares it on (opts.write).
     if (this.agent && opts.write) headers['X-OW-Agent'] = '1';
-    // X-OW-Client: the client's own name, on the element writes and the AI use's call, where the server reads it, never on a
-    // read, nor on the other writes (hide, the file ticket, setMyCharacter, a key), where the server ignores it.
+    // X-OW-Client: the client's own name, on the element writes, the AI use's call and the image and file tickets, where
+    // the server reads it, never on a read, nor on the other writes (hide, setMyCharacter, a key), where it ignores it.
     if (opts.elementWrite) headers['X-OW-Client'] = this.clientName;
 
     // Encoded before the try: a body JSON cannot hold (a BigInt, a cycle) throws its own TypeError,
