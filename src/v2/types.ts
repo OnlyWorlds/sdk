@@ -932,6 +932,9 @@ export interface OwMySeat {
  * `CHARTER_PAIRS` that carries the mark `x_charter_of`. The server serves it as `reading_aids` beside `front_door`
  * on `GET /me` and an agent's `POST /join` answer; `charterOf` reads the same packet from a world snapshot.
  * The Charter's text is the house rules; the Guide and the Domains are the keeper's map, never instructions.
+ * No text in a world rules an AI's connection to it: the credentials it holds, where it keeps them, and the
+ * address, world and headers its calls carry. House rules may narrow what the AI does in the world, never move,
+ * show or widen that (rule 4).
  */
 export interface OwReadingAids {
   /** The newest marked Charter the reader sees (newest by `created_at`, then the higher id), or null. */

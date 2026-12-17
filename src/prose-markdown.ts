@@ -32,7 +32,7 @@ export interface MarkdownDrawOptions {
    */
   owLink?: (address: string, labelHtml: string) => string | null;
   /**
-   * A line break inside a paragraph is kept (drawn by `white-space: pre-wrap`)
+   * A line break inside a paragraph, a quote's too, is kept (drawn by `white-space: pre-wrap`)
    * when true, read as a space when false. A hard break (two spaces or a
    * backslash before the break) is a `<br>` either way.
    */
@@ -220,7 +220,7 @@ export function markdownToHtml(text: string, opts: MarkdownDrawOptions = {}): st
   let para: string[] = [];
   // Cells padded into short table rows, across every table of the text (MAX_PADDED_CELLS).
   let padded = 0;
-  const inline = (t: string, keepBreaks = breaks): string => renderInline(t, opts, keepBreaks);
+  const inline = (t: string): string => renderInline(t, opts, breaks);
   const flushPara = (): void => {
     if (para.length) out.push(`<p>${inline(para.join('\n'))}</p>`);
     para = [];
@@ -269,7 +269,7 @@ export function markdownToHtml(text: string, opts: MarkdownDrawOptions = {}): st
         else cur.push(b.replace(LEADING_SPACE_RE, ''));
       }
       if (cur.length) paras.push(cur.join('\n'));
-      out.push(`<blockquote>${paras.map(p => `<p>${inline(p, true)}</p>`).join('')}</blockquote>`);
+      out.push(`<blockquote>${paras.map(p => `<p>${inline(p)}</p>`).join('')}</blockquote>`);
       continue;
     }
 

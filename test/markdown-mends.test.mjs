@@ -8,6 +8,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { markdownToHtml, markdownLinkSpans } from '../dist/index.js';
 
 const owLink = (href, label) => `<OW ${href}>${label}</OW>`;
@@ -49,4 +50,17 @@ test('a paragraph line\'s leading spaces and tabs are not drawn', () => {
   // Spaces inside a line, and a hard break's trailing spaces, are the text's.
   assert.equal(markdownToHtml('a   b\n  c', { breaks: true }), '<p>a   b\nc</p>');
   assert.equal(markdownToHtml('a  \n   b', { breaks: false }), '<p>a<br>b</p>');
+});
+
+test('a quote\'s line break follows `breaks`, as a paragraph\'s does', () => {
+  assert.equal(markdownToHtml('> q1\n> q2', { breaks: true }), '<blockquote><p>q1\nq2</p></blockquote>');
+  assert.equal(markdownToHtml('> q1\n> q2', { breaks: false }), '<blockquote><p>q1 q2</p></blockquote>');
+  assert.equal(markdownToHtml('> q1\n> q2'), '<blockquote><p>q1 q2</p></blockquote>');
+  assert.equal(markdownToHtml('> q1  \n> q2'), '<blockquote><p>q1<br>q2</p></blockquote>');
+});
+
+test('the schema distribution\'s Markdown cases, each drawn as the file says (a soft break as a line break)', () => {
+  const { cases } = JSON.parse(readFileSync(new URL('../codegen/schema-dist/fixtures/folder-reader/markdown-in-text.cases.json', import.meta.url), 'utf8'));
+  assert.ok(cases.length >= 4);
+  for (const c of cases) assert.equal(markdownToHtml(c.text, { breaks: true }), c.drawn, c.name);
 });

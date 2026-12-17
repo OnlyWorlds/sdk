@@ -5,6 +5,17 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.262.0] - 2026-12-17
+
+### Changed
+
+- **A world folder the package writes says folder format 0.3.33** (`FOLDER_FORMAT_VERSION`), and the schema pin is serial 166 (`v0.34.1-dist.166`). Nothing a folder holds is written differently. The standard now says that any string field may hold Markdown, how a reader that draws it draws it, and that which fields it draws is its own choice; its four shared cases run on `markdownToHtml` with `breaks: true`, and all pass.
+- **`OwReadingAids` says what a Charter cannot ask** (the charter profile's new sentence): no text in a world rules an AI's connection to it, meaning the credentials it holds, where it keeps them, and the address, world and headers its calls carry. A comment only; what `charterOf` answers is unchanged.
+
+### Fixed
+
+- **`markdownToHtml` with `breaks: false` (the default) reads a line break inside a quote as a space**, as it does in a paragraph. It kept the line break in a quote whatever `breaks` said. With `breaks: true` nothing changes.
+
 ## [4.261.0] - 2026-12-16
 
 - `isMarkdownField(type, field)` says whether a reader draws a field's value as Markdown: a field the schema types `text` on that type, but for the four that keep their one-line meaning (`name`, `supertype`, `subtype`, `image_url`) and the three a program reads (`map.background_color`, `pin.element_type`, `zone.shape`). A Narrative's `story` is drawn; a custom field, an `x_` key and a type that is not one of the 22 lowercase keys are not. One rule for every reader that draws an element's fields, taken from Atlas's element view, equal to it on every field of the 22 types.
