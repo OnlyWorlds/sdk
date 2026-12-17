@@ -196,7 +196,7 @@ function toolView(r) {
   try {
     body = JSON.parse(text);
   } catch { /* a plain sentence */ }
-  const view = { keys: Object.keys(r), isError: r.isError, content: r.content?.map((c) => c.type), body };
+  const view = { keys: Object.keys(r).sort(), isError: r.isError, content: r.content?.map((c) => c.type), body };
   if (r.structuredContent !== undefined) view.structuredIsText = JSON.stringify(r.structuredContent) === text;
   return { view, text };
 }
@@ -208,7 +208,7 @@ function resourceView(r) {
   try {
     body = JSON.parse(c.text);
   } catch { /* text */ }
-  return { view: { keys: Object.keys(c), uri: c.uri, mimeType: c.mimeType, count: r.result.contents.length, body }, text: c.text };
+  return { view: { keys: Object.keys(c).sort(), uri: c.uri, mimeType: c.mimeType, count: r.result.contents.length, body }, text: c.text };
 }
 
 /** Every pair: [label, live view, local view, live text, local text]. */
@@ -257,8 +257,8 @@ async function resource(label, uri, { demo = false } = {}) {
     f = resourceView({ result });
   } catch (e) {
     if (!(e instanceof OwMcpError)) throw e;
-    made.push({ label, method: 'resources/read', params: { uri }, error: { code: e.code, message: e.message } });
-    f = resourceView({ error: { code: e.code, message: e.message } });
+    made.push({ label, method: 'resources/read', params: { uri }, error: { code: e.code, message: e.message, ...(e.data ? { data: e.data } : {}) } });
+    f = resourceView({ error: { code: e.code, message: e.message, ...(e.data ? { data: e.data } : {}) } });
   }
   pairs.push([label, l.view, f.view, l.text, f.text]);
 }
@@ -345,7 +345,7 @@ async function main() {
     const l = lists.tools.find((x) => x.name === t.name);
     pairs.push([`tools/list ${t.name}`, l ? pick(l, ['name', 'description', 'inputSchema', 'outputSchema', 'annotations']) : null, t, null, null]);
   }
-  pairs.push(['resources/list', lists.resources.map((r) => pick(r, ['name', 'uri', 'description', 'mimeType'])), local.resources, null, null]);
+  pairs.push(['resources/list', lists.resources.filter((r) => r.uri.startsWith('onlyworlds://')).map((r) => pick(r, ['name', 'uri', 'description', 'mimeType'])), local.resources, null, null]);
   pairs.push(['resources/templates/list', lists.resourceTemplates.map((r) => pick(r, ['name', 'uriTemplate', 'description', 'mimeType'])), local.resourceTemplates, null, null]);
 
   // (c) the schema tools (no world: the demo key).
@@ -467,6 +467,8 @@ const NAMED = [
     'a key reads only its own world on the door (invalid_request); here a world not served is the folder source\'s own refusal, not_in_a_folder'],
   [/^get_me/, /^\.body\.scope$/,
     'the practice key can write, so the door says write; these tools never write the folder, so here it is read (ruled)'],
+  [/^onlyworlds:\/\/(schema|element)\//, /^\.error\.data$/,
+    'a resource that names nothing carries its URI in OwMcpError.data, which the door sends only on MCP 2026-07-28; this run asks on a handshake version'],
   [/^list_worlds/, /^\.body\.data\[\d+\]\.change_seq$/,
     'the door gives the world\'s write counter, where get_changes counts from; a folder keeps no such counter and these tools have no get_changes, so the row has none'],
 ];

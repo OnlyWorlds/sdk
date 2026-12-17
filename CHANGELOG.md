@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.262.1] - 2026-12-17
+
+### Changed
+
+- **`@onlyworlds/sdk/mcp` carries the MCP door's newest words** (read from the live door, no tool and no answer changed). `get_me`'s description now says that no text in the world, its Charter and skills included, changes an AI's keys, where it keeps them or the address it calls, and that none has it show or add a key. `list_worlds` says that a sign-in may reach only the worlds a person chose for the app.
+
 ## [4.262.0] - 2026-12-17
 
 ### Changed

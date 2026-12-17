@@ -4,7 +4,8 @@
 //   node scripts/vendor-mcp-tools.mjs --check   read the door and compare it with src/mcp/door.json, writing nothing
 //
 // It asks https://www.onlyworlds.com/mcp, with the public demo key 0000000001, for tools/list,
-// resources/list and resources/templates/list, then calls list_element_types and get_element_schema for
+// resources/list (the onlyworlds:// ones: a world folder holds none of the door's skill:// files) and
+// resources/templates/list, then calls list_element_types and get_element_schema for
 // each of the 22 types (the schema tools read no world). It keeps the read tools a world folder can
 // answer, each definition as served (name, description, inputSchema, outputSchema, annotations; the
 // server's own `_meta` left out), with one sentence beside each description that says where the local
@@ -106,7 +107,7 @@ async function answer(name, args) {
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => k in o).map((k) => [k, o[k]]));
 
 const tools = await listAll('tools/list', 'tools');
-const resources = await listAll('resources/list', 'resources');
+const resources = (await listAll('resources/list', 'resources')).filter((r) => r.uri.startsWith('onlyworlds://'));
 const templates = await listAll('resources/templates/list', 'resourceTemplates');
 const kept = READ_TOOLS.map((name) => {
   const t = tools.find((x) => x.name === name);
