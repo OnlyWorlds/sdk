@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.263.0] - 2026-12-17
+
+### Added
+
+- **`markdownLinkReading(text)`: a text's links, the images their labels hold and the `[` of each `]`, from one pass.** `links` is what `markdownLinkSpans` gives; `images` maps a link to the images in its label; `openerOf(close)` is the offset of the `[` paired with the `]` at that offset, or -1 when there is none or no link can open there. For a tool that counts a text's words or takes a link out of it, and must read links as `markdownToHtml` draws them. Its type is `OwMarkdownLinkReading`.
+
 ## [4.262.1] - 2026-12-17
 
 ### Changed

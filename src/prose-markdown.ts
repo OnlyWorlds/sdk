@@ -22,7 +22,7 @@
  * footnotes, bare URLs.
  */
 
-import { markdownLinkSpansHeld, type MarkdownLink } from './markdown-link-label';
+import { markdownLinkReading, type MarkdownLink } from './markdown-link-label';
 
 export interface MarkdownDrawOptions {
   /**
@@ -395,7 +395,7 @@ function codeSpans(text: string): CodeSpan[] {
  * span inside a kept link is part of it. Both lists are in order and each
  * holds no overlap, so one sweep of two pointers settles them.
  */
-function settleOverlaps(allLinks: MarkdownLink[], codes: CodeSpan[], images: Map<MarkdownLink, MarkdownLink[]>): { links: MarkdownLink[]; keptCodes: CodeSpan[] } {
+function settleOverlaps(allLinks: MarkdownLink[], codes: CodeSpan[], images: ReadonlyMap<MarkdownLink, readonly MarkdownLink[]>): { links: MarkdownLink[]; keptCodes: CodeSpan[] } {
   const links: MarkdownLink[] = [];
   let cp = 0;
   const consider = (l: MarkdownLink): void => {
@@ -430,7 +430,7 @@ function drawCode(text: string, span: CodeSpan): string {
 }
 
 /** A link's label as text: escapes read, and each image inside it as its own label (its alt text), as CommonMark draws one. */
-function labelSource(text: string, l: MarkdownLink, images: Map<MarkdownLink, MarkdownLink[]>): string {
+function labelSource(text: string, l: MarkdownLink, images: ReadonlyMap<MarkdownLink, readonly MarkdownLink[]>): string {
   let out = '';
   let at = l.labelStart;
   for (const img of images.get(l) ?? []) {
@@ -440,7 +440,7 @@ function labelSource(text: string, l: MarkdownLink, images: Map<MarkdownLink, Ma
   return out + unescapePunct(text.slice(at, l.labelEnd));
 }
 
-function drawLink(text: string, l: MarkdownLink, image: boolean, opts: MarkdownDrawOptions, images: Map<MarkdownLink, MarkdownLink[]>): string {
+function drawLink(text: string, l: MarkdownLink, image: boolean, opts: MarkdownDrawOptions, images: ReadonlyMap<MarkdownLink, readonly MarkdownLink[]>): string {
   const source = labelSource(text, l, images);
   const label = escapeHtmlText(source.split('\n').join(' '));
   const address = text.slice(l.destStart, l.destEnd);
@@ -483,7 +483,7 @@ function renderInline(text: string, opts: MarkdownDrawOptions, breaks: boolean):
   const hold = (html: string): string => `${HELD_OPEN}${held.push(html) - 1}${HELD_CLOSE}`;
 
   const codes = codeSpans(text);
-  const read = markdownLinkSpansHeld(text);
+  const read = markdownLinkReading(text);
   const { links, keptCodes } = settleOverlaps(read.links, codes, read.images);
   const pieces: { start: number; end: number; draw: () => string; link?: MarkdownLink }[] = [
     ...keptCodes.map(c => ({ start: c.start, end: c.end, draw: () => drawCode(text, c) })),

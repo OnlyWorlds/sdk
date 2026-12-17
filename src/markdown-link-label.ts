@@ -273,24 +273,35 @@ export function markdownLinkSpans(text: string): MarkdownLink[] {
   return walk(text).links;
 }
 
-/** The links as `markdownLinkSpans` reads them, and the images each one's label holds. Module-internal (the drawing's). */
-export function markdownLinkSpansHeld(text: string): { links: MarkdownLink[]; images: Map<MarkdownLink, MarkdownLink[]> } {
-  if (!text || text.indexOf('](') === -1) return { links: [], images: new Map() };
-  const { links, images } = walk(text);
-  return { links, images };
+/** What one pass over a text reads of its links (`markdownLinkReading`). */
+export interface MarkdownLinkReading {
+  /** Every link, as `markdownLinkSpans` gives them: in order, none overlapping. An image on its own is here too, from its `[`. */
+  links: MarkdownLink[];
+  /**
+   * For a link whose label holds images (`[![alt](src) end](target)`), those images, in order; a link that holds
+   * none has no entry. The key is the link's own object in `links`. The images are part of the label and not in
+   * `links`; one whose alt text holds images has an entry of its own.
+   */
+  images: ReadonlyMap<MarkdownLink, readonly MarkdownLink[]>;
+  /**
+   * The offset of the `[` the grammar pairs with the `]` at offset `close`, or -1: the `]` is escaped, inside a
+   * target, pairs with none, or pairs with one that can open no link (a link closed after it). It does not ask
+   * whether a target follows, so a label is found even before a target the grammar would not read.
+   */
+  openerOf(close: number): number;
 }
 
 /**
- * A reader of the label openers, for a text that is read many times at many
- * `]`s (the share scrub): `openerOf(close)` is the `[` the grammar pairs with
- * the `]` at `close`, or -1 when it pairs with none or with an inactive one
- * (it is prose). The pairing does not ask whether a target follows, so a
- * label is found even before a target the grammar would not read whole.
+ * Every link in a text, the images each label holds and the `[` of each `]`, from one pass: for a tool that
+ * counts a text's words, edits its links or takes one out, and must read them as `markdownToHtml` draws them.
+ * Code spans are not read, as in `markdownLinkSpans`.
  */
-export function labelOpeners(text: string): (close: number) => number {
-  let openers: Map<number, number> | null = null;
-  return close => {
-    if (openers === null) openers = walk(text).openers;
-    return openers.get(close) ?? -1;
+export function markdownLinkReading(text: string): MarkdownLinkReading {
+  // A text with no `](` holds no link: its brackets are paired only when one is asked for.
+  let read: Walk | null = text && text.indexOf('](') !== -1 ? walk(text) : null;
+  return {
+    links: read?.links ?? [],
+    images: read?.images ?? new Map(),
+    openerOf: (close) => (text ? (read ??= walk(text)).openers.get(close) ?? -1 : -1),
   };
 }

@@ -125,8 +125,8 @@ export type { OwNameFound, OwNameFinder, OwNameShared, OwNameFinderOptions, OwNa
 export { markdownToHtml } from './markdown';
 export { escapeHtmlText } from './prose-markdown';
 export type { MarkdownDrawOptions as OwMarkdownDrawOptions } from './prose-markdown';
-export { markdownLinkSpans, escapeLinkLabel, unescapeLinkLabel } from './markdown-link-label';
-export type { MarkdownLink as OwMarkdownLink } from './markdown-link-label';
+export { markdownLinkSpans, markdownLinkReading, escapeLinkLabel, unescapeLinkLabel } from './markdown-link-label';
+export type { MarkdownLink as OwMarkdownLink, MarkdownLinkReading as OwMarkdownLinkReading } from './markdown-link-label';
 // An element's full card below its name: its fields in FIELD_SCHEMA order, each with its value as a card says it (a
 // date in the world's calendar, a link by its name); one rule for every card, the Waymark's View among them.
 export { cardFields, cardLines, cardCalendar, worldUnit, isMarkdownField } from './card-fields';
