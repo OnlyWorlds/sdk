@@ -160,7 +160,13 @@ function listItem(line: string): ListItem | null {
   }
   const after = line[k];
   if (after !== undefined && after !== ' ' && after !== '\t') return null;
-  return { ordered, start, text: line.slice(k).trim() };
+  return { ordered, start, text: itemLine(line.slice(k)) };
+}
+
+/** A list item's line: trimmed, but for the two spaces at its end that make a hard break when another line follows. */
+function itemLine(line: string): string {
+  const t = line.trim();
+  return t !== '' && line.endsWith('  ') ? `${t}  ` : t;
 }
 
 /**
@@ -290,12 +296,12 @@ export function markdownToHtml(text: string, opts: MarkdownDrawOptions = {}): st
           continue;
         }
         if (fenceOpen(l) || heading(l) || quoteContent(l) !== null) break;
-        items[items.length - 1].push(l.trim());
+        items[items.length - 1].push(itemLine(l));
         i++;
       }
       const tag = item.ordered ? 'ol' : 'ul';
       const start = item.ordered && item.start !== 1 ? ` start="${item.start}"` : '';
-      out.push(`<${tag}${start}>${items.map(it => `<li>${inline(it.filter(x => x !== '').join('\n'))}</li>`).join('')}</${tag}>`);
+      out.push(`<${tag}${start}>${items.map(it => `<li>${inline(it.filter(x => x !== '').join('\n').trimEnd())}</li>`).join('')}</${tag}>`);
       continue;
     }
 
@@ -355,8 +361,10 @@ function isEscaped(text: string, at: number): boolean {
 }
 
 /**
- * Code spans: a backtick run opens (not escaped), the next run of the same
- * length closes. One walk over the runs, a forward pointer per length.
+ * Code spans: a backtick run opens, the next run of the same length closes.
+ * A backslash takes the first backtick of a run as text, so an escaped run
+ * opens with what is left of it; it closes whole, since a backslash inside
+ * code is text. One walk over the runs, a forward pointer per length.
  */
 function codeSpans(text: string): CodeSpan[] {
   const runs: { at: number; len: number; escaped: boolean }[] = [];
@@ -374,16 +382,17 @@ function codeSpans(text: string): CodeSpan[] {
   const spans: CodeSpan[] = [];
   let r = 0;
   while (r < runs.length) {
-    const open = runs[r];
-    if (open.escaped) { r++; continue; }
-    const same = byLen.get(open.len)!;
-    let p = pointer.get(open.len) ?? 0;
+    const at = runs[r].escaped ? runs[r].at + 1 : runs[r].at;
+    const len = runs[r].escaped ? runs[r].len - 1 : runs[r].len;
+    const same = byLen.get(len);
+    if (same === undefined) { r++; continue; }
+    let p = pointer.get(len) ?? 0;
     while (p < same.length && same[p] <= r) p++;
-    pointer.set(open.len, p);
+    pointer.set(len, p);
     if (p >= same.length) { r++; continue; }
     const closeIdx = same[p];
     const close = runs[closeIdx];
-    spans.push({ start: open.at, end: close.at + close.len, contentStart: open.at + open.len, contentEnd: close.at });
+    spans.push({ start: at, end: close.at + close.len, contentStart: at + len, contentEnd: close.at });
     r = closeIdx + 1;
   }
   return spans;

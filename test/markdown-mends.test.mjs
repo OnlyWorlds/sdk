@@ -78,3 +78,24 @@ test('a web link with no words shows its address as its text (4.264.0)', () => {
   assert.equal(markdownToHtml('[](mailto:a@e.com)'), '<p>a@e.com</p>');
   assert.equal(markdownToHtml('[ ](mailto:a@e.com)'), '<p>a@e.com</p>');
 });
+
+test('a code span opens with what an escaped backtick leaves of its run', () => {
+  // The expected output is CommonMark's (micromark's), within the set.
+  assert.equal(markdownToHtml('x \\``a` y'), '<p>x `<code>a</code> y</p>');
+  assert.equal(markdownToHtml('\\```a`` b'), '<p>`<code>a</code> b</p>');
+  // No closer of the length that is left: text. An escaped lone backtick opens nothing.
+  assert.equal(markdownToHtml('\\``b``'), '<p>``b``</p>');
+  assert.equal(markdownToHtml('\\`a`'), '<p>`a`</p>');
+  // Inside code a backslash is text, so an escaped run still closes whole.
+  assert.equal(markdownToHtml('``a\\`` b'), '<p><code>a\\</code> b</p>');
+});
+
+test('a hard break inside a list item is drawn, with breaks or without', () => {
+  for (const breaks of [false, true]) {
+    assert.equal(markdownToHtml('- one  \n  two', { breaks }), '<ul><li>one<br>two</li></ul>');
+    assert.equal(markdownToHtml('1. a\n   b  \n   c', { breaks }), `<ol><li>a${breaks ? '\n' : ' '}b<br>c</li></ol>`);
+    assert.equal(markdownToHtml('- one\\\n  two', { breaks }), '<ul><li>one<br>two</li></ul>');
+    // Two spaces at an item's end break nothing.
+    assert.equal(markdownToHtml('- one  \n- two  ', { breaks }), '<ul><li>one</li><li>two</li></ul>');
+  }
+});
