@@ -6,10 +6,12 @@
 //
 // No inline style anywhere, as in the fan-out: every node is built with classes.
 
-import { cardCalendar, cardFields, cardLines, worldUnit, type OwCardField } from '../card-fields';
+import { cardCalendar, cardFields, cardLines, isMarkdownField, worldUnit, type OwCardField } from '../card-fields';
+import { isHiddenMark } from '../marks';
 import { markdownToHtml } from '../markdown';
 import { typeWord } from '../names';
 import { refuseUnknownOptions } from '../options';
+import { handsOnAsProposed } from '../review';
 import type { OwWaymarkShown, OwWaymarkView } from '../waymark/index';
 
 /** An element the surface can name but not show: its type, its name, and its own page when it has one. */
@@ -32,6 +34,8 @@ export interface OwWaymarkCardOptions {
 
 const OPTION_KEYS = ['world', 'elements', 'named'] as const;
 const KNOWN_OF = 'Known of: some of it is not shown to you';
+const HIDDEN = 'Hidden from others';
+const PROPOSED = 'Proposed, waits for review';
 const TRIMMED = 'Some may be left out for you';
 const NOT_HELD = 'This page no longer holds this element.';
 
@@ -54,14 +58,15 @@ function pageAddress(href: unknown): string | null {
 
 /**
  * The card of the Waymark's View row, for `mountWaymark`'s `view` option: an element's kind and name, its
- * description drawn as Markdown (`markdownToHtml`), then every field of its type that holds a value, in
- * `FIELD_SCHEMA` order and in its spoken form (`cardFields`), and Close.
+ * description, then every field of its type that holds a value, in `FIELD_SCHEMA` order and in its spoken form
+ * (`cardFields`), and Close. The description and every field `isMarkdownField` names (a Narrative's `story` among
+ * them) are drawn as Markdown (`markdownToHtml`), in the stylesheet's own look wherever the mark stands.
  *
  * It shows what it is handed and reads nothing itself: `elements` is what this reader was served. A link to an
  * element in `elements` is a button that moves the card there; to one in `named`, a link to its page, or its name
  * alone when it has no `href`; the rest are counted, "2 not shown here". The count is of the ids the served body
  * names: an id the server left out of the body is never counted. A body marked `known_of` says some of it is not
- * shown, and a field the server trimmed (`x_served_trimmed`) says some may be left out.
+ * shown, one that is hidden (`hidden`) or proposed (`x_review_proposed`) says which, and a field the server trimmed (`x_served_trimmed`) says some may be left out.
  *
  * `world`, `elements` and `named` may each be a function, asked at every press of View and every press that moves
  * the card, never at the mount. With `elements` a Map, an element that is not in it has no View row; with a
@@ -121,17 +126,20 @@ export function waymarkCard(options: OwWaymarkCardOptions): OwWaymarkView {
     heading.appendChild(words);
     head.appendChild(heading);
     if (body?.known_of === true) head.appendChild(el('div', 'muted', KNOWN_OF));
+    if (body !== null && isHiddenMark(body)) head.appendChild(el('div', 'muted', HIDDEN));
+    if (body !== null && handsOnAsProposed(body)) head.appendChild(el('div', 'muted', PROPOSED));
 
     const main = el('div', 'body');
-    const description = cardLines(body?.description);
-    if (description !== '') {
-      const text = el('div', 'text');
+    const drawn = (text: string): HTMLElement => {
+      const node = el('div', 'text');
       // markdownToHtml writes every character of the text escaped but its own marks, so what is parsed here is the package's markup alone.
-      const drawn = doc.createElement('template');
-      drawn.innerHTML = markdownToHtml(description, { breaks: true });
-      text.appendChild(drawn.content);
-      main.appendChild(text);
-    }
+      const html = doc.createElement('template');
+      html.innerHTML = markdownToHtml(text, { breaks: true });
+      node.appendChild(html.content);
+      return node;
+    };
+    const description = cardLines(body?.description);
+    if (description !== '') main.appendChild(drawn(description));
     const rows = body === null ? [] : cardFields({
       type, body, names: (w as { x_names?: unknown } | null)?.x_names, calendar: cardCalendar(w, bodies), unit: worldUnit(w),
       held: (x) => {
@@ -143,7 +151,7 @@ export function waymarkCard(options: OwWaymarkCardOptions): OwWaymarkView {
     });
     const value = (r: OwCardField): HTMLElement => {
       const dd = el('dd', 'value');
-      if (r.kind === 'text') dd.appendChild(el('span', 'lines', r.text));
+      if (r.kind === 'text') dd.appendChild(isMarkdownField(type, r.field) ? drawn(r.text) : el('span', 'lines', r.text));
       else if (r.kind === 'value') dd.appendChild(el('span', 'plain', r.text));
       for (const l of r.links) {
         const title = doc.createElement('bdi');

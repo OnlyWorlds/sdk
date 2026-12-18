@@ -72,7 +72,64 @@
   outline-offset: -2px;
 }
 
-/* The description, as markdownToHtml draws it. */
+/* A text as markdownToHtml draws it (`#` is an h3, `##` an h4, down to h6). The card stands inside the page's own
+   parts, whose rules for headings, lists and paragraphs would reach in, so each tag's look is said here. */
+.ow-waymark__card .ow-waymark__card-text :is(h3, h4, h5, h6) {
+  display: block;
+  margin: 12px 0 4px;
+  padding: 0;
+  border: 0;
+  color: var(--ow-waymark-text);
+  font: 600 14px/1.35 var(--ow-waymark-font, system-ui, 'Segoe UI', sans-serif);
+  letter-spacing: normal;
+  text-align: inherit;
+  text-transform: none;
+}
+.ow-waymark__card .ow-waymark__card-text :is(h3, h4) {
+  font-size: 15px;
+}
+.ow-waymark__card .ow-waymark__card-text :is(p, ul, ol, blockquote, pre) {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ow-waymark-text);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: inherit;
+}
+.ow-waymark__card .ow-waymark__card-text :is(ul, ol) {
+  display: block;
+  padding-left: 20px;
+}
+.ow-waymark__card .ow-waymark__card-text ul {
+  list-style: disc;
+}
+.ow-waymark__card .ow-waymark__card-text ol {
+  list-style: decimal;
+}
+.ow-waymark__card .ow-waymark__card-text li {
+  display: list-item;
+  min-height: 0;
+  margin: 0 0 2px;
+  padding: 0;
+  border: 0;
+  color: var(--ow-waymark-text);
+  font-size: 14px;
+}
+.ow-waymark__card .ow-waymark__card-text blockquote {
+  padding-left: 10px;
+  border-left: 2px solid var(--ow-waymark-line);
+}
+.ow-waymark__card .ow-waymark__card-text pre {
+  overflow-x: auto;
+}
+.ow-waymark__card .ow-waymark__card-text :is(th, td) {
+  padding: 2px 8px 2px 0;
+  color: var(--ow-waymark-text);
+  font-size: 13px;
+  text-align: left;
+}
 .ow-waymark__card-text {
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -83,10 +140,10 @@
 .ow-waymark__card-text blockquote {
   white-space: pre-line;
 }
-.ow-waymark__card-text > :first-child {
+.ow-waymark__card .ow-waymark__card-text > :first-child {
   margin-top: 0;
 }
-.ow-waymark__card-text > :last-child {
+.ow-waymark__card .ow-waymark__card-text > :last-child {
   margin-bottom: 0;
 }
 .ow-waymark__card-text a {
@@ -123,6 +180,10 @@
   margin: 0;
   line-height: 1.45;
   overflow-wrap: anywhere;
+}
+.ow-waymark__card-value > .ow-waymark__card-text {
+  flex: 1 1 100%;
+  min-width: 0;
 }
 .ow-waymark__card-lines {
   white-space: pre-line;

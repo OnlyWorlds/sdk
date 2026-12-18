@@ -5,6 +5,17 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.266.0] - 2026-12-18
+
+### Changed
+
+- **The View card (`@onlyworlds/sdk/waymark-card`) draws every Markdown field as Markdown.** Each text field `isMarkdownField` names is drawn as the description is, a Narrative's `story` among them; they were shown as typed. `supertype` and `subtype` are still words.
+- **An element marked hidden or proposed says so under its name**: "Hidden from others", "Proposed, waits for review". The card said neither, so a proposal handed to it read as agreed.
+
+### Fixed
+
+- **`waymark-card.css` says the look of the text's headings, lists, quotes and paragraphs.** It said none, so the rules of the page around the mark reached into the card: a `#` in a description could stand larger than the element's name.
+
 ## [4.265.1] - 2026-12-18
 
 ### Changed

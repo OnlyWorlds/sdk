@@ -94,7 +94,8 @@ test('the card draws cardFields\' rows in their order, each in its spoken value,
   assert.deepEqual(shownRows(m), want.map((r) => [r.field, r.label]));
   assert.equal(row(m, 'birth_date').textContent, 'Year 312');
   assert.equal(row(m, 'height').textContent, '180');
-  assert.equal(row(m, 'physicality').querySelector('.ow-waymark__card-lines').textContent, 'Tall.\nSalt-greyed.');
+  assert.equal(row(m, 'physicality').querySelector('.ow-waymark__card-text p').textContent, 'Tall.\nSalt-greyed.');
+  assert.equal(row(m, 'supertype').querySelector('.ow-waymark__card-lines').textContent, 'Keeper', 'a one-line field is words, never Markdown');
   assert.equal(m.q('.ow-waymark__card-kind').textContent, 'Character');
   assert.ok(!m.card$().textContent.includes('mine') && !m.card$().textContent.includes('a.png'));
 });
@@ -112,6 +113,44 @@ test('the description is drawn as Markdown, and HTML in it is text', () => {
   assert.equal(m.window.getComputedStyle(text.querySelector('p')).whiteSpace, 'pre-line');
   assert.ok(text.querySelector('img') === null);
   assert.ok(text.textContent.includes('<img src=x onerror=alert(1)>'));
+});
+
+test('a Narrative\'s story is drawn as Markdown, and a one-line field keeps its marks as typed', () => {
+  const letter = { id: ADA.id, type: 'narrative', name: 'A letter', supertype: '**Message**', story: '## What moves\n\n**Freight**, and:\n\n- salt\n- rope' };
+  const m = mounted({ world: WORLD, elements: new Map([[letter.id, letter]]) });
+  m.view();
+  const story = row(m, 'story');
+  assert.equal(story.querySelector('h4').textContent, 'What moves');
+  assert.equal(story.querySelector('strong').textContent, 'Freight');
+  assert.deepEqual([...story.querySelectorAll('li')].map((n) => n.textContent), ['salt', 'rope']);
+  assert.equal(row(m, 'supertype').textContent, '**Message**');
+});
+
+test('a hidden element and a proposed one say so under the name', () => {
+  const said = (extra) => {
+    const m = mounted({ world: WORLD, elements: new Map([[ADA.id, { ...ADA, ...extra }]]) });
+    m.view();
+    return [...m.card$().querySelectorAll('.ow-waymark__card-head .ow-waymark__card-muted')].map((n) => n.textContent);
+  };
+  assert.deepEqual(said({}), []);
+  assert.deepEqual(said({ hidden: false, x_review_proposed: null }), [], 'a mark that is not set says nothing');
+  assert.deepEqual(said({ hidden: true }), ['Hidden from others']);
+  assert.deepEqual(said({ x_review_proposed: { by: 'Bob' } }), ['Proposed, waits for review']);
+  assert.deepEqual(said({ hidden: true, x_review_proposed: { by: 'Bob' } }), ['Hidden from others', 'Proposed, waits for review']);
+});
+
+test('the page\'s own rules for headings, lists and paragraphs do not reach the text', () => {
+  const body = { ...ADA, description: '# One\n\n### Three\n\nWords.\n\n- a\n\n> q' };
+  const m = mounted({ world: WORLD, elements: new Map([[ADA.id, body]]) });
+  const sheet = (css) => { const s = m.doc.createElement('style'); s.textContent = css; m.doc.head.appendChild(s); };
+  for (const f of ['waymark.css', 'waymark-card.css']) sheet(readFileSync(fileURLToPath(new URL(`../dist/${f}`, import.meta.url)), 'utf8'));
+  sheet('main h3, main h5 { font-size: 28px; text-transform: uppercase; color: rgb(1, 2, 3); margin: 40px } main ul { list-style: none; padding: 0 } main li { display: flex } main p { font-size: 20px }');
+  m.view();
+  const css = (s, k) => m.window.getComputedStyle(m.q(`.ow-waymark__card-text ${s}`))[k];
+  assert.deepEqual([css('h3', 'fontSize'), css('h5', 'fontSize'), css('p', 'fontSize')], ['15px', '14px', '14px']);
+  assert.deepEqual([css('h3', 'textTransform'), css('h5', 'marginTop'), css('ul', 'paddingLeft'), css('li', 'display')], ['none', '12px', '20px', 'list-item']);
+  assert.equal(css('h3', 'color'), m.window.getComputedStyle(m.card$()).color);
+  assert.notEqual(css('h3', 'color'), 'rgb(1, 2, 3)');
 });
 
 test('a link it holds moves the card there; one it can only name goes to its page or is words; the rest are counted', () => {
