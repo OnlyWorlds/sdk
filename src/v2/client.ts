@@ -2165,9 +2165,12 @@ function proposalsPath(type: string, id: string): string {
  * A 202 on a write that may become a proposal: an OwProposedError carrying the row.
  * A 202 whose body holds no proposal is an OwApiError with status 202 and the body as `detail`:
  * the client never hands back a body that is not the element, and never makes up a proposal.
+ * A 202 whose body is lost while it is read throws `OwNetworkError` (since 4.264.1), as any other
+ * answer's does: the server may have made the proposal, so the caller looks again rather than read
+ * "no proposal" into a body it never saw.
  */
 async function proposedFromResponse(res: Response, method: string, path: string): Promise<OwApiError> {
-  const body = await readJsonBody(res);
+  const body = jsonOrNull(await bodyOf(res, 'text', `OnlyWorlds request failed: ${method} ${path}`));
   const proposal = body && typeof body === 'object' ? (body as { proposal?: unknown }).proposal : undefined;
   if (!proposal || typeof proposal !== 'object') {
     return new OwApiError(202, null, `${method} ${path} answered 202 without a proposal: the write was not applied, and the answer is not an element`, null, body);
@@ -2355,7 +2358,15 @@ async function endAuthSession(fetchImpl: typeof globalThis.fetch, auth: string, 
 /** A body as JSON, or null when it is empty or not JSON (allauth can answer with an HTML page). */
 async function readJsonBody(res: Response): Promise<unknown> {
   try {
-    const text = await res.text();
+    return jsonOrNull(await res.text());
+  } catch {
+    return null;
+  }
+}
+
+/** A text as JSON, or null when it is empty or not JSON. */
+function jsonOrNull(text: string): unknown {
+  try {
     return text ? JSON.parse(text) : null;
   } catch {
     return null;

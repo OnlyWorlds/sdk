@@ -2022,12 +2022,14 @@ test('an answer lost while its body is read throws OwNetworkError, never fetch\'
     [dropped, 200, (c) => c.get('character', 'x')],
     [aborted, 200, (c) => c.get('character', 'x')],
     [dropped, 204, (c) => c.delete('character', 'x')],
+    [dropped, 202, (c) => c.patch('character', 'x', { name: 'n' })],
+    [aborted, 202, (c) => c.patch('character', 'x', { name: 'n' })],
   ]) {
     const client = new OwV2Client({ apiKey: 'ow_w_test', apiPin: '1234', fetch: lost(cause, status) });
     const err = await call(client).then(() => assert.fail('expected a throw'), (e) => e);
     assert.ok(err instanceof OwNetworkError && !(err instanceof TypeError), `${status} ${cause.name}: ${err}`);
     assert.equal(err.cause2, cause);
-    assert.match(err.message, /^OnlyWorlds request failed: (GET|DELETE) \/character\/x\/?; the answer was lost while it was read$/);
+    assert.match(err.message, /^OnlyWorlds request failed: (GET|DELETE|PATCH) \/character\/x\/?; the answer was lost while it was read$/);
   }
   const notJson = new SyntaxError('Unexpected token < in JSON');
   const client = new OwV2Client({ apiKey: 'ow_w_test', apiPin: '1234', fetch: lost(notJson) });

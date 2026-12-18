@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.264.1] - 2026-12-18
+
+### Fixed
+
+- **A write held as a proposal whose answer is lost while it is read throws `OwNetworkError`.** `patch`, `put` and `editLinks` read a 202's body leniently, so a connection dropped mid-body came back as an `OwApiError` with status 202, "answered 202 without a proposal: the write was not applied", while the server may have made the proposal. It now throws `OwNetworkError`, as a lost answer does on every other read since 4.223.1, so the caller looks again. A 202 whose body arrives whole but holds no proposal is still that `OwApiError`.
+
 ## [4.264.0] - 2026-12-18
 
 ### Changed
