@@ -2,9 +2,9 @@
  * A text field's Markdown, drawn by the standard's set (OnlyWorlds: a text
  * field MAY hold CommonMark; a reader that draws draws at most headings,
  * emphasis and strong, strike, lists, quotes, code, rules, tables, and links
- * on http, https and ow://; never raw HTML; never fetches an image, which
- * shows as its alt text with its link; a reader that does not draw shows the
- * text as it is).
+ * on http, https and ow://; raw HTML is shown as text; a link to any other
+ * address is no link, its label still shown; an image is never fetched and
+ * shows as its alt text; a reader that does not draw shows the text as it is).
  *
  * Pure: no DOM, no state; the one import is the link grammar. The caller
  * draws an `ow://` link (`owLink`), since what an element address names is

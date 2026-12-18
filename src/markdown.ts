@@ -14,8 +14,8 @@ const OW_ADDRESS = /^ow:\/\//i;
 
 /**
  * A text field's Markdown drawn by the standard's set, as HTML: headings, emphasis and strong, strike, lists, quotes,
- * code, rules, tables, and links on http and https; never raw HTML, and never an image fetched (its alt text with its
- * link). An `ow://` address goes to `opts.owLink(address, labelHtml)`, which returns the HTML to draw or null for the
+ * code, rules, tables, and links on http and https; raw HTML is shown as text, and no image is fetched (its alt text, a link
+ * when its address is http or https). An `ow://` address goes to `opts.owLink(address, labelHtml)`, which returns the HTML to draw or null for the
  * label as text (`parseOwLink` reads the address; still refuse what is not an element of your world); any other
  * address that is not http(s), and every one with no `owLink`, is its label as text; a mailto is the label and its
  * address as text. `opts.breaks`: a line break inside a paragraph kept (true) or read as a space (false).

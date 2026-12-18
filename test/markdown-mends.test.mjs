@@ -65,6 +65,24 @@ test('the schema distribution\'s Markdown cases, each drawn as the file says (a 
   for (const c of cases) assert.equal(markdownToHtml(c.text, { breaks: true }), c.drawn, c.name);
 });
 
+// Each `never` text (serial 167) holds something a reader that draws never draws: `has` and `lacks` are substrings of
+// the drawn HTML, letter case ignored. Run as each caller may call it, and through two drawers that must fail.
+const NEVER = JSON.parse(readFileSync(new URL('../codegen/schema-dist/fixtures/folder-reader/markdown-in-text.cases.json', import.meta.url), 'utf8')).never;
+const faults = (draw) => NEVER.filter((c) => {
+  const html = draw(c.text).toLowerCase();
+  return c.has.some((s) => !html.includes(s.toLowerCase())) || c.lacks.some((s) => html.includes(s.toLowerCase()));
+}).map((c) => c.name);
+
+test('what a reader never draws, every case of the schema distribution', () => {
+  assert.equal(NEVER.length, 22);
+  for (const opts of [{}, { breaks: true }, { owLink }]) assert.deepEqual(faults((t) => markdownToHtml(t, opts)), []);
+});
+
+test('the never cases fail a drawer that shows the text as HTML, and one that links every address', () => {
+  assert.ok(faults((t) => t).length >= 5);
+  assert.ok(faults((t) => t.replace(/</g, '&lt;').replace(/\[([^\]]*)\]\(([^)\s]*)[^)]*\)/g, '<a href="$2">$1</a>')).length >= 5);
+});
+
 test('a web link with no words shows its address as its text (4.264.0)', () => {
   const U = 'https://e.com/x';
   for (const t of [`[](${U})`, `[ ](${U})`, `[\t](${U} "t")`]) assert.equal(markdownToHtml(t), `<p>${A(U, U)}</p>`, t);

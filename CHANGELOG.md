@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.264.2] - 2026-12-18
+
+### Changed
+
+- **The schema pin is serial 167** (`v0.34.1-dist.167`). The standard now says what a reader that draws Markdown never draws: raw HTML is shown as text, as it was typed; a link is drawn only to an `http`, `https` or `ow://` address, and any other link shows its label; an image the text names is shown as its alt text and never fetched. `markdownToHtml` already did all of it, so nothing it draws changes for this; the distribution's 22 cases now run in this package's tests. No type moves.
+
 ### Fixed
 
 - **`markdownToHtml` draws two things it left out.** A code span that opens right after an escaped backtick is code (``` \``a` ``` draws a backtick and then `a` as code; it was all text), and two spaces before a line break inside a list item are a `<br>`, with `breaks` off and on (they drew a space, or a kept line break). Both are CommonMark's, and both were the known gaps 4.257.0 named; its note gave the first the wrong way round.
