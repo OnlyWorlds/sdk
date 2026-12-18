@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.269.1] - 2026-12-18
+
+### Fixed
+
+- **The View card's name and the headings in its texts are set at weight 700**, as the menu's own bold words are. They asked for 600, which a font without it (Lato among them) leaves each browser to settle for itself.
+
 ## [4.269.0] - 2026-12-18
 
 ### Changed

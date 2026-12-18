@@ -437,3 +437,13 @@ test('every class the card draws is in its stylesheet or the Waymark\'s, and the
   assert.deepEqual([...used].filter((c) => !css.includes(`.${c}`)), ['ow-waymark__card-plain'], 'a plain value needs no rule of its own');
   assert.ok(!read('waymark.js').includes('not shown here') && read('waymark-card.js').includes('not shown here'));
 });
+
+test('the two stylesheets ask only for weights the house font has', () => {
+  const LATO = ['400', '700', '900'];
+  for (const [file, least] of [['waymark.css', 5], ['waymark-card.css', 2]]) {
+    const css = readFileSync(fileURLToPath(new URL(`../dist/${file}`, import.meta.url)), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const weights = [...css.matchAll(/font(?:-weight)?:\s*(\d{3}|bold|bolder|lighter)\b/g)].map((m) => m[1]);
+    assert.ok(weights.length >= least, `${file}: ${weights.length} weights read`);
+    assert.deepEqual(weights.filter((w) => !LATO.includes(w)), [], file);
+  }
+});
