@@ -199,4 +199,19 @@ describe('cost: a long or hostile text costs its length', () => {
     expect(timed(t)).toBeLessThan(800);
     expect(timed(`x${t}y\nz`)).toBeLessThan(800);
   });
+  it('closed images 50,000 deep: the innermost words, and no call stack spent', () => {
+    const n = 50_000;
+    const close = '](https://a.b)'.repeat(n);
+    const deep = `${'!['.repeat(n)}x${close}`;
+    expect(timed(deep)).toBeLessThan(1500);
+    expect(draw(deep)).toBe('<p><a href="https://a.b" target="_blank" rel="noopener noreferrer">x</a></p>');
+    expect(draw(`[${deep}](https://c.d)`)).toBe('<p><a href="https://c.d" target="_blank" rel="noopener noreferrer">x</a></p>');
+    // A code span that opens in the innermost target cuts every image around it: each is read in turn, and all are text.
+    const cut = `${'!['.repeat(n)}x](https://a.b\`)${'](https://a.b)'.repeat(n - 1)}\``;
+    expect(timed(cut)).toBeLessThan(1500);
+    expect(draw(cut).includes('<a ')).toBe(false);
+  });
+  it('images side by side and nested keep their words in order', () => {
+    expect(draw('[a ![b ![c](p) d](q) e ![f](r) g](https://c.d)')).toBe('<p><a href="https://c.d" target="_blank" rel="noopener noreferrer">a b c d e f g</a></p>');
+  });
 });

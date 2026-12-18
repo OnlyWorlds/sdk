@@ -5,6 +5,16 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.269.0] - 2026-12-18
+
+### Changed
+
+- **The View card reads the site's address with the world's short name** (`https://www.onlyworlds.com/w/moppetopia/character/…`) as it reads the one with the world's id. The short name is the `slug` the World is served with, so a page that hands the card its World as served needs no change. The site's address under a label, drawn as a web link before, is now that element too when the card holds or names it; any other stays the link.
+
+### Fixed
+
+- **`markdownToHtml` draws images nested to any depth.** A text of some thousands of closed images, one in the label of the next, ran out of call stack and threw, so the page that drew it stopped there, the View card included.
+
 ## [4.268.0] - 2026-12-18
 
 ### Changed

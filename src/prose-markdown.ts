@@ -407,7 +407,9 @@ function codeSpans(text: string): CodeSpan[] {
 function settleOverlaps(allLinks: MarkdownLink[], codes: CodeSpan[], images: ReadonlyMap<MarkdownLink, readonly MarkdownLink[]>): { links: MarkdownLink[]; keptCodes: CodeSpan[] } {
   const links: MarkdownLink[] = [];
   let cp = 0;
-  const consider = (l: MarkdownLink): void => {
+  // Links still to read, the next one last: images nest as deep as a text writes them, so no call waits on another.
+  const todo = [...allLinks].reverse();
+  for (let l = todo.pop(); l !== undefined; l = todo.pop()) {
     while (cp < codes.length && codes[cp].end <= l.start) cp++;
     let ok = true;
     for (let j = cp; j < codes.length && codes[j].start < l.end; j++) {
@@ -416,9 +418,8 @@ function settleOverlaps(allLinks: MarkdownLink[], codes: CodeSpan[], images: Rea
     }
     if (ok) links.push(l);
     // A link a code span cuts into is text, and the images its label held are read in its place.
-    else for (const img of images.get(l) ?? []) consider(img);
-  };
-  for (const l of allLinks) consider(l);
+    else for (const img of [...(images.get(l) ?? [])].reverse()) todo.push(img);
+  }
   const keptCodes: CodeSpan[] = [];
   let lp = 0;
   for (const c of codes) {
@@ -441,12 +442,22 @@ function drawCode(text: string, span: CodeSpan): string {
 /** A link's label as text: escapes read, and each image inside it as its own label (its alt text), as CommonMark draws one. */
 function labelSource(text: string, l: MarkdownLink, images: ReadonlyMap<MarkdownLink, readonly MarkdownLink[]>): string {
   let out = '';
-  let at = l.labelStart;
-  for (const img of images.get(l) ?? []) {
-    out += unescapePunct(text.slice(at, img.start - 1)) + labelSource(text, img, images);
-    at = img.end;
+  // The labels being read, the innermost last: a list and not a call in a call, so no depth of images runs out of stack.
+  const open = [{ label: l, at: l.labelStart, next: 0 }];
+  while (open.length > 0) {
+    const f = open[open.length - 1];
+    const img = images.get(f.label)?.[f.next];
+    if (img === undefined) {
+      out += unescapePunct(text.slice(f.at, f.label.labelEnd));
+      open.pop();
+      continue;
+    }
+    out += unescapePunct(text.slice(f.at, img.start - 1));
+    f.at = img.end;
+    f.next++;
+    open.push({ label: img, at: img.labelStart, next: 0 });
   }
-  return out + unescapePunct(text.slice(at, l.labelEnd));
+  return out;
 }
 
 function drawLink(text: string, l: MarkdownLink, image: boolean, opts: MarkdownDrawOptions, images: ReadonlyMap<MarkdownLink, readonly MarkdownLink[]>): string {

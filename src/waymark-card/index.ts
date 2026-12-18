@@ -25,7 +25,10 @@ export interface OwWaymarkCardNamed {
 
 /** What `waymarkCard` takes. Each value may be a function, asked at every press, so a card never shows an older read. */
 export interface OwWaymarkCardOptions {
-  /** The World as served: its `x_names`, its `time_basic_unit` and the calendar it speaks word the card. */
+  /**
+   * The World as served: its `x_names`, its `time_basic_unit` and the calendar it speaks word the card, and its `id`
+   * and `slug` say which of the site's addresses in a text are this world's.
+   */
   world: object | null | (() => object | null);
   /** The elements this reader was served, by id, each body whole. An id in it is one the card can open. */
   elements: ReadonlyMap<string, Record<string, unknown>> | (() => ReadonlyMap<string, Record<string, unknown>>);
@@ -65,7 +68,9 @@ function pageAddress(href: unknown): string | null {
  *
  * An element's address in one of those texts, bare or under a label, is the element: in `elements` its name is a
  * button that moves the card there, in `named` a link to its page or its name, and otherwise the word for its kind (a
- * label stays the label). An address in another world, and a world's own, stay as typed, and so does one in code.
+ * label stays the label). The site's own address names this world by its id or by the `slug` the World is served
+ * with; under a label it is the element when the card holds or names it, else the web link it is. An address in
+ * another world, and a world's own, stay as typed, and so does one in code.
  *
  * It shows what it is handed and reads nothing itself: `elements` is what this reader was served. A link to an
  * element in `elements` is a button that moves the card there; to one in `named`, a link to its page, or its name
@@ -158,9 +163,11 @@ export function waymarkCard(options: OwWaymarkCardOptions): OwWaymarkView {
       return a;
     };
     const worldId = typeof (w as { id?: unknown } | null)?.id === 'string' ? (w as { id: string }).id.toLowerCase() : null;
+    const slug = (w as { slug?: unknown } | null)?.slug;
+    const thisWorld = (r: OwAddressReading): boolean => r.world === null || (r.worldIsSlug ? r.world === slug : r.world.toLowerCase() === worldId);
     /** An element this World's address names, and the id the surface holds it by (as written, then lowercase), or null. */
     const elementOf = (written: string, r: OwAddressReading): { type: string; held: string | null } | null => {
-      if (r.id === null || r.type === null || (r.world !== null && r.world.toLowerCase() !== worldId)) return null;
+      if (r.id === null || r.type === null || !thisWorld(r)) return null;
       const at = written.toLowerCase().indexOf(r.id);
       const ids = [at === -1 ? r.id : written.slice(at, at + r.id.length), r.id];
       return { type: r.type, held: ids.find((x) => bodies.has(x) || names?.has(x) === true) ?? null };
@@ -195,6 +202,11 @@ export function waymarkCard(options: OwWaymarkCardOptions): OwWaymarkView {
         parent.removeChild(child);
       }
     };
+    /** A whole string that is one address of an element of this World, or null. */
+    const wholeAddress = (address: string): { type: string; held: string | null } | null => {
+      const f = findOwLinks(address)[0];
+      return f !== undefined && f.start === 0 && f.end === address.length ? elementOf(address, f.reading) : null;
+    };
     const drawn = (text: string): HTMLElement => {
       const node = el('div', 'text');
       const held: string[] = [];
@@ -204,8 +216,7 @@ export function waymarkCard(options: OwWaymarkCardOptions): OwWaymarkView {
       html.innerHTML = markdownToHtml(text, {
         breaks: true,
         owLink: (address, labelHtml) => {
-          const f = findOwLinks(address)[0];
-          const e = f !== undefined && f.start === 0 && f.end === address.length ? elementOf(address, f.reading) : null;
+          const e = wholeAddress(address);
           if (e === null || e.held === null || labelHtml.trim() === '') return null;
           held.push(e.held);
           return `<span data-ow-ref="${held.length - 1}">${labelHtml}</span>`;
@@ -215,6 +226,16 @@ export function waymarkCard(options: OwWaymarkCardOptions): OwWaymarkView {
         const press = pressOr(held[Number(slot.dataset.owRef)], 'ref');
         press.append(...Array.from(slot.childNodes));
         slot.replaceWith(press);
+      }
+      // The site's own address under a label is drawn as the web link it is: one to an element held here is that element.
+      for (const a of Array.from(html.content.querySelectorAll('a'))) {
+        const address = a.getAttribute('href') ?? '';
+        const e = wholeAddress(address);
+        if (e === null || e.held === null) continue;
+        const press = pressOr(e.held, 'ref');
+        if (a.textContent === address) press.appendChild(bdi(titleOf(e.held, e.type)));
+        else press.append(...Array.from(a.childNodes));
+        a.replaceWith(press);
       }
       readAddresses(html.content);
       node.appendChild(html.content);

@@ -151,9 +151,32 @@ test('an element\'s address in a text is the element: pressed when held, its pag
   for (const t of [`See ${other} now`, `See elb${ow('character', 3)} now`]) assert.deepEqual(drawn(t), [t, []]);
   assert.deepEqual(drawn(`See \`${ow('character', 3)}\` now`), [`See ${ow('character', 3)} now`, []]);
   assert.deepEqual(drawn(`See ${human(WORLD.id, 'character', 3)} now`, { world: null }), [`See ${human(WORLD.id, 'character', 3)} now`, []]);
+  // The World's short name, as its own pages write it: this World's alone, and only when the World is served with one.
+  const named = { world: { ...WORLD, slug: 'moppetopia' } };
+  const short = human('moppetopia', 'character', 3);
+  assert.deepEqual(drawn(`See ${short} now`, named), ['See Bob now', [['BUTTON', 'Bob']]]);
+  assert.deepEqual(drawn(`See ${human('moppetopia', 'character', 4)} now`, named), ['See Cyd now', [['A', 'Cyd']]]);
+  assert.deepEqual(drawn(`See ${human('moppetopia', 'character', 5)} now`, named), ['See Character now', [['SPAN', 'Character']]]);
+  assert.deepEqual(drawn(`See ${human(WORLD.id, 'character', 3)} now`, named), ['See Bob now', [['BUTTON', 'Bob']]]);
+  for (const w of [WORLD, { ...WORLD, slug: null }, { ...WORLD, slug: 'feltropolis' }, null]) assert.deepEqual(drawn(`See ${short} now`, { world: w }), [`See ${short} now`, []]);
+  // Under a label, the site's address is drawn as a web link: an element held or named here is that element, any other stays the link.
+  assert.deepEqual(drawn(`Met [the smith](${short}).`, named), ['Met the smith.', [['BUTTON', 'the smith']]]);
+  assert.deepEqual(drawn(`Met [](${short}).`, named), ['Met Bob.', [['BUTTON', 'Bob']]], 'no label: the name, not the address');
+  assert.deepEqual(drawn(`Met [the smith](${human(WORLD.id, 'character', 4)}).`), ['Met the smith.', [['A', 'the smith']]]);
+  const hrefs = (d, opts) => [...text(d, opts)[1].querySelectorAll('a')].map((a) => a.getAttribute('href'));
+  assert.deepEqual(hrefs(`Met [the smith](${human('moppetopia', 'character', 4)}).`, named), ['/world/elements/cyd']);
+  for (const a of [human('moppetopia', 'character', 5), other, `${short}/more`]) assert.deepEqual(hrefs(`Met [the smith](${a}).`, named), [a]);
   const [m, t] = text(`Met ${ow('character', 3)}.`);
   t.querySelector('button').click();
   assert.equal(m.q('.ow-waymark__card-name bdi').textContent, 'Bob', 'the press moves the card');
+});
+
+test('a text of images nested past any call stack is drawn, and View opens', () => {
+  const n = 20_000;
+  const description = `${'!['.repeat(n)}x${'](https://a.b)'.repeat(n)}`;
+  const m = mounted({ world: WORLD, elements: new Map([[ADA.id, { ...ADA, description }]]) });
+  m.view();
+  assert.equal(m.q('.ow-waymark__card-text').textContent, 'x');
 });
 
 test('a hidden element and a proposed one say so under the name', () => {
