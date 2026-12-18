@@ -445,9 +445,11 @@ function drawLink(text: string, l: MarkdownLink, image: boolean, opts: MarkdownD
   const label = escapeHtmlText(source.split('\n').join(' '));
   const address = text.slice(l.destStart, l.destEnd);
   const mail = MAILTO_RE.test(address) ? address.slice(7) : null;
-  if (mail !== null && !image) return source.trim() === mail ? label : `${label} (${escapeHtmlText(mail)})`;
+  // A label with nothing to see would draw a link no one can see or name: its address is its text instead.
+  const empty = source.trim() === '';
+  if (mail !== null && !image) return empty || source.trim() === mail ? escapeHtmlText(mail) : `${label} (${escapeHtmlText(mail)})`;
   if (HTTP_RE.test(address)) {
-    return `<a href="${escapeHtmlText(address)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+    return `<a href="${escapeHtmlText(address)}" target="_blank" rel="noopener noreferrer">${empty ? escapeHtmlText(address) : label}</a>`;
   }
   if (image) return label;
   // Any other address goes to the caller, who reads element addresses (core/ow-links) and refuses the rest.

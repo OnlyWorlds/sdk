@@ -1,7 +1,7 @@
 /**
  * The link grammar every reader of `[label](target)` takes, and the label's escape, as Atlas tests them
  * (`src/core/markdown-link-label.ts`, Atlas 1.125.34), taken with the module in 4.257.0: the cases of the
- * public names; `labelFromSpan` and `splitsEscape` are Atlas's editor's and stay tested there. `markdownLinkReading`
+ * public names; `labelFromSpan` and `splitsEscape` are Atlas's editor's and live there alone (since 4.264.0). `markdownLinkReading`
  * (4.263.0) takes Atlas's `labelOpeners` cases as its `openerOf`.
  */
 import { describe, it, expect } from './expect.mjs';

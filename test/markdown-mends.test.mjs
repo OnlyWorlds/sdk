@@ -64,3 +64,17 @@ test('the schema distribution\'s Markdown cases, each drawn as the file says (a 
   assert.ok(cases.length >= 4);
   for (const c of cases) assert.equal(markdownToHtml(c.text, { breaks: true }), c.drawn, c.name);
 });
+
+test('a web link with no words shows its address as its text (4.264.0)', () => {
+  const U = 'https://e.com/x';
+  for (const t of [`[](${U})`, `[ ](${U})`, `[\t](${U} "t")`]) assert.equal(markdownToHtml(t), `<p>${A(U, U)}</p>`, t);
+  assert.equal(markdownToHtml(`[![](p.png)](${U})`), `<p>${A(U, U)}</p>`);
+  assert.equal(markdownToHtml('![](https://e.com/p.png)'), `<p>${A('https://e.com/p.png', 'https://e.com/p.png')}</p>`);
+  assert.equal(markdownToHtml(`[](${U}?a=1&b=2)`), `<p>${A(`${U}?a=1&amp;b=2`, `${U}?a=1&amp;b=2`)}</p>`);
+  // A label with words, an image with alt text, and a mailto with words are drawn as before.
+  assert.equal(markdownToHtml(`[site](${U})`), `<p>${A(U, 'site')}</p>`);
+  assert.equal(markdownToHtml('![map](https://e.com/p.png)'), `<p>${A('https://e.com/p.png', 'map')}</p>`);
+  assert.equal(markdownToHtml('[mail](mailto:a@e.com)'), '<p>mail (a@e.com)</p>');
+  assert.equal(markdownToHtml('[](mailto:a@e.com)'), '<p>a@e.com</p>');
+  assert.equal(markdownToHtml('[ ](mailto:a@e.com)'), '<p>a@e.com</p>');
+});

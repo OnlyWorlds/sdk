@@ -351,7 +351,7 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
       a = el('button', cls);
       a.type = 'button';
       a.setAttribute('aria-current', 'page');
-      a.dataset.here = '';
+      a.dataset.owHere = '';
     } else if (r.state === OFFLINE || r.state === NO_ACCOUNT) {
       a = el('a', cls);
       a.tabIndex = 0;
@@ -369,7 +369,7 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
       }
     }
     a.setAttribute('role', 'menuitem');
-    a.dataset.opener = r.id;
+    a.dataset.owOpener = r.id;
     a.appendChild(r.id === 'onlyworlds' ? markSvg('ow-waymark__icon') : glyph(TOOL_GLYPH, 'ow-waymark__icon'));
     a.appendChild(el('span', 'ow-waymark__label', r.name));
     if (r.state !== null) a.appendChild(el('span', 'ow-waymark__state', r.state));
@@ -385,10 +385,10 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
     if (online === drawnOnline) return;
     drawnOnline = online;
     const active = doc.activeElement as HTMLElement | null;
-    const kept = active !== null && drawn.includes(active) ? active.dataset.opener : undefined;
+    const kept = active !== null && drawn.includes(active) ? active.dataset.owOpener : undefined;
     const fresh = (online ? rowsOnline : rowsOffline).map(rowNode);
     for (const a of fresh) openWith.appendChild(a);
-    if (kept !== undefined) fresh.find((a) => a.dataset.opener === kept)?.focus();
+    if (kept !== undefined) fresh.find((a) => a.dataset.owOpener === kept)?.focus();
     for (const a of drawn) a.remove();
     drawn = fresh;
   };
@@ -421,7 +421,7 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
       b.type = 'button';
       b.setAttribute('role', 'menuitemradio');
       b.setAttribute('aria-checked', 'false');
-      b.dataset.lens = l.id;
+      b.dataset.owLens = l.id;
       lensList.appendChild(b);
     }
     through.appendChild(lensList);
@@ -652,9 +652,9 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
       const show = lensList!.hidden;
       lensList!.hidden = !show;
       lensToggle.setAttribute('aria-expanded', String(show));
-    } else if (row.dataset.lens !== undefined) {
-      chosenLens = chosenLens === row.dataset.lens ? null : row.dataset.lens;
-      for (const b of Array.from(lensList!.children) as HTMLElement[]) b.setAttribute('aria-checked', String(b.dataset.lens === chosenLens));
+    } else if (row.dataset.owLens !== undefined) {
+      chosenLens = chosenLens === row.dataset.owLens ? null : row.dataset.owLens;
+      for (const b of Array.from(lensList!.children) as HTMLElement[]) b.setAttribute('aria-checked', String(b.dataset.owLens === chosenLens));
       lensValue!.textContent = throughLenses.find((l) => l.id === chosenLens)?.name ?? '';
     } else if (row === copy) {
       const text = linkFor(chosenLens);
@@ -672,7 +672,7 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
           },
         );
       }
-    } else if (row.dataset.here !== undefined) {
+    } else if (row.dataset.owHere !== undefined) {
       close(true);
     } else {
       close(false);

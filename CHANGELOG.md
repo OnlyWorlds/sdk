@@ -5,6 +5,13 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.264.0] - 2026-12-18
+
+### Changed
+
+- **`markdownToHtml`: a web link with no words shows its address.** `[](https://example.com/x)`, or a label of spaces alone, drew an empty link: nothing on the page, still a stop for the Tab key. Its text is now the address. An image whose alt text is empty is drawn the same way, and a `mailto:` link with no words shows its address alone.
+- **`@onlyworlds/sdk/waymark`: the menu's three data attributes carry the package's prefix**: `data-ow-opener` (was `data-opener`), `data-ow-lens` (was `data-lens`) and `data-ow-here` (was `data-here`), so a host page's own selectors never meet them. Its classes kept `ow-waymark` already. A test that finds a row by the old names moves with this release.
+
 ## [4.263.0] - 2026-12-17
 
 ### Added

@@ -62,52 +62,6 @@ export function unescapeLinkLabel(label: string): string {
   return label.replace(/\\([\\[\]()<])/g, '$1');
 }
 
-/**
- * A span of a story's own text, made into a label: what the span reads as
- * (`unescapeLinkLabel`), escaped again. A span that splits no escape (see
- * {@link splitsEscape}) keeps its escape pairs byte for byte; a bare `[`, `]`
- * or a lone backslash gains its escape, so the label reads as the prose did.
- */
-export function labelFromSpan(span: string): string {
-  return escapeLinkLabel(unescapeLinkLabel(span));
-}
-
-/** A text as its readers read it, with the way back to the text's own offsets. */
-export interface MarkdownReading {
-  /** The text with `\[`, `\]`, `\(`, `\)`, `\<` and `\\` read as the character (as {@link unescapeLinkLabel} reads them). */
-  text: string;
-  /** Where each character of `text` starts in the source: at the backslash of an escape. */
-  from: number[];
-  /** Just past each character of `text` in the source. */
-  to: number[];
-}
-
-/**
- * What a story reads as, by the escapes a label is read by, left to right as
- * {@link unescapeLinkLabel} pairs them: a span found in the reading maps back
- * (`from[a]`, `to[b - 1]`) to a span of the story that holds its escapes
- * whole, so a term the writer typed as "A < B" is found in `A \< B`.
- */
-export function readingOf(text: string): MarkdownReading {
-  let out = '';
-  const from: number[] = [];
-  const to: number[] = [];
-  for (let i = 0; i < text.length;) {
-    if (isBackslash(text, i) && i + 1 < text.length && '\\[]()<'.includes(text[i + 1])) {
-      out += text[i + 1];
-      from.push(i);
-      to.push(i + 2);
-      i += 2;
-    } else {
-      out += text[i];
-      from.push(i);
-      to.push(i + 1);
-      i += 1;
-    }
-  }
-  return { text: out, from, to };
-}
-
 const isBackslash = (text: string, i: number): boolean => text.charCodeAt(i) === 0x5c;
 
 /** Is the character at `i` escaped (after an odd run of backslashes)? */
@@ -115,17 +69,6 @@ function escapedAt(text: string, i: number): boolean {
   let n = 0;
   for (let k = i - 1; k >= 0 && isBackslash(text, k); k--) n++;
   return n % 2 === 1;
-}
-
-/**
- * Does the span `[from, to)` of a story split a backslash escape: does it
- * start on an escaped character, or end on a backslash that escapes the
- * character after it? Such a span is no text a link can carry (its label
- * would escape its own `]`, or leave a backslash escaping the link's `[`).
- */
-export function splitsEscape(text: string, from: number, to: number): boolean {
-  if (from > 0 && escapedAt(text, from)) return true;
-  return to > from && isBackslash(text, to - 1) && !escapedAt(text, to - 1);
 }
 
 /** How deep a destination's parentheses may nest (CommonMark: at least 32). */

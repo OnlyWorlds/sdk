@@ -81,8 +81,8 @@ test('the rows drawn are openersFor\'s rows, in order, each with its state word;
   const { name } = page();
   const dispose = mountWaymark(name, { world: WORLD, element: ELEMENT, reader: 'member', tools: TOOLS_ALL, ...SURFACE });
   const expected = openersFor(TOOLS_ALL, 'element', { form: 'human', world: WORLD.id, type: ELEMENT.type, id: ELEMENT.id }, { audience: 'member', ...SURFACE });
-  const drawn = [...name.querySelectorAll('[data-opener]')].map((a) => ({
-    id: a.dataset.opener,
+  const drawn = [...name.querySelectorAll('[data-ow-opener]')].map((a) => ({
+    id: a.dataset.owOpener,
     name: text(a.querySelector('.ow-waymark__label')),
     href: a.getAttribute('href'),
     state: text(a.querySelector('.ow-waymark__state')),
@@ -90,13 +90,13 @@ test('the rows drawn are openersFor\'s rows, in order, each with its state word;
   // The surface's own row is drawn without its link (it leads nowhere); every other row carries openersFor's href.
   assert.deepEqual(drawn, expected.map((r) => (r.state === 'You are here' ? { ...r, href: null } : r)));
   assert.deepEqual(expected.map((r) => r.state), [null, 'You are here', 'Sign in to Lantern first', 'Needs the world on this phone', 'Opens the world']);
-  const grey = [...name.querySelectorAll('[data-opener]')].filter((a) => a.classList.contains('ow-waymark__row--cannot')).map((a) => a.dataset.opener);
+  const grey = [...name.querySelectorAll('[data-ow-opener]')].filter((a) => a.classList.contains('ow-waymark__row--cannot')).map((a) => a.dataset.owOpener);
   assert.deepEqual(grey, ['lantern', 'little-lens'], 'the cannot grey: not "You are here", not "Opens the world"');
   // The surface's own row reads as where the reader is: its own grey class, never the cannot one.
-  const here = [...name.querySelectorAll('[data-opener]')].filter((a) => a.classList.contains('ow-waymark__row--here')).map((a) => a.dataset.opener);
+  const here = [...name.querySelectorAll('[data-ow-opener]')].filter((a) => a.classList.contains('ow-waymark__row--here')).map((a) => a.dataset.owOpener);
   assert.deepEqual(here, ['atlas']);
   // A web row opens in a new tab with no opener; a link to an app on the device (obsidian:) and the row with no link do not.
-  const tabs = [...name.querySelectorAll('[data-opener]')].map((a) => [a.dataset.opener, a.getAttribute('target'), a.getAttribute('rel')]);
+  const tabs = [...name.querySelectorAll('[data-ow-opener]')].map((a) => [a.dataset.owOpener, a.getAttribute('target'), a.getAttribute('rel')]);
   assert.deepEqual(tabs, [
     ['onlyworlds', '_blank', 'noopener'], ['atlas', null, null], ['lantern', '_blank', 'noopener'],
     ['little-lens', '_blank', 'noopener'], ['obsidian', null, null],
@@ -105,7 +105,7 @@ test('the rows drawn are openersFor\'s rows, in order, each with its state word;
   dispose();
   mountWaymark(name, { world: WORLD, element: ELEMENT, reader: 'member', signedIn: false });
   const baked = openersFor(TOOLS, 'element', { form: 'human', world: WORLD.id, type: ELEMENT.type, id: ELEMENT.id }, { audience: 'member', signedIn: false });
-  assert.deepEqual([...name.querySelectorAll('[data-opener]')].map((a) => [a.dataset.opener, a.getAttribute('href'), text(a.querySelector('.ow-waymark__state'))]), baked.map((r) => [r.id, r.href, r.state]));
+  assert.deepEqual([...name.querySelectorAll('[data-ow-opener]')].map((a) => [a.dataset.owOpener, a.getAttribute('href'), text(a.querySelector('.ow-waymark__state'))]), baked.map((r) => [r.id, r.href, r.state]));
 });
 
 test('the name line: the element\'s name, its type word and its world; the world\'s own name alone for a world', () => {
@@ -121,7 +121,7 @@ test('the name line: the element\'s name, its type word and its world; the world
   mountWaymark(name, { world: WORLD, reader: 'member' });
   assert.equal(text(name.querySelector('.ow-waymark__name')), 'Moppetopia');
   assert.ok(!name.querySelector('.ow-waymark__sub'));
-  assert.equal(name.querySelector('[data-opener]').getAttribute('href'), elementAddress({ form: 'human', world: WORLD.id }));
+  assert.equal(name.querySelector('[data-ow-opener]').getAttribute('href'), elementAddress({ form: 'human', world: WORLD.id }));
 });
 
 test('the public face: the name and type, the rows that need nothing, those that need an account, Copy link; no last door, no Through, no lens list', () => {
@@ -129,11 +129,11 @@ test('the public face: the name and type, the rows that need nothing, those that
   mountWaymark(name, { world: WORLD, element: MEMBER_ELEMENT, reader: 'public', tools: TOOLS_ALL, lenses: LENSES, ...SURFACE });
   assert.ok(!name.querySelector('.ow-waymark__door'), 'no last door');
   assert.ok(!name.querySelector('[aria-label="Through"]'), 'no Through');
-  assert.ok(!name.querySelector('[data-lens]'), 'no lens list');
+  assert.ok(!name.querySelector('[data-ow-lens]'), 'no lens list');
   assert.ok(!name.textContent.includes('In a lens'));
   assert.equal(text(name.querySelector('.ow-waymark__type')), 'Character');
   const public_ = openersFor(TOOLS_ALL, 'element', { form: 'human', world: WORLD.id, type: ELEMENT.type, id: ELEMENT.id }, { audience: 'public', ...SURFACE });
-  assert.deepEqual([...name.querySelectorAll('[data-opener]')].map((a) => a.dataset.opener), public_.map((r) => r.id));
+  assert.deepEqual([...name.querySelectorAll('[data-ow-opener]')].map((a) => a.dataset.owOpener), public_.map((r) => r.id));
   // Atlas is the surface (You are here); Lantern needs an account; Little Lens needs the device, which a visitor's holds no world on.
   assert.deepEqual(public_.map((r) => [r.id, r.state]), [['onlyworlds', null], ['atlas', 'You are here'], ['lantern', 'Needs an account'], ['obsidian', 'Opens the world']]);
   name.querySelector('.ow-waymark__mark').click();
@@ -153,7 +153,7 @@ test('the member face: the last door in doorWhere\'s words, then the date; a gue
     assert.equal(m[1], doorWhere(first));
     assert.match(m[2], /^12 Oct/);
     assert.ok(name.querySelector('[aria-label="Through"]'), `${reader}: Through is drawn`);
-    assert.deepEqual([...name.querySelectorAll('[data-lens]')].map((b) => b.textContent), ['The station', 'Old wars']);
+    assert.deepEqual([...name.querySelectorAll('[data-ow-lens]')].map((b) => b.textContent), ['The station', 'Old wars']);
   }
   const { name } = page();
   mountWaymark(name, { world: WORLD, element: ELEMENT, reader: 'member' });
@@ -183,7 +183,7 @@ test('a tools row it cannot read is left out: the mark is drawn with the rest, a
   const heard = [];
   const dispose = mountWaymark(name, { world: WORLD, element: ELEMENT, reader: 'member', tools, ...SURFACE, onSkip: (s) => heard.push(s) });
   assert.ok(name.querySelector('.ow-waymark__mark'), 'the mark is drawn');
-  assert.deepEqual([...name.querySelectorAll('[data-opener]')].map((a) => a.dataset.opener), ['onlyworlds', 'atlas', 'lantern']);
+  assert.deepEqual([...name.querySelectorAll('[data-ow-opener]')].map((a) => a.dataset.owOpener), ['onlyworlds', 'atlas', 'lantern']);
   assert.deepEqual(heard, [{ id: 'skiff', index: 1, reason: 'tool skiff: open.world is a javascript: link, which opens no app' }]);
   assert.equal(warned.mock.callCount(), 0, 'a handler, so the console hears nothing');
   dispose();
@@ -359,7 +359,7 @@ test('Copy link copies the site\'s address with the world\'s id (and the lens ch
   assert.equal(timers.size, 1, 'one timer hides the toast');
   mark.click();
   items(name).find((i) => i.getAttribute('aria-haspopup') === 'true').click();
-  items(name).find((i) => i.dataset.lens === LENSES[1].id).click();
+  items(name).find((i) => i.dataset.owLens === LENSES[1].id).click();
   items(name).at(-1).click();
   await flush();
   assert.equal(copied[1], elementAddress({ form: 'human', world: WORLD.id, type: ELEMENT.type, id: ELEMENT.id, lens: LENSES[1].id }));
@@ -375,7 +375,7 @@ test('a failed copy says "Could not copy the link." over the address in a read-o
     const mark = name.querySelector('.ow-waymark__mark');
     mark.click();
     items(name).find((i) => i.getAttribute('aria-haspopup') === 'true').click();
-    items(name).find((i) => i.dataset.lens === LENSES[0].id).click();
+    items(name).find((i) => i.dataset.owLens === LENSES[0].id).click();
     items(name).at(-1).click();
     await flush();
     const toasts = name.querySelectorAll('.ow-waymark__toast');
@@ -825,7 +825,7 @@ test('the surface\'s own row leads nowhere: a button with no href, kept in the a
   const { window, doc, name } = page();
   mountWaymark(name, { world: WORLD, element: ELEMENT, reader: 'member', tools: TOOLS_ALL, ...SURFACE });
   const expected = openersFor(TOOLS_ALL, 'element', { form: 'human', world: WORLD.id, type: ELEMENT.type, id: ELEMENT.id }, { audience: 'member', ...SURFACE });
-  const here = name.querySelector('[data-opener="atlas"]');
+  const here = name.querySelector('[data-ow-opener="atlas"]');
   assert.equal(expected.find((r) => r.id === 'atlas').state, 'You are here');
   assert.equal(here.tagName, 'BUTTON');
   assert.equal(here.type, 'button');
@@ -836,7 +836,7 @@ test('the surface\'s own row leads nowhere: a button with no href, kept in the a
   assert.equal(text(here.querySelector('.ow-waymark__state')), 'You are here');
   // Every other row is still its link.
   for (const r of expected.filter((x) => x.id !== 'atlas')) {
-    const a = name.querySelector(`[data-opener="${r.id}"]`);
+    const a = name.querySelector(`[data-ow-opener="${r.id}"]`);
     assert.equal(a.tagName, 'A', r.id);
     assert.equal(a.getAttribute('href'), r.href, r.id);
   }
@@ -862,8 +862,8 @@ function connection(window, online) {
 }
 const NC = 'Needs a connection';
 const ELEMENT_ADDRESS = { form: 'human', world: WORLD.id, type: ELEMENT.type, id: ELEMENT.id };
-const drawnRows = (name) => [...name.querySelectorAll('[data-opener]')].map((a) => ({
-  id: a.dataset.opener,
+const drawnRows = (name) => [...name.querySelectorAll('[data-ow-opener]')].map((a) => ({
+  id: a.dataset.owOpener,
   name: text(a.querySelector('.ow-waymark__label')),
   href: a.getAttribute('href'),
   state: text(a.querySelector('.ow-waymark__state')),
@@ -879,18 +879,18 @@ test('offline at open: every web row says "Needs a connection", drawn with no hr
   // A disabled row carries no link; the href stays in openersFor's data.
   assert.deepEqual(drawnRows(name), expected.map((r) => (r.state === NC || r.state === 'You are here' ? { ...r, href: null } : r)));
   for (const id of ['onlyworlds', 'lantern', 'little-lens']) {
-    const a = name.querySelector(`[data-opener="${id}"]`);
+    const a = name.querySelector(`[data-ow-opener="${id}"]`);
     assert.equal(a.tagName, 'A', id);
     assert.equal(a.hasAttribute('href'), false, `${id}: no href`);
     assert.equal(a.getAttribute('aria-disabled'), 'true', id);
     assert.equal(a.getAttribute('role'), 'menuitem', id);
     assert.ok(a.classList.contains('ow-waymark__row--cannot'), `${id}: grey`);
   }
-  const obsidian = name.querySelector('[data-opener="obsidian"]');
+  const obsidian = name.querySelector('[data-ow-opener="obsidian"]');
   assert.equal(obsidian.getAttribute('href'), 'obsidian://open?world=0695db52-5433-7332-8000-db7fe10da375', 'an app link is no web address');
   assert.equal(obsidian.hasAttribute('aria-disabled'), false);
-  assert.equal(name.querySelector('[data-opener="atlas"]').getAttribute('aria-current'), 'page', 'the surface\'s own row stays "You are here"');
-  const grey = [...name.querySelectorAll('[data-opener]')].filter((a) => a.classList.contains('ow-waymark__row--cannot')).map((a) => a.dataset.opener);
+  assert.equal(name.querySelector('[data-ow-opener="atlas"]').getAttribute('aria-current'), 'page', 'the surface\'s own row stays "You are here"');
+  const grey = [...name.querySelectorAll('[data-ow-opener]')].filter((a) => a.classList.contains('ow-waymark__row--cannot')).map((a) => a.dataset.owOpener);
   assert.deepEqual(grey, ['onlyworlds', 'lantern', 'little-lens']);
 });
 
@@ -905,22 +905,22 @@ test('a visitor sees the tools that need an account greyed: "Needs an account", 
   mark.click();
   assert.deepEqual(drawnRows(name), expected.map((r) => (r.state === 'Needs an account' || r.state === 'You are here' ? { ...r, href: null } : r)));
   for (const id of ['atlas', 'lantern']) {
-    const a = name.querySelector(`[data-opener="${id}"]`);
+    const a = name.querySelector(`[data-ow-opener="${id}"]`);
     assert.equal(a.tagName, 'A', id);
     assert.equal(a.hasAttribute('href'), false, `${id}: no href`);
     assert.equal(a.getAttribute('aria-disabled'), 'true', id);
     assert.equal(a.getAttribute('role'), 'menuitem', id);
     assert.ok(a.classList.contains('ow-waymark__row--cannot'), `${id}: grey`);
   }
-  assert.equal(name.querySelector('[data-opener="little-lens"]'), null, 'a row that needs the device is not there');
-  assert.equal(name.querySelector('[data-opener="obsidian"]').hasAttribute('aria-disabled'), false);
-  const atlas = name.querySelector('[data-opener="atlas"]');
+  assert.equal(name.querySelector('[data-ow-opener="little-lens"]'), null, 'a row that needs the device is not there');
+  assert.equal(name.querySelector('[data-ow-opener="obsidian"]').hasAttribute('aria-disabled'), false);
+  const atlas = name.querySelector('[data-ow-opener="atlas"]');
   atlas.focus();
   atlas.click();
   assert.equal(pop.hidden, false, 'the fan-out stays open');
   assert.ok(doc.activeElement === atlas, 'focus stays on the row');
   key(window, atlas, 'ArrowDown');
-  assert.ok(doc.activeElement === name.querySelector('[data-opener="lantern"]'), 'the arrows pass through the greyed rows');
+  assert.ok(doc.activeElement === name.querySelector('[data-ow-opener="lantern"]'), 'the arrows pass through the greyed rows');
 });
 
 test('a disabled row does nothing: a click, Enter or Space leaves the fan-out open and focus on it; it is in the arrow order; Copy link still copies', async () => {
@@ -931,11 +931,11 @@ test('a disabled row does nothing: a click, Enter or Space leaves the fan-out op
   const pop = name.querySelector('.ow-waymark__pop');
   mark.focus();
   key(window, mark, 'ArrowDown');
-  const site = name.querySelector('[data-opener="onlyworlds"]');
+  const site = name.querySelector('[data-ow-opener="onlyworlds"]');
   assert.ok(doc.activeElement === site, 'the first row takes focus at open, disabled or not');
   key(window, site, 'ArrowDown');
   key(window, doc.activeElement, 'ArrowDown');
-  const lantern = name.querySelector('[data-opener="lantern"]');
+  const lantern = name.querySelector('[data-ow-opener="lantern"]');
   assert.ok(doc.activeElement === lantern, 'the arrows pass through and land on disabled rows');
   lantern.click();
   assert.equal(pop.hidden, false, 'a click leaves it open');
@@ -967,28 +967,28 @@ test('the connection going or coming while the fan-out is open redraws the rows 
   mark.click();
   key(window, doc.activeElement, 'ArrowDown');
   key(window, doc.activeElement, 'ArrowDown');
-  assert.equal(doc.activeElement.dataset.opener, 'lantern');
+  assert.equal(doc.activeElement.dataset.owOpener, 'lantern');
   assert.equal(doc.activeElement.getAttribute('href'), 'https://lantern.example/#/open/0695db52-5433-7332-8000-db7fe10da375/element/0698c9de-e66f-782b-8000-bf427f5471c4');
-  const order = () => items(name).map((i) => i.dataset.opener ?? text(i.querySelector('.ow-waymark__label')));
+  const order = () => items(name).map((i) => i.dataset.owOpener ?? text(i.querySelector('.ow-waymark__label')));
   const orderBefore = order();
   const popClass = pop.className;
 
   online = false;
   window.dispatchEvent(new window.Event('offline'));
   assert.deepEqual(drawnRows(name).map((r) => r.state), openersFor(TOOLS_ALL, 'element', ELEMENT_ADDRESS, { ...surface, online: false }).map((r) => r.state));
-  assert.equal(doc.activeElement.dataset.opener, 'lantern', 'focus kept on the same row');
+  assert.equal(doc.activeElement.dataset.owOpener, 'lantern', 'focus kept on the same row');
   assert.equal(doc.activeElement.getAttribute('aria-disabled'), 'true', 'the new row, disabled');
   assert.equal(doc.activeElement.hasAttribute('href'), false);
   assert.deepEqual(order(), orderBefore, 'every row in its place, Through and Copy link after them');
   assert.equal(pop.className, popClass, 'the fan-out did not move');
-  assert.equal(name.querySelectorAll('[data-opener]').length, 5, 'the old rows gone');
+  assert.equal(name.querySelectorAll('[data-ow-opener]').length, 5, 'the old rows gone');
   await flush();
   assert.equal(pop.hidden, false, 'still open');
 
   online = true;
   window.dispatchEvent(new window.Event('online'));
   assert.deepEqual(drawnRows(name).map((r) => r.state), openersFor(TOOLS_ALL, 'element', ELEMENT_ADDRESS, surface).map((r) => r.state));
-  assert.equal(doc.activeElement.dataset.opener, 'lantern', 'focus kept again');
+  assert.equal(doc.activeElement.dataset.owOpener, 'lantern', 'focus kept again');
   assert.equal(doc.activeElement.hasAttribute('aria-disabled'), false);
   assert.ok(doc.activeElement.getAttribute('href').startsWith('https://lantern.example/'));
 
@@ -998,7 +998,7 @@ test('the connection going or coming while the fan-out is open redraws the rows 
   online = false;
   window.dispatchEvent(new window.Event('offline'));
   assert.ok(doc.activeElement === copy, 'focus on Copy link is not moved');
-  assert.equal(text(name.querySelector('[data-opener="lantern"] .ow-waymark__state')), NC);
+  assert.equal(text(name.querySelector('[data-ow-opener="lantern"] .ow-waymark__state')), NC);
   await flush();
   assert.equal(pop.hidden, false);
 });
@@ -1016,7 +1016,7 @@ test('a closed fan-out does not listen for the connection; reopening reads it an
   const connectionListeners = () => Object.entries(live).filter(([, v]) => v !== 0);
   const dispose = mountWaymark(name, { world: WORLD, element: ELEMENT, reader: 'member', tools: TOOLS_ALL, ...SURFACE });
   const mark = name.querySelector('.ow-waymark__mark');
-  const state = (id) => text(name.querySelector(`[data-opener="${id}"] .ow-waymark__state`));
+  const state = (id) => text(name.querySelector(`[data-ow-opener="${id}"] .ow-waymark__state`));
   assert.deepEqual(connectionListeners(), [], 'none while closed');
   mark.click();
   assert.deepEqual(connectionListeners(), [['online', 1], ['offline', 1]], 'both while open');
@@ -1044,8 +1044,8 @@ test('a closed fan-out does not listen for the connection; reopening reads it an
   Object.defineProperty(bare, 'navigator', { configurable: true, value: undefined });
   mountWaymark(name2, { world: WORLD, element: ELEMENT, reader: 'member', tools: TOOLS_ALL, ...SURFACE });
   name2.querySelector('.ow-waymark__mark').click();
-  assert.equal(text(name2.querySelector('[data-opener="onlyworlds"] .ow-waymark__state')), null);
-  assert.equal(name2.querySelector('[data-opener="onlyworlds"]').getAttribute('href'), elementAddress(ELEMENT_ADDRESS));
+  assert.equal(text(name2.querySelector('[data-ow-opener="onlyworlds"] .ow-waymark__state')), null);
+  assert.equal(name2.querySelector('[data-ow-opener="onlyworlds"]').getAttribute('href'), elementAddress(ELEMENT_ADDRESS));
 });
 
 test('the stylesheet: every colour is declared once under its ground and key, and nothing else names a colour', () => {
