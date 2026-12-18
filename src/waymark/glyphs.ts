@@ -30,3 +30,9 @@ export const LENS_GLYPH: Glyph = [
 
 /** The chevron of a row that opens a list. */
 export const CHEVRON_GLYPH: Glyph = [['path', { d: 'm7 10 5 5 5-5' }]];
+
+/** View: an eye. */
+export const VIEW_GLYPH: Glyph = [
+  ['path', { d: 'M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z' }],
+  ['circle', { cx: '12', cy: '12', r: '2.8' }],
+];

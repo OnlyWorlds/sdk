@@ -13,7 +13,7 @@ import { openersFor, type OwOpener, type OwOpenerSkip, type OwOpenerState, type 
 import { refuseUnknownOptions } from '../options';
 import { typeWord } from '../names';
 import { TOOLS } from '../tools.generated';
-import { CHEVRON_GLYPH, COPY_GLYPH, LENS_GLYPH, MARK_PATH, TOOL_GLYPH, type Glyph } from './glyphs';
+import { CHEVRON_GLYPH, COPY_GLYPH, LENS_GLYPH, MARK_PATH, TOOL_GLYPH, VIEW_GLYPH, type Glyph } from './glyphs';
 
 /** Who reads the fan-out: a member of the world, a guest (a seat in it, a member too), or the public (signed out). */
 export type OwWaymarkReader = 'member' | 'guest' | 'public';
@@ -25,6 +25,26 @@ export type OwWaymarkEntry = 'mark' | 'menu' | 'both';
 export interface OwWaymarkLens {
   id: string;
   name: string;
+}
+
+/** What a view draws for one element: the nodes of its card, in order, and the parts the Waymark works on. */
+export interface OwWaymarkShown {
+  /** The card's children. */
+  nodes: readonly Node[];
+  /** The element's name in the card: it takes the focus when the card opens, and carries the element's own mark. */
+  heading: HTMLElement;
+  /** The element as this reader was served it, for that mark; null, no mark. */
+  element: { id: string; type: string; name: string; [k: string]: unknown } | null;
+  /** Called after the card is placed, when its size is known. */
+  placed?: () => void;
+}
+
+/** What the View row opens: `waymarkCard` of `@onlyworlds/sdk/waymark-card` makes one. */
+export interface OwWaymarkView {
+  /** Whether the element can be shown; asked at each open of the menu, and false leaves the View row out. */
+  has(id: string): boolean;
+  /** Draws an element's card. `headingId` is the id its heading takes, `open` moves the card to another element, `close` closes it and gives the focus back. */
+  show(o: { doc: Document; id: string; headingId: string; open: (id: string) => void; close: () => void }): OwWaymarkShown;
 }
 
 /** What `mountWaymark` takes. Only `world` and `reader` are required. */
@@ -58,6 +78,8 @@ export interface OwWaymarkOptions {
    * in the list's order; the rest of the menu is drawn. Absent or null: one `console.warn` line at the mount names them.
    */
   onSkip?: ((skip: OwOpenerSkip) => void) | null;
+  /** What the View row opens, on an element: `waymarkCard({ world, elements })` of `@onlyworlds/sdk/waymark-card`. Absent or null, no View row. */
+  view?: OwWaymarkView | null;
 }
 
 /** The disposer `mountWaymark` returns: call it to remove every node, listener and timer the fan-out added. */
@@ -69,7 +91,7 @@ export interface OwWaymark {
 
 const OPTION_KEYS: readonly string[] = [
   'world', 'element', 'reader', 'tool', 'signedIn', 'browser', 'phone', 'tools', 'lenses', 'ground', 'entry',
-  'returnFocus', 'onSkip',
+  'returnFocus', 'onSkip', 'view',
 ];
 const READERS: readonly unknown[] = ['member', 'guest', 'public'];
 const GROUNDS: readonly unknown[] = ['dark', 'paper'];
@@ -85,6 +107,10 @@ const TOAST_END = 'ow-waymark__toast--end';
 const TOAST_UP = 'ow-waymark__toast--up';
 /** On the root when neither side fits: the fan-out is drawn as the sheet at any width. */
 const SHEET = 'ow-waymark--sheet';
+/** The gap between the card and the fan-out of the mark inside it, as the stylesheet draws it. */
+const CARD_GAP = 8;
+/** The card's heights, tallest first: the stylesheet's own (no class), then the share of the window each class holds it to. */
+const CARD_STEPS = ['', 'ow-waymark__card--55', 'ow-waymark__card--44', 'ow-waymark__card--33'];
 const COPIED = 'Link copied';
 const NOT_COPIED = 'Could not copy the link.';
 /** The state word openersFor gives the surface's own row. */
@@ -155,6 +181,12 @@ function shapedOn(at: string, now: Date): string {
  * phone, and a desktop window as narrow) the stylesheet draws it as that sheet, and no side is chosen. The page must load `@onlyworlds/sdk/waymark.css`; no
  * node carries a style attribute.
  *
+ * View: with a `view` (`waymarkCard` of `@onlyworlds/sdk/waymark-card`, its stylesheet beside this one) and
+ * an element it can show, the first row is "View". Pressed, the fan-out gives way to the element's card in
+ * the same place, focus on its name; Escape, Close or a press outside folds it away, and the first two give
+ * focus back as the menu does. What opened it keeps `aria-expanded="true"` until the card closes. The card's
+ * name carries a mark of its own, whose fan-out stands beside the card and says of View "You are here".
+ *
  * Refuses, before anything is drawn, an unknown option key by name and a value of the wrong kind (a
  * TypeError), and an address `elementAddress` refuses (an `OwAddressError`: a world id that is not an
  * id, an unknown type, an element or lens id that is not a UUID). A tools row that is not one is no refusal:
@@ -163,6 +195,11 @@ function shapedOn(at: string, now: Date): string {
  * `console.warn` line at the mount names them. Returns the disposer.
  */
 export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaymark {
+  return mount(target, options, null);
+}
+
+/** `inCard`: the card whose name carries this mark, for the fan-out that stands beside it; null for a page's own mark. */
+function mount(target: Element, options: OwWaymarkOptions, inCard: HTMLElement | null): OwWaymark {
   if (target === null || typeof target !== 'object' || typeof (target as Element).appendChild !== 'function' || !(target as Element).ownerDocument) {
     fail('target is the DOM element that holds the name');
   }
@@ -170,7 +207,7 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
   refuseUnknownOptions('mountWaymark', options, OPTION_KEYS);
   const {
     world, element = null, reader, tool = null, signedIn = null, browser = true, phone = false,
-    tools = TOOLS, lenses = null, ground = 'dark', entry = 'mark', returnFocus = null, onSkip = null,
+    tools = TOOLS, lenses = null, ground = 'dark', entry = 'mark', returnFocus = null, onSkip = null, view = null,
   } = options;
   if (world === null || typeof world !== 'object' || typeof world.id !== 'string' || typeof world.name !== 'string') {
     fail('world is an object with a string id and name');
@@ -186,6 +223,9 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
     const View = target.ownerDocument.defaultView?.HTMLElement;
     const isElement = View ? returnFocus instanceof View : typeof returnFocus === 'object' && (returnFocus as Node).nodeType === 1;
     if (!isElement) fail("returnFocus is an HTMLElement: the surface's own button that takes focus back");
+  }
+  if (view !== null && (typeof view !== 'object' || typeof view.has !== 'function' || typeof view.show !== 'function')) {
+    fail('view is null or what waymarkCard (@onlyworlds/sdk/waymark-card) returns');
   }
   if (lenses !== null && !Array.isArray(lenses)) fail('lenses is an array of { id, name } or null');
   for (const l of lenses ?? []) {
@@ -267,7 +307,7 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
   };
 
   // The wrapper anchors the fan-out at the end of the name, for both ways in.
-  const root = el('span', `ow-waymark ow-waymark--${ground}`);
+  const root = el('span', `ow-waymark ow-waymark--${ground}${inCard === null ? '' : ' ow-waymark--in-card'}`);
   const menuId = `ow-waymark-${n}-menu`;
   const nameId = `ow-waymark-${n}-name`;
 
@@ -326,6 +366,33 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
   menu.setAttribute('role', 'menu');
   menu.setAttribute('aria-labelledby', nameId);
   pop.appendChild(menu);
+
+  // View, first: the element's card in the fan-out's place. In the card's own fan-out it is the row the reader is at.
+  let viewRow: HTMLButtonElement | null = null;
+  if (element !== null && (view !== null || inCard !== null)) {
+    viewRow = el('button', `ow-waymark__row${inCard === null ? '' : ' ow-waymark__row--here'}`);
+    viewRow.type = 'button';
+    viewRow.setAttribute('role', 'menuitem');
+    viewRow.appendChild(glyph(VIEW_GLYPH, 'ow-waymark__icon'));
+    viewRow.appendChild(el('span', 'ow-waymark__label', 'View'));
+    if (inCard === null) viewRow.dataset.owView = '';
+    else {
+      viewRow.setAttribute('aria-current', 'true');
+      viewRow.dataset.owHere = '';
+      viewRow.appendChild(el('span', 'ow-waymark__state', HERE));
+    }
+    menu.appendChild(viewRow);
+  }
+  // The card the View row opens: the fan-out's own box, filled at each press.
+  let card: HTMLDivElement | null = null;
+  const cardHeadingId = `ow-waymark-${n}-card`;
+  if (element !== null && view !== null) {
+    card = el('div', 'ow-waymark__pop ow-waymark__card');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-labelledby', cardHeadingId);
+    card.hidden = true;
+    root.appendChild(card);
+  }
 
   const section = (label: string): HTMLDivElement => {
     const group = el('div', 'ow-waymark__group');
@@ -461,7 +528,8 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
   let disposed = false;
   const items = (): HTMLElement[] =>
     Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]')).filter((i) => !i.closest('[hidden]'));
-  const isOpen = (): boolean => !pop.hidden;
+  const cardOpen = (): boolean => card !== null && !card.hidden;
+  const isOpen = (): boolean => !pop.hidden || cardOpen();
 
   // The side the fan-out opens on, measured at each open against the box that clips it on each axis: the
   // nearest ancestor of the target whose overflow on that axis is not visible, within the window, else
@@ -486,40 +554,76 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
   };
   // Whether the last open drew the sheet: "Link copied", shown after the close, keeps its place.
   let sheetAtOpen = false;
-  const placePop = (): void => {
-    pop.classList.remove(POP_END, POP_UP);
+  // The fan-out of the mark inside a card stands at the card's right or left, level with its top or its foot.
+  const place = (box: HTMLElement): boolean => {
+    box.classList.remove(POP_END, POP_UP);
     root.classList.remove(SHEET);
     let end = false;
     let up = false;
     let sheet = false;
-    if (win !== null && win.getComputedStyle(pop).position !== 'fixed') {
-      const at = pop.getBoundingClientRect();
-      const anchor = root.getBoundingClientRect();
+    if (win !== null && win.getComputedStyle(box).position !== 'fixed') {
+      const at = box.getBoundingClientRect();
+      const anchor = (inCard ?? root).getBoundingClientRect();
       const [left, right] = clipBox(win, 'x');
       const [top, bottom] = clipBox(win, 'y');
       const startCrosses = at.right > right;
-      const endCrosses = anchor.right - at.width < left;
+      const endCrosses = (inCard === null ? anchor.right : anchor.left - CARD_GAP) - at.width < left;
       const belowCrosses = at.bottom > bottom;
-      const aboveCrosses = anchor.top - GAP - at.height < top;
+      const aboveCrosses = (inCard === null ? anchor.top - GAP : anchor.bottom) - at.height < top;
       sheet = (startCrosses && endCrosses) || (belowCrosses && aboveCrosses);
       end = !sheet && startCrosses;
       up = !sheet && belowCrosses;
     }
     sheetAtOpen = sheet;
     root.classList.toggle(SHEET, sheet);
-    pop.classList.toggle(POP_END, end);
-    pop.classList.toggle(POP_UP, up);
+    box.classList.toggle(POP_END, end);
+    box.classList.toggle(POP_UP, up);
     toast.classList.toggle(TOAST_END, end);
     toast.classList.toggle(TOAST_UP, up);
+    return sheet;
+  };
+  // The card takes the tallest of its heights that fits a side; with none, it is the sheet.
+  const placeCard = (box: HTMLElement): void => {
+    for (const step of CARD_STEPS) {
+      box.classList.remove(...CARD_STEPS.slice(1));
+      if (step !== '') box.classList.add(step);
+      if (!place(box)) return;
+    }
+  };
+  let cardMark: OwWaymark | null = null;
+  const clearCard = (): void => {
+    cardMark?.();
+    cardMark = null;
+    card?.replaceChildren();
+  };
+  const showCard = (id: string): void => {
+    if (card === null || view === null) return;
+    const shown = view.show({ doc, id, headingId: cardHeadingId, open: showCard, close: () => close(true) });
+    clearCard();
+    card.replaceChildren(el('div', 'ow-waymark__grab'), ...shown.nodes);
+    if (shown.element !== null) {
+      try {
+        cardMark = mount(shown.heading, { world, element: shown.element, reader, tool, signedIn, browser, phone, tools, lenses, ground, onSkip: () => {} }, card);
+      } catch {
+        // An element whose address cannot be written (an id that is not one) shows its card with no mark.
+      }
+    }
+    pressedInside = false;
+    card.hidden = false;
+    pop.hidden = true;
+    placeCard(card);
+    shown.placed?.();
+    shown.heading.focus({ preventScroll: true });
   };
   const open = (from: HTMLButtonElement, focus: 'first' | 'last'): void => {
     if (isOpen()) return;
     openedBy = from;
     pressedInside = false;
     drawRows();
+    if (viewRow !== null && element !== null && view !== null) viewRow.hidden = !view.has(element.id);
     pop.hidden = false;
     scrim.hidden = false;
-    placePop();
+    place(pop);
     from.setAttribute('aria-expanded', 'true');
     on(openListeners, doc, 'pointerdown', onOutside as EventListener, true);
     on(openListeners, doc, 'focusin', onFocusIn as EventListener, true);
@@ -535,12 +639,17 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
   const hideToast = (): void => {
     toast.hidden = true;
     toast.classList.remove(TOAST_END, TOAST_UP);
-    if (pop.hidden) root.classList.remove(SHEET);
+    if (!isOpen()) root.classList.remove(SHEET);
   };
   const close = (refocus: boolean): void => {
     if (!isOpen()) return;
     pop.hidden = true;
     pop.classList.remove(POP_END, POP_UP);
+    if (card !== null) {
+      card.hidden = true;
+      card.classList.remove(POP_END, POP_UP, ...CARD_STEPS.slice(1));
+      clearCard();
+    }
     scrim.hidden = true;
     openedBy.setAttribute('aria-expanded', 'false');
     offAll(openListeners);
@@ -672,6 +781,8 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
           },
         );
       }
+    } else if (row.dataset.owView !== undefined) {
+      showCard(element!.id);
     } else if (row.dataset.owHere !== undefined) {
       close(true);
     } else {
@@ -684,7 +795,7 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
   // relatedTarget: read where it settled on the next tick. A window losing focus (the document no longer
   // has it) is not leaving, and keeps the fan-out open.
   let settleTimer: ReturnType<typeof setTimeout> | null = null;
-  const inside = (n: Node | null): boolean => n !== null && (pop.contains(n) || toast.contains(n));
+  const inside = (n: Node | null): boolean => n !== null && (pop.contains(n) || toast.contains(n) || card?.contains(n) === true);
   const onFocusOut = (e: FocusEvent): void => {
     const to = e.relatedTarget as Node | null;
     if (to !== null) {
@@ -724,6 +835,15 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
       close(true);
     }
   }) as EventListener);
+  if (card !== null) {
+    on(listeners, card, 'keydown', ((e: KeyboardEvent) => {
+      pressedInside = false;
+      if (e.key === 'Escape') {
+        owned(e);
+        close(true);
+      }
+    }) as EventListener);
+  }
   on(listeners, menu, 'click', onMenuClick as EventListener);
   on(listeners, scrim, 'click', (() => close(true)) as EventListener);
   on(listeners, root, 'focusout', onFocusOut as EventListener);
@@ -739,6 +859,7 @@ export function mountWaymark(target: Element, options: OwWaymarkOptions): OwWaym
     toastTimer = null;
     if (settleTimer !== null) timers.clearTimeout(settleTimer);
     settleTimer = null;
+    clearCard();
     root.remove();
     menuEntry?.remove();
   };

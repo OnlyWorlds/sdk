@@ -33,6 +33,10 @@ const NOT_EXPORTED = {
     'ElementType', 'OwMemberRole', 'OwAccountWorld', 'OwSignInReason', 'OwSignInStorage', 'OwSignInBegin', 'OwSignInBegun',
     'OwSignInComplete', 'OwAiToken', 'OwSignInResult', 'OwKeyKind', 'OwAddressForm', 'OwAddressReason', 'OwAddressReading',
   ].map((n) => [n, 'exported from the main entry'])),
+  'waymark-card.d.ts': {
+    OwWaymarkShown: 'exported from the waymark entry',
+    OwWaymarkView: 'exported from the waymark entry',
+  },
   'waymark.d.ts': {
     OwElementMark: 'exported from the main entry',
     OwOpenerSkip: 'exported from the main entry',

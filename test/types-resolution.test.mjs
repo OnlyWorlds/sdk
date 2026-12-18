@@ -38,6 +38,8 @@ const CONSUMER = `
 import { OwV2Client, ELEMENT_TYPES, layoutByLinks3d } from '@onlyworlds/sdk';
 import type { ElementType, OwElement, OwClientConfig, OwStrandWorld } from '@onlyworlds/sdk';
 import { mountWaymark } from '@onlyworlds/sdk/waymark';
+import type { OwWaymarkView } from '@onlyworlds/sdk/waymark';
+import { waymarkCard } from '@onlyworlds/sdk/waymark-card';
 import { convertKanka } from '@onlyworlds/sdk/convert';
 import type { OwKankaConversion } from '@onlyworlds/sdk/convert';
 import { folderFetch, NOT_IN_A_FOLDER } from '@onlyworlds/sdk/folder';
@@ -50,6 +52,8 @@ import { readWayIn, worldsOf } from '@onlyworlds/sdk/signin';
 import type { OwWayIn } from '@onlyworlds/sdk/signin';
 
 const config: OwClientConfig = {};
+const view: OwWaymarkView = waymarkCard({ world: null, elements: () => new Map() });
+void view;
 const client = new OwV2Client(config);
 const local = new OwV2Client({ fetch: folderFetch([], { onRead: (r: OwFolderReadReport) => void r.elements }) });
 const mcp = folderMcpTools([{ client: local }]);
@@ -104,7 +108,7 @@ function check(resolution, module) {
 }
 
 test('the package gives types for a subpath, and this test reads which from its exports', () => {
-  assert.deepEqual(typed, [['waymark', 'dist/waymark.d.ts'], ['convert', 'dist/convert.d.ts'], ['folder', 'dist/folder.d.ts'], ['mcp', 'dist/mcp.d.ts'], ['calendar', 'dist/calendar.d.ts'], ['signin', 'dist/signin.d.ts']], 'a new typed subpath: give the consumer file below an import of it');
+  assert.deepEqual(typed, [['waymark', 'dist/waymark.d.ts'], ['waymark-card', 'dist/waymark-card.d.ts'], ['convert', 'dist/convert.d.ts'], ['folder', 'dist/folder.d.ts'], ['mcp', 'dist/mcp.d.ts'], ['calendar', 'dist/calendar.d.ts'], ['signin', 'dist/signin.d.ts']], 'a new typed subpath: give the consumer file below an import of it');
 });
 
 test('every subpath with types is in typesVersions, naming the same file as exports', () => {

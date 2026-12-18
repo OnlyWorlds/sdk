@@ -19,8 +19,9 @@ const ENTRY = new URL('../dist/waymark.js', import.meta.url);
 // A static import or export-from, a bare import, or a dynamic import(): the specifier is the quoted string.
 const SPECIFIER = /\b(?:from|import)\s*\(?\s*["']([^"']+)["']/g;
 // Gzipped at level 9, the files the entry reaches add up to at most this many bytes. 17000 when the entry was first
-// built apart (16182); 17500 since a bad tools row is left out and reported, code the menu calls (17090).
-const BUDGET = 17500;
+// built apart (16182); 17500 since a bad tools row is left out and reported, code the menu calls (17090);
+// 18000 since the View row and the box its card opens in (17878; what the card holds is its own entry, waymark-card).
+const BUDGET = 18000;
 
 /** Every file the entry reaches, each with its bytes and the specifiers it names. */
 function reached(entry) {

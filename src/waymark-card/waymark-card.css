@@ -1,0 +1,227 @@
+/*
+ * The Waymark's card (@onlyworlds/sdk/waymark-card.css): what the View row opens. Bundle it beside
+ * waymark.css on a page that hands mountWaymark a view; the order of the two does not matter. Its box, its
+ * colours, its sides and its sheet are the fan-out's, from waymark.css; this file is what the card holds.
+ */
+
+/* The card is the fan-out's box, wider, its middle scrolling between the name and Close. */
+.ow-waymark__pop.ow-waymark__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 440px;
+  max-height: 66vh;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+/* The height it is held to when the one above fits on neither side of the name. */
+.ow-waymark__pop.ow-waymark__card--55 {
+  max-height: 55vh;
+}
+.ow-waymark__pop.ow-waymark__card--44 {
+  max-height: 44vh;
+}
+.ow-waymark__pop.ow-waymark__card--33 {
+  max-height: 33vh;
+}
+.ow-waymark__card-head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+}
+.ow-waymark__card-kind,
+.ow-waymark__card-muted,
+.ow-waymark__card-label {
+  color: var(--ow-waymark-muted);
+  font-size: 12px;
+}
+.ow-waymark__card-name {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.ow-waymark__card-name:focus {
+  outline: none;
+}
+.ow-waymark__card-name:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--ow-waymark-ink);
+  outline-offset: 1px;
+}
+.ow-waymark__card-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--ow-waymark-line) transparent;
+  scrollbar-width: thin;
+}
+.ow-waymark__card-body:hover {
+  scrollbar-color: var(--ow-waymark-open-tile) transparent;
+}
+.ow-waymark__card-body:empty {
+  display: none;
+}
+.ow-waymark__card-body:focus-visible {
+  outline: 2px solid var(--ow-waymark-ink);
+  outline-offset: -2px;
+}
+
+/* The description, as markdownToHtml draws it. */
+.ow-waymark__card-text {
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+/* markdownToHtml keeps a line break inside a paragraph as a line break: shown as one here. */
+.ow-waymark__card-text p,
+.ow-waymark__card-text li,
+.ow-waymark__card-text blockquote {
+  white-space: pre-line;
+}
+.ow-waymark__card-text > :first-child {
+  margin-top: 0;
+}
+.ow-waymark__card-text > :last-child {
+  margin-bottom: 0;
+}
+.ow-waymark__card-text a {
+  color: var(--ow-waymark-ink);
+}
+.ow-waymark__card-text table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* The fields: the label beside its value, above it where the value is a text. */
+.ow-waymark__card-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+.ow-waymark__card-row {
+  display: grid;
+  grid-template-columns: minmax(88px, 32%) 1fr;
+  gap: 2px 10px;
+  align-items: baseline;
+}
+.ow-waymark__card-row--block {
+  grid-template-columns: 1fr;
+}
+.ow-waymark__card-value {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: baseline;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.ow-waymark__card-lines {
+  white-space: pre-line;
+}
+.ow-waymark__card-link,
+.ow-waymark__card-close {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid var(--ow-waymark-line);
+  border-radius: 6px;
+  background: none;
+  color: var(--ow-waymark-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ow-waymark__card-link:hover,
+.ow-waymark__card-close:hover {
+  border-color: var(--ow-waymark-ink);
+}
+.ow-waymark__card-link:focus-visible,
+.ow-waymark__card-close:focus-visible {
+  outline: 2px solid var(--ow-waymark-ink);
+  outline-offset: -2px;
+}
+.ow-waymark__card-foot {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+}
+
+/* The mark on the card's name. Its fan-out takes the card for its anchor, not the mark, and stands beside
+   it: at its right, or its left when the right would cross the window's edge (--end); level with its top,
+   or its foot when the window's bottom would cut it (--up). */
+.ow-waymark--in-card {
+  position: static;
+}
+.ow-waymark--in-card .ow-waymark__pop {
+  top: -1px;
+  left: calc(100% + 8px);
+}
+.ow-waymark--in-card .ow-waymark__pop--end {
+  right: calc(100% + 8px);
+  left: auto;
+}
+.ow-waymark--in-card .ow-waymark__pop--up {
+  top: auto;
+  bottom: -1px;
+}
+
+/* The sheet, by width or by the class the open puts on the wrapper: the card reaches up to 64px from the
+   top, each label stands above its value, and everything to press is tall enough to touch. The fan-out of
+   the card's mark is the sheet over it. */
+.ow-waymark--sheet .ow-waymark__pop.ow-waymark__card {
+  width: auto;
+  max-height: calc(100vh - 64px);
+  padding: 8px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+.ow-waymark--sheet .ow-waymark__card-row {
+  grid-template-columns: 1fr;
+}
+.ow-waymark--sheet .ow-waymark__card-link,
+.ow-waymark--sheet .ow-waymark__card-close {
+  min-height: 44px;
+  padding: 2px 16px;
+}
+.ow-waymark--sheet .ow-waymark--in-card .ow-waymark__pop,
+.ow-waymark--in-card.ow-waymark--sheet .ow-waymark__pop {
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+@media (max-width: 480px) {
+  .ow-waymark__pop.ow-waymark__card {
+    width: auto;
+    max-height: calc(100vh - 64px);
+    padding: 8px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  .ow-waymark__card-row {
+    grid-template-columns: 1fr;
+  }
+  .ow-waymark__card-link,
+  .ow-waymark__card-close {
+    min-height: 44px;
+    padding: 2px 16px;
+  }
+  .ow-waymark--in-card .ow-waymark__pop {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+}

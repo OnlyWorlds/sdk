@@ -4,9 +4,11 @@
 // is served), so the page reads nothing from the network. Switches: ?entry=mark|menu|both,
 // ?reader=member|guest|public, ?ground=dark|paper, ?signedIn=unknown|true|false, ?current=<tool key>
 // (the page's own tool, as openersFor takes it: its row says "You are here"; none by default); ?open=1
-// opens the fan-out on load, for a picture of it.
+// opens the fan-out on load, for a picture of it. The View row's card is drawn from that one body, so every
+// link it holds is counted, never named.
 
 import { mountWaymark } from '../dist/waymark.js';
+import { waymarkCard } from '../dist/waymark-card.js';
 
 const WORLD = { id: '0695db52-5433-7332-8000-db7fe10da375', name: 'Moppetopia' };
 const q = new URLSearchParams(location.search);
@@ -44,6 +46,7 @@ const moreButton = document.querySelector('.more-button');
 const moreMenu = document.querySelector('.more-menu');
 const waymark = mountWaymark(name, {
   world: WORLD, element, reader, ground, entry, signedIn, tool, returnFocus: entry === 'mark' ? null : moreButton,
+  view: waymarkCard({ world: WORLD, elements: new Map([[element.id, element]]) }),
 });
 if (waymark.entry) {
   waymark.entry.setAttribute('role', 'menuitem');

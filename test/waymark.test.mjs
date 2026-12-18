@@ -1062,7 +1062,7 @@ test('the stylesheet: every colour is declared once under its ground and key, an
   assert.match(body, /@media \(max-width: 480px\) \{[\s\S]*?\.ow-waymark__pop \{[^}]*position: fixed;[^}]*bottom: 0;/, 'a sheet from the bottom at 480 px and below');
 });
 
-test('the core stays DOM-free: its bundle never reaches the component, and src outside src/waymark touches no page', () => {
+test('the core stays DOM-free: its bundle never reaches the component, and src outside the component and its card touches no page', () => {
   const dist = fileURLToPath(new URL('../dist/', import.meta.url));
   const seen = new Set();
   const reach = (file) => {
@@ -1072,13 +1072,13 @@ test('the core stays DOM-free: its bundle never reaches the component, and src o
     for (const m of code.matchAll(/from\s+["']\.\/([^"']+)["']/g)) reach(m[1]);
   };
   reach('index.js');
-  assert.ok(!seen.has('waymark.js'), 'index.js does not import the component');
+  assert.ok(!seen.has('waymark.js') && !seen.has('waymark-card.js'), 'index.js does not import the component or its card');
   for (const file of seen) {
     const code = readFileSync(dist + file, 'utf8');
     assert.doesNotMatch(code, /mountWaymark|ow-waymark|addEventListener|createElementNS|ownerDocument|querySelector/, `${file}: no component code`);
   }
   const src = fileURLToPath(new URL('../src/', import.meta.url));
-  const files = readdirSync(src, { recursive: true }).map((f) => f.replace(/\\/g, '/')).filter((f) => f.endsWith('.ts') && !f.startsWith('waymark/'));
+  const files = readdirSync(src, { recursive: true }).map((f) => f.replace(/\\/g, '/')).filter((f) => f.endsWith('.ts') && !/^waymark(-card)?\//.test(f));
   for (const f of files) {
     const code = readFileSync(src + f, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
     assert.doesNotMatch(code, /from ['"][./]*waymark/, `${f}: imports nothing from src/waymark`);

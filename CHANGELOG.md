@@ -5,6 +5,13 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.265.0] - 2026-12-18
+
+### Added
+
+- **The Waymark's View row, and its card.** `mountWaymark` takes `view`, and on an element the menu's first row is then "View": the menu gives way to the element's card in the same place, its description drawn as Markdown, then every field of its type that holds a value (`cardFields`), and Close. Escape and a press outside fold it away, and the mark keeps `aria-expanded="true"` until it closes. With no `view` there is no row and the menu is as it was.
+- **`@onlyworlds/sdk/waymark-card`**, a new subpath with its own stylesheet, `waymark-card.css`: `waymarkCard({ world, elements, named })` makes that view, so a page whose marks offer no View loads none of it. `elements` is what the reader was served, by id; the card reads nothing itself. A link to one of them moves the card there, a link to one in `named` goes to its own page, and the rest are counted ("2 not shown here"). Each of the three may be a function, asked at every press.
+
 ## [4.264.2] - 2026-12-18
 
 ### Changed

@@ -1,0 +1,204 @@
+// The Waymark's card: what the View row of the fan-out opens, an element read in place. The rows are the
+// core's, never decided here (cardFields, cardLines, cardCalendar, worldUnit), and its description is drawn by
+// markdownToHtml; this module only draws them. It ships at its own subpath (`@onlyworlds/sdk/waymark-card`,
+// with `@onlyworlds/sdk/waymark-card.css`), so a page whose marks offer no View loads none of it. The
+// fan-out (../waymark) places the card, opens and closes it, and keeps the keyboard.
+//
+// No inline style anywhere, as in the fan-out: every node is built with classes.
+
+import { cardCalendar, cardFields, cardLines, worldUnit, type OwCardField } from '../card-fields';
+import { markdownToHtml } from '../markdown';
+import { typeWord } from '../names';
+import { refuseUnknownOptions } from '../options';
+import type { OwWaymarkShown, OwWaymarkView } from '../waymark/index';
+
+/** An element the surface can name but not show: its type, its name, and its own page when it has one. */
+export interface OwWaymarkCardNamed {
+  type: string;
+  name: string | null;
+  /** The element's own page, an `http(s)` or relative address; absent, the name is drawn as plain words. */
+  href?: string | null;
+}
+
+/** What `waymarkCard` takes. Each value may be a function, asked at every press, so a card never shows an older read. */
+export interface OwWaymarkCardOptions {
+  /** The World as served: its `x_names`, its `time_basic_unit` and the calendar it speaks word the card. */
+  world: object | null | (() => object | null);
+  /** The elements this reader was served, by id, each body whole. An id in it is one the card can open. */
+  elements: ReadonlyMap<string, Record<string, unknown>> | (() => ReadonlyMap<string, Record<string, unknown>>);
+  /** Elements this reader may see by name but the surface holds no body of, by id: drawn as a link to their page, or as words. */
+  named?: ReadonlyMap<string, OwWaymarkCardNamed> | null | (() => ReadonlyMap<string, OwWaymarkCardNamed> | null);
+}
+
+const OPTION_KEYS = ['world', 'elements', 'named'] as const;
+const KNOWN_OF = 'Known of: some of it is not shown to you';
+const TRIMMED = 'Some may be left out for you';
+const NOT_HELD = 'This page no longer holds this element.';
+
+const fail = (what: string): never => {
+  throw new TypeError(`waymarkCard: ${what}`);
+};
+const isMap = (v: unknown): boolean =>
+  v !== null && typeof v === 'object' && typeof (v as Map<string, unknown>).get === 'function' && typeof (v as Map<string, unknown>).has === 'function' && typeof (v as Map<string, unknown>).values === 'function';
+
+/** An `http(s)` or relative address as written; null for any other scheme or no address. */
+function pageAddress(href: unknown): string | null {
+  if (typeof href !== 'string' || href.trim() === '') return null;
+  try {
+    const { protocol } = new URL(href, 'https://relative.invalid/');
+    return protocol === 'https:' || protocol === 'http:' ? href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The card of the Waymark's View row, for `mountWaymark`'s `view` option: an element's kind and name, its
+ * description drawn as Markdown (`markdownToHtml`), then every field of its type that holds a value, in
+ * `FIELD_SCHEMA` order and in its spoken form (`cardFields`), and Close.
+ *
+ * It shows what it is handed and reads nothing itself: `elements` is what this reader was served. A link to an
+ * element in `elements` is a button that moves the card there; to one in `named`, a link to its page, or its name
+ * alone when it has no `href`; the rest are counted, "2 not shown here". The count is of the ids the served body
+ * names: an id the server left out of the body is never counted. A body marked `known_of` says some of it is not
+ * shown, and a field the server trimmed (`x_served_trimmed`) says some may be left out.
+ *
+ * `world`, `elements` and `named` may each be a function, asked at every press of View and every press that moves
+ * the card, never at the mount. With `elements` a Map, an element that is not in it has no View row; with a
+ * function the row is drawn unasked, and a card whose element the Map no longer holds says so.
+ *
+ * Refuses an unknown option key and a value of the wrong kind (a TypeError). The page loads
+ * `@onlyworlds/sdk/waymark-card.css` beside `waymark.css`.
+ */
+export function waymarkCard(options: OwWaymarkCardOptions): OwWaymarkView {
+  if (options === null || typeof options !== 'object' || Array.isArray(options)) fail('options is an object ({ world, elements, named })');
+  refuseUnknownOptions('waymarkCard', options, OPTION_KEYS);
+  const { world, elements, named = null } = options;
+  const isWorld = (w: unknown): boolean => w === null || (typeof w === 'object' && !Array.isArray(w));
+  if (typeof world !== 'function' && !isWorld(world)) fail('world is the World as served, null, or a function that returns it');
+  if (typeof elements !== 'function' && !isMap(elements)) fail('elements is a Map of id to element body, or a function that returns one');
+  if (named !== null && typeof named !== 'function' && !isMap(named)) fail('named is a Map of id to { type, name, href }, null, or a function that returns one');
+
+  const worldNow = (): object | null => {
+    const w = typeof world === 'function' ? world() : world;
+    return isWorld(w) ? w : fail('world() returned neither a World nor null');
+  };
+  const elementsNow = (): ReadonlyMap<string, Record<string, unknown>> => {
+    const m = typeof elements === 'function' ? elements() : elements;
+    return isMap(m) ? m : fail('elements() returned no Map of id to element body');
+  };
+  const namedNow = (): ReadonlyMap<string, OwWaymarkCardNamed> | null => {
+    const m = typeof named === 'function' ? named() : named;
+    return m === null || isMap(m) ? m : fail('named() returned neither a Map nor null');
+  };
+
+  const show = ({ doc, id, headingId, open, close }: Parameters<OwWaymarkView['show']>[0]): OwWaymarkShown => {
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] => {
+      const node = doc.createElement(tag);
+      node.className = `ow-waymark__card-${cls}`;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+    const w = worldNow();
+    const bodies = elementsNow();
+    const names = namedNow();
+    const held = bodies.get(id);
+    const body = held !== null && typeof held === 'object' && typeof held.type === 'string' ? held : null;
+    const type = body === null ? '' : (body.type as string);
+    const supertype = typeof body?.supertype === 'string' ? body.supertype : null;
+    const kind = body === null ? '' : typeWord(w, type, { supertype }) ?? type.charAt(0).toUpperCase() + type.slice(1);
+    const name = typeof body?.name === 'string' && body.name.trim() !== '' ? body.name : body === null ? NOT_HELD : `${kind} with no name`;
+
+    const head = el('div', 'head');
+    if (kind !== '') head.appendChild(el('div', 'kind', kind));
+    const heading = el('div', 'name');
+    heading.id = headingId;
+    heading.tabIndex = -1;
+    heading.setAttribute('role', 'heading');
+    heading.setAttribute('aria-level', '2');
+    const words = doc.createElement('bdi');
+    words.textContent = name;
+    heading.appendChild(words);
+    head.appendChild(heading);
+    if (body?.known_of === true) head.appendChild(el('div', 'muted', KNOWN_OF));
+
+    const main = el('div', 'body');
+    const description = cardLines(body?.description);
+    if (description !== '') {
+      const text = el('div', 'text');
+      // markdownToHtml writes every character of the text escaped but its own marks, so what is parsed here is the package's markup alone.
+      const drawn = doc.createElement('template');
+      drawn.innerHTML = markdownToHtml(description, { breaks: true });
+      text.appendChild(drawn.content);
+      main.appendChild(text);
+    }
+    const rows = body === null ? [] : cardFields({
+      type, body, names: (w as { x_names?: unknown } | null)?.x_names, calendar: cardCalendar(w, bodies), unit: worldUnit(w),
+      held: (x) => {
+        const b = bodies.get(x);
+        if (b !== null && typeof b === 'object' && typeof b.type === 'string') return { type: b.type, name: typeof b.name === 'string' ? b.name : null, supertype: b.supertype };
+        const n = names?.get(x);
+        return n !== null && typeof n === 'object' && typeof n.type === 'string' ? { type: n.type, name: typeof n.name === 'string' ? n.name : null } : null;
+      },
+    });
+    const value = (r: OwCardField): HTMLElement => {
+      const dd = el('dd', 'value');
+      if (r.kind === 'text') dd.appendChild(el('span', 'lines', r.text));
+      else if (r.kind === 'value') dd.appendChild(el('span', 'plain', r.text));
+      for (const l of r.links) {
+        const title = doc.createElement('bdi');
+        title.textContent = l.title;
+        const href = pageAddress(names?.get(l.id)?.href);
+        let node: HTMLElement;
+        if (bodies.has(l.id)) {
+          const b = el('button', 'link');
+          b.type = 'button';
+          b.addEventListener('click', () => open(l.id));
+          node = b;
+        } else if (href !== null) {
+          const a = el('a', 'link');
+          a.href = href;
+          a.tabIndex = 0;
+          node = a;
+        } else node = el('span', 'plain');
+        node.appendChild(title);
+        dd.appendChild(node);
+      }
+      if (r.missing > 0) dd.appendChild(el('span', 'muted', `${r.missing} not shown here`));
+      if (r.trimmed) dd.appendChild(el('span', 'muted', TRIMMED));
+      return dd;
+    };
+    if (rows.length > 0) {
+      const list = el('dl', 'rows');
+      for (const r of rows) {
+        const row = el('div', `row${r.kind === 'text' ? ' ow-waymark__card-row--block' : ''}`);
+        row.dataset.owField = r.field;
+        row.appendChild(el('dt', 'label', r.label));
+        row.appendChild(value(r));
+        list.appendChild(row);
+      }
+      main.appendChild(list);
+    }
+
+    const foot = el('div', 'foot');
+    const shut = el('button', 'close', 'Close');
+    shut.type = 'button';
+    shut.addEventListener('click', close);
+    foot.appendChild(shut);
+
+    return {
+      nodes: [head, main, foot],
+      heading,
+      element: body === null ? null : { ...body, id, type, name },
+      // The middle scrolls: it is a Tab stop only while it holds more than it shows, so the keyboard can scroll it.
+      placed: () => {
+        if (main.scrollHeight <= main.clientHeight + 1) return;
+        main.tabIndex = 0;
+        main.setAttribute('role', 'region');
+        main.setAttribute('aria-label', 'Details');
+      },
+    };
+  };
+
+  return { has: (id) => typeof elements === 'function' || elements.has(id), show };
+}
