@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.265.1] - 2026-12-18
+
+### Changed
+
+- **The schema pin is serial 168** (`v0.34.1-dist.168`). The default layouts page now says how a saved `by-links-3d` Map hands its points back: the Map carries `x_layout.settings.origin`, three whole numbers, where the method's 0 lies in the Map's own coordinates, and `held` is each element's Pin less that, with `heldUnit` 1. `layoutByLinks3d` takes both as before, and the package has no reader of its own for the way back yet. The method's fixture holds one case more, 117, and no answer moves, so `BY_LINKS_3D_VERSION` stays 2. No type moves.
+
 ## [4.265.0] - 2026-12-18
 
 ### Added

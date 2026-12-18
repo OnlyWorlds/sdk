@@ -23,8 +23,8 @@ import { layoutByLinks3d, unplacedByLinks3d, BY_LINKS_3D_REST, BY_LINKS_3D_VERSI
 
 const bytes = readFileSync(new URL('../codegen/schema-dist/profiles/layout-by-links-3d.fixture.json', import.meta.url));
 const fx = JSON.parse(bytes.toString('utf8'));
-const FIXTURE_SHA = 'acd6da7252493485cafc24356a84c53656d078872a28c695c0f7554009b6fb2a';
-const CASES = 116;
+const FIXTURE_SHA = '3c2ee29be938cab7a467c14d5f1a71a43e33ddcba693417e450322f292533576';
+const CASES = 117;
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 const EXACT = new Set(['centre', 'with', 'map']);

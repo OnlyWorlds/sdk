@@ -117,6 +117,7 @@
     "held: no node, and held points wider than the box": "0db4c77b60057c99d0380e67ec3603e6c0cf6eaa05d1174b1b21af4ffbf26046",
     "held: a place passed over because it is near": "bc0e4b1110b6e1b9088dbd9515946f2b53fa9714efb003bb7b09f7127fa4dc76",
     "held: a point 1e-7 from a moving element's start (the push's floor)": "49b21e442ddcfb8100c727de8108c8d2a19e98e7c8644a67e750823c8d2f94b7",
-    "pieces: a held answer fed back whole": "d85ed748f2be8318a5f7990c226387f484a1432d42b68dfda59103534e7e2e86"
+    "pieces: a held answer fed back whole": "d85ed748f2be8318a5f7990c226387f484a1432d42b68dfda59103534e7e2e86",
+    "held: a linked pair, then a body that is all new": "3c55679ae88f41dd106333019f1c6ac6e7932c61491c6d39fac35102fa516463"
   }
 }
