@@ -6,6 +6,7 @@
 //
 // No inline style anywhere, as in the fan-out: every node is built with classes.
 
+import { findOwLinks, type OwAddressReading } from '../address';
 import { cardCalendar, cardFields, cardLines, isMarkdownField, worldUnit, type OwCardField } from '../card-fields';
 import { isHiddenMark } from '../marks';
 import { markdownToHtml } from '../markdown';
@@ -61,6 +62,10 @@ function pageAddress(href: unknown): string | null {
  * description, then every field of its type that holds a value, in `FIELD_SCHEMA` order and in its spoken form
  * (`cardFields`), and Close. The description and every field `isMarkdownField` names (a Narrative's `story` among
  * them) are drawn as Markdown (`markdownToHtml`), in the stylesheet's own look wherever the mark stands.
+ *
+ * An element's address in one of those texts, bare or under a label, is the element: in `elements` its name is a
+ * button that moves the card there, in `named` a link to its page or its name, and otherwise the word for its kind (a
+ * label stays the label). An address in another world, and a world's own, stay as typed, and so does one in code.
  *
  * It shows what it is handed and reads nothing itself: `elements` is what this reader was served. A link to an
  * element in `elements` is a button that moves the card there; to one in `named`, a link to its page, or its name
@@ -130,11 +135,88 @@ export function waymarkCard(options: OwWaymarkCardOptions): OwWaymarkView {
     if (body !== null && handsOnAsProposed(body)) head.appendChild(el('div', 'muted', PROPOSED));
 
     const main = el('div', 'body');
+    const bdi = (text: string): HTMLElement => {
+      const node = doc.createElement('bdi');
+      node.textContent = text;
+      return node;
+    };
+    const typeName = (t: string, s: unknown = null): string =>
+      typeWord(w, t, { supertype: typeof s === 'string' ? s : null }) ?? t.charAt(0).toUpperCase() + t.slice(1);
+    /** An element as a press that moves the card, a link to its page, or words; `cls` the look of the first two. */
+    const pressOr = (x: string, cls: string): HTMLElement => {
+      const href = pageAddress(names?.get(x)?.href);
+      if (bodies.has(x)) {
+        const b = el('button', cls);
+        b.type = 'button';
+        b.addEventListener('click', () => open(x));
+        return b;
+      }
+      if (href === null) return el('span', 'plain');
+      const a = el('a', cls);
+      a.href = href;
+      a.tabIndex = 0;
+      return a;
+    };
+    const worldId = typeof (w as { id?: unknown } | null)?.id === 'string' ? (w as { id: string }).id.toLowerCase() : null;
+    /** An element this World's address names, and the id the surface holds it by (as written, then lowercase), or null. */
+    const elementOf = (written: string, r: OwAddressReading): { type: string; held: string | null } | null => {
+      if (r.id === null || r.type === null || (r.world !== null && r.world.toLowerCase() !== worldId)) return null;
+      const at = written.toLowerCase().indexOf(r.id);
+      const ids = [at === -1 ? r.id : written.slice(at, at + r.id.length), r.id];
+      return { type: r.type, held: ids.find((x) => bodies.has(x) || names?.has(x) === true) ?? null };
+    };
+    const titleOf = (x: string, t: string): string => {
+      const e = bodies.get(x) ?? names?.get(x);
+      const n = e?.name;
+      return typeof n === 'string' && n.trim() !== '' ? n.trim() : `${typeName(typeof e?.type === 'string' ? e.type : t, (e as { supertype?: unknown })?.supertype)} with no name`;
+    };
+    /** The addresses in a drawn text's plain runs, each as its element; a link's own words and code are left alone. */
+    const readAddresses = (parent: Node): void => {
+      for (const child of Array.from(parent.childNodes)) {
+        if (child.nodeType === 1) {
+          if (!/^(a|button|code|pre)$/i.test((child as Element).tagName)) readAddresses(child);
+          continue;
+        }
+        const text = child.nodeType === 3 ? child.textContent ?? '' : '';
+        const parts: Node[] = [];
+        let from = 0;
+        for (const f of findOwLinks(text)) {
+          const e = elementOf(text.slice(f.start, f.end), f.reading);
+          if (e === null) continue;
+          parts.push(doc.createTextNode(text.slice(from, f.start)));
+          const node = e.held === null ? el('span', 'muted-word', typeName(e.type)) : pressOr(e.held, 'ref');
+          if (e.held !== null) node.appendChild(bdi(titleOf(e.held, e.type)));
+          parts.push(node);
+          from = f.end;
+        }
+        if (parts.length === 0) continue;
+        parts.push(doc.createTextNode(text.slice(from)));
+        for (const p of parts) parent.insertBefore(p, child);
+        parent.removeChild(child);
+      }
+    };
     const drawn = (text: string): HTMLElement => {
       const node = el('div', 'text');
-      // markdownToHtml writes every character of the text escaped but its own marks, so what is parsed here is the package's markup alone.
+      const held: string[] = [];
+      // markdownToHtml writes every character of the text escaped but its own marks, so what is parsed here is the package's
+      // markup alone, and the slot it is asked to write around the label of an address this card holds.
       const html = doc.createElement('template');
-      html.innerHTML = markdownToHtml(text, { breaks: true });
+      html.innerHTML = markdownToHtml(text, {
+        breaks: true,
+        owLink: (address, labelHtml) => {
+          const f = findOwLinks(address)[0];
+          const e = f !== undefined && f.start === 0 && f.end === address.length ? elementOf(address, f.reading) : null;
+          if (e === null || e.held === null || labelHtml.trim() === '') return null;
+          held.push(e.held);
+          return `<span data-ow-ref="${held.length - 1}">${labelHtml}</span>`;
+        },
+      });
+      for (const slot of Array.from(html.content.querySelectorAll<HTMLElement>('[data-ow-ref]'))) {
+        const press = pressOr(held[Number(slot.dataset.owRef)], 'ref');
+        press.append(...Array.from(slot.childNodes));
+        slot.replaceWith(press);
+      }
+      readAddresses(html.content);
       node.appendChild(html.content);
       return node;
     };
@@ -154,22 +236,8 @@ export function waymarkCard(options: OwWaymarkCardOptions): OwWaymarkView {
       if (r.kind === 'text') dd.appendChild(isMarkdownField(type, r.field) ? drawn(r.text) : el('span', 'lines', r.text));
       else if (r.kind === 'value') dd.appendChild(el('span', 'plain', r.text));
       for (const l of r.links) {
-        const title = doc.createElement('bdi');
-        title.textContent = l.title;
-        const href = pageAddress(names?.get(l.id)?.href);
-        let node: HTMLElement;
-        if (bodies.has(l.id)) {
-          const b = el('button', 'link');
-          b.type = 'button';
-          b.addEventListener('click', () => open(l.id));
-          node = b;
-        } else if (href !== null) {
-          const a = el('a', 'link');
-          a.href = href;
-          a.tabIndex = 0;
-          node = a;
-        } else node = el('span', 'plain');
-        node.appendChild(title);
+        const node = pressOr(l.id, 'link');
+        node.appendChild(bdi(l.title));
         dd.appendChild(node);
       }
       if (r.missing > 0) dd.appendChild(el('span', 'muted', `${r.missing} not shown here`));

@@ -149,6 +149,32 @@
 .ow-waymark__card-text a {
   color: var(--ow-waymark-ink);
 }
+/* An element named in a text: its name, pressed where it stands in the line. */
+.ow-waymark__card .ow-waymark__card-ref {
+  appearance: none;
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ow-waymark-ink);
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-transform: none;
+  white-space: inherit;
+  cursor: pointer;
+}
+.ow-waymark__card .ow-waymark__card-ref:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--ow-waymark-ink);
+  outline-offset: 1px;
+}
+.ow-waymark__card-muted-word {
+  color: var(--ow-waymark-muted);
+}
 .ow-waymark__card-text table {
   display: block;
   max-width: 100%;

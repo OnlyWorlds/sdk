@@ -126,6 +126,36 @@ test('a Narrative\'s story is drawn as Markdown, and a one-line field keeps its 
   assert.equal(row(m, 'supertype').textContent, '**Message**');
 });
 
+test('an element\'s address in a text is the element: pressed when held, its page or its name when named, else the word for its kind', () => {
+  const ow = (type, n) => `ow://${type}/${id(n)}`;
+  const human = (world, type, n) => `https://www.onlyworlds.com/w/${world}/${type}/${id(n)}`;
+  const text = (description, opts = {}) => {
+    const m = mounted({ world: WORLD, elements: new Map([[ADA.id, { ...ADA, description }], [BOB.id, BOB], [LAMP.id, LAMP]]), named: NAMED, ...opts });
+    m.view();
+    return [m, m.q('.ow-waymark__card-text')];
+  };
+  const drawn = (description, opts) => {
+    const t = text(description, opts)[1];
+    return [t.textContent, [...t.querySelectorAll('button, a, .ow-waymark__card-muted-word')].map((n) => [n.tagName, n.textContent])];
+  };
+  assert.deepEqual(drawn(`Met ${ow('character', 3)}, then left.`), ['Met Bob, then left.', [['BUTTON', 'Bob']]]);
+  assert.deepEqual(drawn(`Met ${ow('character', 4)}.`), ['Met Cyd.', [['A', 'Cyd']]]);
+  assert.deepEqual(drawn(`A ${ow('species', 6)}.`), ['A Human.', []], 'named with no page: words');
+  assert.deepEqual(drawn(`Met ${ow('character', 5)}.`), ['Met Character.', [['SPAN', 'Character']]]);
+  assert.deepEqual(drawn(`Met [the smith](${ow('character', 3)}).`), ['Met the smith.', [['BUTTON', 'the smith']]]);
+  assert.deepEqual(drawn(`Met [the smith](${ow('character', 5)}).`), ['Met the smith.', []], 'a label nobody holds the element of stays the label');
+  assert.deepEqual(drawn(`**${ow('character', 3)}** and ${ow('location', 2)}@3`), ['Bob and The Lamp', [['BUTTON', 'Bob'], ['BUTTON', 'The Lamp']]], 'inside a mark, two in a run, a moment');
+  assert.deepEqual(drawn(`See ${human(WORLD.id, 'character', 3)} now`), ['See Bob now', [['BUTTON', 'Bob']]]);
+  // As typed: another world's, code, a start glued to a word, and a page that cannot say which world it is.
+  const other = human(id(77), 'character', 3);
+  for (const t of [`See ${other} now`, `See elb${ow('character', 3)} now`]) assert.deepEqual(drawn(t), [t, []]);
+  assert.deepEqual(drawn(`See \`${ow('character', 3)}\` now`), [`See ${ow('character', 3)} now`, []]);
+  assert.deepEqual(drawn(`See ${human(WORLD.id, 'character', 3)} now`, { world: null }), [`See ${human(WORLD.id, 'character', 3)} now`, []]);
+  const [m, t] = text(`Met ${ow('character', 3)}.`);
+  t.querySelector('button').click();
+  assert.equal(m.q('.ow-waymark__card-name bdi').textContent, 'Bob', 'the press moves the card');
+});
+
 test('a hidden element and a proposed one say so under the name', () => {
   const said = (extra) => {
     const m = mounted({ world: WORLD, elements: new Map([[ADA.id, { ...ADA, ...extra }]]) });

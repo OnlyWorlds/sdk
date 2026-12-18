@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.267.0] - 2026-12-18
+
+### Changed
+
+- **The View card reads an element's address in a text as the element.** An `ow://` address, or the site's own address in the same world, was shown as typed, its whole id across the line. An element in `elements` is now its name, a press that moves the card there; one in `named` a link to its page, or its name; and one in neither the word for its kind. A label over an address (`[the smith](ow://…)`) is the press. An address in another world, and one in code, stay as typed.
+
 ## [4.266.0] - 2026-12-18
 
 ### Changed
