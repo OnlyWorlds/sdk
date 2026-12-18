@@ -4,8 +4,9 @@
 // them, so it is the one part of the package that touches the DOM, and it ships at its own subpath
 // (`@onlyworlds/sdk/waymark`, with `@onlyworlds/sdk/waymark.css`); the core never imports it.
 //
-// No inline style anywhere: surfaces run `style-src 'self'`, so every node is built with classes and
-// the stylesheet does the rest. A plain mount function and a disposer, not a custom element.
+// No inline style in the markup: surfaces run `style-src 'self'`, so every node is built with classes and
+// the stylesheet does the rest. The one value a class cannot hold, where a box fixed to the window stands, is set
+// through the wrapper's CSSOM (two custom properties), which that policy allows, and taken off when it closes. A plain mount function and a disposer, not a custom element.
 
 import { elementAddress } from '../address';
 import { doorsOf, doorWhere } from '../doors';
@@ -107,6 +108,13 @@ const TOAST_END = 'ow-waymark__toast--end';
 const TOAST_UP = 'ow-waymark__toast--up';
 /** On the root when neither side fits: the fan-out is drawn as the sheet at any width. */
 const SHEET = 'ow-waymark--sheet';
+/** On the root when the part around the mark is too small and the window is not: the box is fixed to the window beside the mark. */
+const WINDOW = 'ow-waymark--window';
+/** Where a box fixed to the window stands, read by the stylesheet. */
+const SPOT_X = '--ow-waymark-x';
+const SPOT_Y = '--ow-waymark-y';
+/** The least a box fixed to the window keeps from its edges. */
+const EDGE = 8;
 /** The gap between the card and the fan-out of the mark inside it, as the stylesheet draws it. */
 const CARD_GAP = 8;
 /** The card's heights, tallest first: the stylesheet's own (no class), then the share of the window each class holds it to. */
@@ -176,10 +184,14 @@ function shapedOn(at: string, now: Date): string {
  * ancestor of `target` whose overflow on that axis is not visible, within the window, else the window):
  * measured at each open, it then opens at the name's end (class `ow-waymark__pop--end`) or above the
  * name (`ow-waymark__pop--up`), where that side fits; the toast takes the same side. When neither side
- * of an axis fits (a mark mid-window in a narrow window, or in a narrow pane), it opens as the sheet
- * from the bottom (class `ow-waymark--sheet` on the wrapper). At 480 px wide and below (every portrait
- * phone, and a desktop window as narrow) the stylesheet draws it as that sheet, and no side is chosen. The page must load `@onlyworlds/sdk/waymark.css`; no
- * node carries a style attribute.
+ * of an axis fits that box (a mark in a narrow pane, or mid-window in a narrow window) but the window has
+ * the room, it stands beside the mark fixed to the window, over the pane, so nothing clips it (class
+ * `ow-waymark--window` on the wrapper), and follows the mark when the page scrolls. When the window has no
+ * room above or below either, or the page holds a fixed box inside a part of its own (a transform around
+ * the mark), it opens as the sheet from the bottom (class `ow-waymark--sheet` on the wrapper). At 480 px
+ * wide and below (every portrait phone, and a desktop window as narrow) the stylesheet draws it as that
+ * sheet, and no side is chosen. The page must load `@onlyworlds/sdk/waymark.css`. No node carries a style
+ * attribute, but for the wrapper's two position values while a box is fixed to the window.
  *
  * View: with a `view` (`waymarkCard` of `@onlyworlds/sdk/waymark-card`, its stylesheet beside this one) and
  * an element it can show, the first row is "View". Pressed, the fan-out gives way to the element's card in
@@ -546,18 +558,53 @@ function mount(target: Element, options: OwWaymarkOptions, inCard: HTMLElement |
       ? doc.documentElement.clientWidth || view.innerWidth
       : doc.documentElement.clientHeight || view.innerHeight;
     for (let node = root.parentElement; node !== null && node !== doc.body && node !== doc.documentElement; node = node.parentElement) {
-      if (overflowOf(view.getComputedStyle(node), axis) === 'visible') continue;
+      const cs = view.getComputedStyle(node);
+      if (overflowOf(cs, axis) === 'visible') {
+        // A part fixed to the window is clipped by nothing around it.
+        if (cs.position === 'fixed') break;
+        continue;
+      }
       const r = node.getBoundingClientRect();
       return axis === 'x' ? [Math.max(0, r.left), Math.min(edge, r.right)] : [Math.max(0, r.top), Math.min(edge, r.bottom)];
     }
     return [0, edge];
   };
-  // Whether the last open drew the sheet: "Link copied", shown after the close, keeps its place.
-  let sheetAtOpen = false;
+  // How the last open stood: '', SHEET or WINDOW. "Link copied", shown after the close, keeps its place.
+  let modeAtOpen = '';
+  const setMode = (mode: string): void => {
+    root.classList.toggle(SHEET, mode === SHEET);
+    root.classList.toggle(WINDOW, mode === WINDOW);
+  };
+  const clearSpot = (): void => {
+    root.style.removeProperty(SPOT_X);
+    root.style.removeProperty(SPOT_Y);
+    // Read first: Chromium and WebKit write the attribute out late, and one removed unread comes back empty.
+    if (root.getAttribute('style') !== null) root.removeAttribute('style');
+  };
+  // Beside the mark, whatever is around it: within the window's width, below the mark, or above when only that fits
+  // (`up` given: that side, held within the window). Null when the window is too narrow, or neither side fits.
+  const spotFor = (view: Window, size: DOMRect, up: boolean | null): { x: number; y: number; up: boolean } | null => {
+    const vw = doc.documentElement.clientWidth || view.innerWidth;
+    const vh = doc.documentElement.clientHeight || view.innerHeight;
+    if (size.width + 2 * EDGE > vw) return null;
+    const mark = root.getBoundingClientRect();
+    const x = Math.max(EDGE, Math.min(mark.left, vw - size.width - EDGE));
+    const below = mark.bottom + GAP;
+    const above = mark.top - GAP - size.height;
+    if (up !== null) return { x, y: Math.max(EDGE, Math.min(up ? above : below, vh - size.height - EDGE)), up };
+    if (below + size.height <= vh) return { x, y: below, up: false };
+    return above >= 0 ? { x, y: above, up: true } : null;
+  };
+  const setSpot = (spot: { x: number; y: number }): void => {
+    root.style.setProperty(SPOT_X, `${Math.round(spot.x)}px`);
+    root.style.setProperty(SPOT_Y, `${Math.round(spot.y)}px`);
+  };
+  let spotUp = false;
   // The fan-out of the mark inside a card stands at the card's right or left, level with its top or its foot.
   const place = (box: HTMLElement): boolean => {
     box.classList.remove(POP_END, POP_UP);
-    root.classList.remove(SHEET);
+    setMode('');
+    clearSpot();
     let end = false;
     let up = false;
     let sheet = false;
@@ -573,9 +620,23 @@ function mount(target: Element, options: OwWaymarkOptions, inCard: HTMLElement |
       sheet = (startCrosses && endCrosses) || (belowCrosses && aboveCrosses);
       end = !sheet && startCrosses;
       up = !sheet && belowCrosses;
+      const spot = sheet ? spotFor(win, at, null) : null;
+      if (spot !== null) {
+        setSpot(spot);
+        setMode(WINDOW);
+        // A transform (or the like) around the mark holds a fixed box inside itself: read where it landed.
+        const landed = box.getBoundingClientRect();
+        if (Math.abs(landed.left - spot.x) <= 1 && Math.abs(landed.top - spot.y) <= 1) {
+          modeAtOpen = WINDOW;
+          spotUp = spot.up;
+          toast.classList.remove(TOAST_END, TOAST_UP);
+          return false;
+        }
+        clearSpot();
+      }
     }
-    sheetAtOpen = sheet;
-    root.classList.toggle(SHEET, sheet);
+    modeAtOpen = sheet ? SHEET : '';
+    setMode(modeAtOpen);
     box.classList.toggle(POP_END, end);
     box.classList.toggle(POP_UP, up);
     toast.classList.toggle(TOAST_END, end);
@@ -589,6 +650,19 @@ function mount(target: Element, options: OwWaymarkOptions, inCard: HTMLElement |
       if (step !== '') box.classList.add(step);
       if (!place(box)) return;
     }
+  };
+  const boxOpen = (): HTMLElement => (card !== null && !card.hidden ? card : pop);
+  // Fixed to the window, the box goes with its mark when what is around it scrolls (its own scrolling moves nothing).
+  const onScroll = (e: Event): void => {
+    if (win === null || !root.classList.contains(WINDOW) || (e.target !== doc && root.contains(e.target as Node))) return;
+    const spot = spotFor(win, boxOpen().getBoundingClientRect(), spotUp);
+    if (spot !== null) setSpot(spot);
+  };
+  // The window's own size moved: the side is chosen again.
+  const onResize = (): void => {
+    if (!isOpen() || !root.classList.contains(WINDOW)) return;
+    if (cardOpen()) placeCard(card!);
+    else place(pop);
   };
   let cardMark: OwWaymark | null = null;
   const clearCard = (): void => {
@@ -627,7 +701,9 @@ function mount(target: Element, options: OwWaymarkOptions, inCard: HTMLElement |
     from.setAttribute('aria-expanded', 'true');
     on(openListeners, doc, 'pointerdown', onOutside as EventListener, true);
     on(openListeners, doc, 'focusin', onFocusIn as EventListener, true);
+    on(openListeners, doc, 'scroll', onScroll, true);
     if (win !== null) {
+      on(openListeners, win, 'resize', onResize);
       on(openListeners, win, 'online', onConnection);
       on(openListeners, win, 'offline', onConnection);
     }
@@ -639,7 +715,7 @@ function mount(target: Element, options: OwWaymarkOptions, inCard: HTMLElement |
   const hideToast = (): void => {
     toast.hidden = true;
     toast.classList.remove(TOAST_END, TOAST_UP);
-    if (!isOpen()) root.classList.remove(SHEET);
+    if (!isOpen()) setMode('');
   };
   const close = (refocus: boolean): void => {
     if (!isOpen()) return;
@@ -651,6 +727,7 @@ function mount(target: Element, options: OwWaymarkOptions, inCard: HTMLElement |
       clearCard();
     }
     scrim.hidden = true;
+    clearSpot();
     openedBy.setAttribute('aria-expanded', 'false');
     offAll(openListeners);
     // The failed copy's toast lives as long as the fan-out.
@@ -659,13 +736,13 @@ function mount(target: Element, options: OwWaymarkOptions, inCard: HTMLElement |
       addressLine.hidden = true;
       toast.classList.remove('ow-waymark__toast--failed');
     }
-    // A toast still showing keeps the sheet's place until it hides; "Link copied" restores it (copied).
-    if (toast.hidden) root.classList.remove(SHEET);
+    // A toast still showing keeps its place until it hides; "Link copied" restores it (copied).
+    if (toast.hidden) setMode('');
     if (refocus) focusBack().focus();
   };
   const copied = (): void => {
     toastWords.textContent = COPIED;
-    root.classList.toggle(SHEET, sheetAtOpen);
+    setMode(modeAtOpen);
     toast.hidden = false;
     if (toastTimer !== null) timers.clearTimeout(toastTimer);
     toastTimer = timers.setTimeout(() => {

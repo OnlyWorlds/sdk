@@ -334,6 +334,33 @@ test('the card takes the tallest of its heights that fits a side of the name, an
   assert.deepEqual(at(200, 400)[1], true, 'a name that leaves neither side a third of the window: the sheet');
 });
 
+test('in a narrow pane the card is fixed to the window at its full height, and its own menu is not bound by the pane', () => {
+  const m = mounted();
+  const style = m.doc.createElement('style');
+  style.textContent = 'main { overflow: auto; }';
+  m.doc.head.appendChild(style);
+  m.doc.querySelector('main').getBoundingClientRect = () => rect(700, 0, 324, 768);
+  m.root.getBoundingClientRect = () => rect(850, 60, 20, 20);
+  const card = m.card$();
+  const at = () => ['x', 'y'].map((k) => parseFloat(m.root.style.getPropertyValue(`--ow-waymark-${k}`)));
+  const fixed = () => m.root.classList.contains('ow-waymark--window');
+  card.getBoundingClientRect = () => (fixed() ? rect(...at(), 440, 500) : rect(850, 86, 440, 500));
+  m.pop.getBoundingClientRect = () => (fixed() ? rect(...at(), 300, 240) : rect(850, 86, 300, 240));
+  m.view();
+  assert.deepEqual([fixed(), at()], [true, [576, 86]], 'in from the right edge: 1024 - 440 - 8');
+  assert.equal([...card.classList].some((c) => /card--\d/.test(c)), false, 'held to no lower height');
+  // The menu of the mark inside it: its card is fixed (the stylesheet's rule, said here for a page with no stylesheet), so the pane does not clip it.
+  const real = m.window.getComputedStyle.bind(m.window);
+  m.window.getComputedStyle = (n) => (n === card ? { position: 'fixed', overflow: 'visible' } : real(n));
+  const inner = m.q('.ow-waymark--in-card');
+  const menu = inner.querySelector('.ow-waymark__pop');
+  menu.getBoundingClientRect = () => rect(1024, 86, 300, 240);
+  inner.querySelector('.ow-waymark__mark').click();
+  assert.deepEqual([menu.classList.contains('ow-waymark__pop--end'), inner.className], [true, 'ow-waymark ow-waymark--dark ow-waymark--in-card'], 'at the card\'s left (576 - 8 - 300), outside the pane');
+  m.q('.ow-waymark__card-close').click();
+  assert.deepEqual([fixed(), m.root.hasAttribute('style')], [false, false]);
+});
+
 test('a fan-out beside the card takes the side that fits it', () => {
   const at = (left) => {
     const m = mounted();
@@ -348,7 +375,7 @@ test('a fan-out beside the card takes the side that fits it', () => {
   };
   assert.deepEqual(at(100), [false, false], 'at its right');
   assert.deepEqual(at(500), [true, false], 'at its left when the right would cross the window');
-  assert.deepEqual(at(290), [false, true], 'neither: the sheet, over the card');
+  assert.deepEqual(at(290), [false, true], 'neither, and this stub never moves with the window\'s place: the sheet, over the card');
 });
 
 test('no element the card makes carries a style attribute, and the disposer leaves the target as it was', () => {

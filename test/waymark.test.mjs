@@ -664,10 +664,17 @@ function placed({ anchor, css = '', main = null }) {
   const toast = name.querySelector('.ow-waymark__toast');
   const at = { anchor };
   root.getBoundingClientRect = () => at.anchor;
-  pop.getBoundingClientRect = () => box(at.anchor.left, at.anchor.bottom + 6, 300, 240);
+  // Fixed to the window, the pop is where the wrapper's two values put it; `holds` is a part of the page that keeps a fixed box inside itself.
+  const spot = () => ['x', 'y'].map((k) => parseFloat(root.style.getPropertyValue(`--ow-waymark-${k}`)));
+  pop.getBoundingClientRect = () => {
+    if (!root.classList.contains('ow-waymark--window')) return box(at.anchor.left, at.anchor.bottom + 6, 300, 240);
+    const [x, y] = spot();
+    return box(x + (at.holds ?? 0), y, 300, 240);
+  };
   const mark = name.querySelector('.ow-waymark__mark');
   const sides = (n) => [...n.classList].filter((c) => /--(end|up)$/.test(c));
-  return { ...p, root, pop, toast, mark, at, sides };
+  const mode = () => ['window', 'sheet'].filter((m) => root.classList.contains(`ow-waymark--${m}`)).join();
+  return { ...p, root, pop, toast, mark, at, sides, spot, mode };
 }
 
 test('the fan-out picks its side when it opens, by measuring against the box that clips it', async () => {
@@ -716,11 +723,15 @@ test('the fan-out picks its side when it opens, by measuring against the box tha
   f = placed({ anchor: box(300, 100, 20, 20), css: 'main { overflow-x: clip; overflow-y: visible; }', main: box(0, 90, 500, 36) });
   f.mark.click();
   assert.deepEqual(f.sides(f.pop), ['ow-waymark__pop--end'], 'the band clips the right edge, not the bottom');
-  // No room either way (below crosses by 86, above would start at -226): the sheet, no side.
+  // A box too short either way (below crosses by 86, above would start at -226), in a window with the room: fixed to the window.
   f = placed({ anchor: box(100, 20, 20, 20), css: 'main { overflow: hidden; }', main: box(0, 0, 1024, 200) });
   f.mark.click();
-  assert.deepEqual(f.sides(f.pop), [], 'neither below nor above fits: no side');
-  assert.equal(f.root.classList.contains('ow-waymark--sheet'), true, 'neither below nor above fits: the sheet');
+  assert.deepEqual([f.sides(f.pop), f.mode(), f.spot()], [[], 'window', [100, 46]], 'below the mark, over the box');
+  // The window itself too short either way (a tall name: below would end at 846, above start at -46): the sheet, no side.
+  f = placed({ anchor: box(100, 200, 20, 400) });
+  f.mark.click();
+  assert.deepEqual([f.sides(f.pop), f.mode()], [[], 'sheet'], 'neither below nor above fits the window');
+  assert.equal(f.root.hasAttribute('style'), false);
   // The sheet (a fixed pop): no side at all.
   f = placed({ anchor: box(900, 600, 20, 20) });
   const real = f.window.getComputedStyle.bind(f.window);
@@ -729,22 +740,68 @@ test('the fan-out picks its side when it opens, by measuring against the box tha
   assert.deepEqual([f.sides(f.pop), f.sides(f.toast)], [[], []], 'the sheet keeps its place');
 });
 
-test('neither side fits across (a mark mid-window in a narrow window): the sheet, and the copied toast keeps it until it hides', async () => {
+test('in a narrow pane the fan-out is fixed to the window beside the mark, within its edges, above when only that fits', () => {
+  const pane = { css: 'main { overflow: auto; }', main: box(700, 100, 324, 600) };
+  let f = placed({ anchor: box(850, 150, 20, 20), ...pane });
+  f.mark.click();
+  assert.deepEqual([f.mode(), f.spot(), f.sides(f.pop)], ['window', [716, 176], []], '8 px in from the right edge (1024 - 300 - 8), 6 px under the mark');
+  f.mark.click();
+  assert.deepEqual([f.mode(), f.root.hasAttribute('style')], ['', false], 'nothing left on the wrapper after the close');
+  f.at.anchor = box(850, 640, 20, 20);
+  f.mark.click();
+  assert.deepEqual([f.mode(), f.spot()], ['window', [716, 394]], 'above: below would end at 906');
+  // The pane wide enough for it: as before, inside the pane.
+  f = placed({ anchor: box(110, 150, 20, 20), css: 'main { overflow: auto; }', main: box(100, 100, 500, 600) });
+  f.mark.click();
+  assert.equal(f.mode(), '');
+});
+
+test('a page part that holds fixed boxes inside itself gets the sheet, with no place left on the wrapper', () => {
+  const f = placed({ anchor: box(850, 150, 20, 20), css: 'main { overflow: auto; }', main: box(700, 100, 324, 600) });
+  f.at.holds = 700;
+  f.mark.click();
+  assert.deepEqual([f.mode(), f.root.hasAttribute('style')], ['sheet', false]);
+});
+
+test('fixed to the window, the fan-out follows its mark when the pane scrolls, and chooses its side again when the window\'s size moves', () => {
+  const f = placed({ anchor: box(850, 300, 20, 20), css: 'main { overflow: auto; }', main: box(700, 100, 324, 600) });
+  const scroll = (n) => n.dispatchEvent(new f.window.Event('scroll'));
+  f.mark.click();
+  assert.deepEqual(f.spot(), [716, 326]);
+  f.at.anchor = box(850, 200, 20, 20);
+  scroll(f.doc.querySelector('main'));
+  assert.deepEqual(f.spot(), [716, 226]);
+  f.at.anchor = box(850, 180, 20, 20);
+  scroll(f.pop);
+  assert.deepEqual(f.spot(), [716, 226], 'its own scrolling moves nothing');
+  f.at.anchor = box(850, 2000, 20, 20);
+  scroll(f.doc.querySelector('main'));
+  assert.deepEqual(f.spot(), [716, 520], 'a mark scrolled away leaves it at the window\'s edge (768 - 240 - 8)');
+  f.at.anchor = box(850, 640, 20, 20);
+  f.window.dispatchEvent(new f.window.Event('resize'));
+  assert.deepEqual([f.mode(), f.spot()], ['window', [716, 394]], 'above now');
+  f.mark.click();
+  f.at.anchor = box(850, 100, 20, 20);
+  scroll(f.doc.querySelector('main'));
+  assert.equal(f.root.hasAttribute('style'), false, 'closed, it listens to nothing');
+});
+
+test('neither side fits across (a mark mid-window in a narrow box): fixed to the window, and the copied toast keeps its place until it hides', async () => {
   // The site's character page at 481: the clipping box 481 wide, the wrapper at 196 to 235. The start
   // side would end at 496, the end side would start at -65.
   const narrow = { css: 'main { overflow: hidden; }', main: box(0, 0, 481, 768) };
   let f = placed({ anchor: box(196, 100, 39, 20), ...narrow });
   f.mark.click();
-  assert.equal(f.root.classList.contains('ow-waymark--sheet'), true, 'neither side fits: the sheet');
-  assert.deepEqual([f.sides(f.pop), f.sides(f.toast)], [[], []], 'no side with the sheet');
+  assert.equal(f.mode(), 'window', 'neither side fits the box');
+  assert.deepEqual([f.sides(f.pop), f.sides(f.toast)], [[], []], 'no side with it');
   // The world page's numbers at the same width: the end side fits, so no sheet.
   f.mark.click();
-  assert.equal(f.root.classList.contains('ow-waymark--sheet'), false, 'removed on close');
+  assert.equal(f.mode(), '', 'removed on close');
   f.at.anchor = box(277, 100, 42, 20);
   f.mark.click();
-  assert.equal(f.root.classList.contains('ow-waymark--sheet'), false, 'the end side fits: no sheet');
+  assert.equal(f.mode(), '', 'the end side fits');
   assert.deepEqual(f.sides(f.pop), ['ow-waymark__pop--end']);
-  // Back mid-window: "Link copied", shown after the close, keeps the sheet's place, and it goes when the toast hides.
+  // Back mid-window: "Link copied", shown after the close, keeps that place, and it goes when the toast hides.
   f.mark.click();
   f.at.anchor = box(196, 100, 39, 20);
   f.mark.click();
@@ -752,14 +809,14 @@ test('neither side fits across (a mark mid-window in a narrow window): the sheet
   await flush();
   assert.equal(f.pop.hidden, true);
   assert.equal(f.toast.hidden, false);
-  assert.equal(f.root.classList.contains('ow-waymark--sheet'), true, 'the copied toast in the sheet\'s place');
+  assert.equal(f.mode(), 'window', 'the copied toast at the window\'s foot');
   await new Promise((r) => setTimeout(r, 2100));
   assert.equal(f.toast.hidden, true);
-  assert.equal(f.root.classList.contains('ow-waymark--sheet'), false, 'gone with the toast');
+  assert.equal(f.mode(), '', 'gone with the toast');
   // Exactly at the edge: a pop that ends on the box's edge fits.
   f = placed({ anchor: box(181, 100, 39, 20), ...narrow });
   f.mark.click();
-  assert.equal(f.root.classList.contains('ow-waymark--sheet'), false, 'ending at 481 fits');
+  assert.equal(f.mode(), '', 'ending at 481 fits');
   assert.deepEqual(f.sides(f.pop), []);
 });
 
@@ -803,7 +860,7 @@ function openedAt(width, anchor = box(300, 100, 20, 20)) {
   return { position: window.getComputedStyle(pop).position, sides: [...pop.classList].filter((c) => /--(end|up)$/.test(c)) };
 }
 
-test('wider than 480, a mark mid-window that neither side fits gets the same sheet from the stylesheet', () => {
+test('wider than 480, a mark mid-window that neither side fits is fixed to the window by the stylesheet', () => {
   assert.deepEqual(openedAt(481, box(196, 100, 39, 20)), { position: 'fixed', sides: [] });
   assert.deepEqual(openedAt(520, box(230, 100, 39, 20)), { position: 'fixed', sides: [] }, 'the start ends at 530, the end starts at -31');
   assert.deepEqual(openedAt(700, box(200, 100, 39, 20)), { position: 'absolute', sides: [] }, 'room at the start');

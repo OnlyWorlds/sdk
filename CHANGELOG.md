@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.268.0] - 2026-12-18
+
+### Changed
+
+- **In a narrow pane the Waymark's menu and its View card stand beside the mark, over the pane.** Where the part of the page that clips them had no room, they fell to the full-width sheet, on a desktop window of any width. When the window has the room they are now fixed to it at the mark (class `ow-waymark--window` on the wrapper) and follow the mark when the pane scrolls. The sheet stays at 480 px wide and below, in a window too short on both sides of the mark, and where a transform around the mark would hold a fixed box inside itself. While a box stands this way the wrapper's `style` holds its place, two custom properties set from script, which `style-src 'self'` allows.
+
 ## [4.267.0] - 2026-12-18
 
 ### Changed
