@@ -1161,3 +1161,26 @@ test('the mark\'s globe is 0.6em, never under 16px; its tap area stays 44px', ()
   assert.match(tap, /\bwidth: max\(44px, 100%\);/);
   assert.match(tap, /\bheight: max\(44px, 100%\);/);
 });
+
+test('a primary press on the Waymark\'s own controls keeps the focus where it is; text, the address field, the mark and other buttons keep their press', () => {
+  // Safari moves a pressed button's focus to the nearest focusable ancestor (a heading with a tabindex
+  // around the mark), which read as leaving and closed the fan-out before View landed.
+  const { window, name } = page();
+  name.tabIndex = -1;
+  mountWaymark(name, { world: WORLD, element: ELEMENT, reader: 'member', tools: TOOLS_ALL, ...SURFACE });
+  name.querySelector('.ow-waymark__mark').click();
+  const press = (n, button = 0) => {
+    const e = new window.MouseEvent('mousedown', { button, bubbles: true, cancelable: true });
+    n.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  const row = name.querySelector('[data-ow-opener="atlas"]');
+  const label = row.querySelector('.ow-waymark__label');
+  assert.equal(press(row), true, 'a fan-out row');
+  assert.equal(press(label), true, 'the text inside a row is the row');
+  assert.equal(press(row, 1), false, 'a middle press still opens a new tab');
+  assert.equal(press(row, 2), false, 'a secondary press keeps its menu');
+  assert.equal(press(name.querySelector('.ow-waymark__name')), false, 'the name line is text');
+  assert.equal(press(name.querySelector('.ow-waymark__address')), false, 'the address field takes the focus to select');
+  assert.equal(press(name.querySelector('.ow-waymark__mark')), false, 'the mark keeps its own press');
+});

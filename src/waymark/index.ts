@@ -888,6 +888,16 @@ function mount(target: Element, options: OwWaymarkOptions, inCard: HTMLElement |
       if (!inside(doc.activeElement)) close(false);
     }, 0);
   };
+  // A primary press on the Waymark's own controls (a fan-out row, the card's buttons and links, Close)
+  // keeps the focus where it is; the click still lands. Safari gives a pressed button no focus and moves
+  // it to the nearest ancestor that takes one, such as a heading with a tabindex around the mark, which
+  // onFocusOut read as leaving: the fan-out closed before View landed. Text and the address field keep
+  // their press, so text stays selectable.
+  const onControlPress = (e: MouseEvent): void => {
+    if (e.button !== 0) return;
+    const control = (e.target as Element | null)?.closest?.('button, a[href], [role="menuitem"]') ?? null;
+    if (control !== null && inside(control)) e.preventDefault();
+  };
   // Focus arriving outside the fan-out while it is open. The way back from a window that lost focus (Tab
   // off the end of the page into the browser's toolbar, then on into the page's first control) passes no
   // focusout from inside it, so this is what reads that focus has left.
@@ -924,6 +934,7 @@ function mount(target: Element, options: OwWaymarkOptions, inCard: HTMLElement |
   on(listeners, menu, 'click', onMenuClick as EventListener);
   on(listeners, scrim, 'click', (() => close(true)) as EventListener);
   on(listeners, root, 'focusout', onFocusOut as EventListener);
+  on(listeners, root, 'mousedown', onControlPress as EventListener);
 
   target.appendChild(root);
 

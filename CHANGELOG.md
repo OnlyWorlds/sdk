@@ -5,6 +5,16 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.269.2] - 2026-12-19
+
+### Fixed
+
+- **A mouse press on the Waymark's own controls keeps the focus where it is**, so in Safari a press on a fan-out row (View, Copy link, a tool) or on the card's buttons and Close lands, when the mark stands inside an element that takes the focus, such as a heading with a `tabindex`. Safari gives a pressed button no focus and moves it to that element instead, which the Waymark read as focus leaving: the fan-out closed before the press arrived. A primary-button `mousedown` on a control inside the fan-out, the card or the copy line now calls `preventDefault()`, and the click lands as before. Text stays selectable, the address field still takes the focus, and a middle or secondary press is untouched.
+
+### Changed
+
+- **The package's description says what it does**: read and write worlds, their elements, members and files. It said "with type safety", while an element's own fields are not typed by the client (`get` and `list` return one shape for all 22 types).
+
 ## [4.269.1] - 2026-12-18
 
 ### Fixed
