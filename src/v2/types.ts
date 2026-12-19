@@ -137,7 +137,7 @@ export interface OwWorldPublicPage {
   palette: 'midnight' | 'daylight' | 'parchment' | 'brass' | 'dusk' | null;
   /** One plain line (at most 120 characters). */
   hero: string;
-  /** The element types shown, in their order; empty for all, in the house order. */
+  /** The owner's order of the element types, which hides none: those it names first, then the rest in the house order; empty for the page's own order. */
   sections: string[];
   /** One element's id, or null. */
   pin: string | null;
