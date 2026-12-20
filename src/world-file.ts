@@ -38,7 +38,9 @@
  * THE WRITER emits a portable copy (OW-7, OW-12, OW-13): the `mimetype` marker
  * first and stored, then only the folder's parts, every entry stamped
  * 1980-01-01 00:00, in the UTF-8 byte order of its name, JSON deflated and
- * everything else stored. `records/` travels whole and byte-exact, except the
+ * everything else stored. It never emits `__MACOSX`, `.DS_Store` or
+ * `Thumbs.db` at any depth (OW-4, as the reader ignores them).
+ * `records/` travels whole and byte-exact, except the
  * producers `records/RECORDS.json` marks private, left out whole unless the
  * caller asks (OW-8, §4.5 rule 11). Element files marked hidden travel too,
  * unless the caller says the file is a share (`includeHidden: false`, §4.8).
@@ -585,9 +587,14 @@ const PARTS = new Set(['elements', 'spatial', 'media', 'records']);
 /**
  * Whether a path belongs in the copy: `world.json`, a part (no dot-names or
  * `.meta` in a content folder; `records/` whole), or a tool's dot-folder the
- * caller handed over, which makes the file a private copy.
+ * caller handed over, which makes the file a private copy; never a path with a
+ * segment `__MACOSX`, `.DS_Store` or `Thumbs.db` (OW-4), wherever it sits.
  */
 function carried(path: string): boolean {
+  // OW-4 (ruled 2026-12-20): the three names an operating system writes are never part of a world, at any depth,
+  // `records/` and `media/` included; the reader ignores them, so a writer that carried them would lose them on
+  // its own round trip.
+  if (isJunk(path)) return false;
   if (path === WORLD_FILE) return true;
   const segs = path.split('/');
   if (segs.length < 2) return false;

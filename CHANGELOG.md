@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.269.3] - 2026-12-20
+
+### Fixed
+
+- **`writeWorldFile` never writes `__MACOSX`, `.DS_Store` or `Thumbs.db`, wherever they sit**, `records/` and `media/` included. An operating system adds these to any folder a person opens or zips; no producer wrote them, and `readWorldFile` already ignores them at any depth (folder format OW-4). The writer carried them under `records/`, and `Thumbs.db` under `media/` and the element folders, so its own file read back without them. A name is matched as written, with no folding: `thumbs.db` travels. Every other file is written as before.
+
 ## [4.269.2] - 2026-12-19
 
 ### Fixed

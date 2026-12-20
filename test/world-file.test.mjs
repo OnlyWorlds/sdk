@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { zipSync, deflateSync, strToU8 } from 'fflate';
+import { zipSync, unzipSync, deflateSync, strToU8 } from 'fflate';
 import {
   readWorldFile, writeWorldFile, OwWorldFileError, WORLD_FILE_MAX_BYTES, WORLD_FILE_MAX_ENTRIES, WORLD_FILE_MEDIA_TYPE,
   simpleCaseFold, nfc, misnamedFixedName,
@@ -674,6 +674,34 @@ test('OW-7: the writer emits only world.json and the folder\'s parts; a tool\'s 
     '.atlas/charts.json', 'elements/character/a.json', 'media/a.png', 'records/lab/.hidden', 'records/lab/world.json',
     'spatial/map/m.json', 'world.json',
   ]);
+});
+
+test('OW-4: the writer never emits the three operating-system names, at any depth', () => {
+  const junk = strToU8('os');
+  const files = [
+    wj,
+    { path: 'elements/character/a.json', data: strToU8('{}') },
+    { path: 'elements/character/Thumbs.db', data: junk },
+    { path: 'media/a.png', data: PNG },
+    { path: 'media/Thumbs.db', data: junk },
+    { path: 'media/.DS_Store', data: junk },
+    { path: 'records/lab/data.json', data: strToU8('{"a":1}') },
+    { path: 'records/lab/Thumbs.db', data: junk },
+    { path: 'records/lab/.DS_Store', data: junk },
+    { path: 'records/lab/__MACOSX/x', data: junk },
+    { path: 'records/Thumbs.db/x.json', data: junk },
+    { path: '.atlas/.DS_Store', data: junk },
+    { path: '__MACOSX/w/._world.json', data: junk },
+  ];
+  const zip = writeWorldFile(files, 'w');
+  // The entries' own names: a read back cannot show this, since the reader ignores the three names too.
+  const names = Object.keys(unzipSync(zip));
+  assert.deepEqual(names, [
+    'mimetype', 'w/elements/character/a.json', 'w/media/a.png', 'w/records/lab/data.json', 'w/world.json',
+  ]);
+  // Compared as written, with no folding: a name that only folds to one of the three travels.
+  const near = Object.keys(unzipSync(writeWorldFile([wj, { path: 'records/lab/thumbs.db', data: junk }], 'w')));
+  assert.ok(near.includes('w/records/lab/thumbs.db'));
 });
 
 test('the writer refuses a name some disk cannot hold, and two names that fold to one', () => {
