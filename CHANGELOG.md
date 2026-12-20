@@ -5,6 +5,16 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.270.0] - 2026-12-20
+
+### Changed
+
+- **The schema pin is serial 169** (`v0.34.1-dist.169`), and the folder format is **0.3.34**: `FOLDER_FORMAT_VERSION` and every folder the package writes say so. The format now rules what 4.269.3 already does: a path with a part named `__MACOSX`, `.DS_Store` or `Thumbs.db` is never part of a world, wherever it sits, so a reader leaves it out and a writer never writes it. The world file set holds three cases more (123), and the package's own tests now read the reader case's `left_out` against the archive's entries and write the `junk` source to compare both sides of the writer.
+
+### Added
+
+- **`linkPhrase` answers three links more**, from the serial's phrase rows: a Narrative's `characters` and `locations` read "involves" / "involved in", and a Location's `founders` "founded by" / "founder of", each with `side` `out`. The default layouts fixture holds one `saved_maps` row more (a Pin whose `z` has a fraction gives no point); the package has no reader for the way back from a saved Map yet, so no answer moves.
+
 ## [4.269.3] - 2026-12-20
 
 ### Fixed

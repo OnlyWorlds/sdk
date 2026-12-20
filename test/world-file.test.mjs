@@ -770,6 +770,53 @@ test('the .owworld fixture set (§4.7): every verdict and every cause', (t) => {
 const sha256 = (b) => createHash('sha256').update(b).digest('hex');
 const entriesOf = (bytes) => readWorldFile(bytes).files.map(f => ({ path: f.path, data: new Uint8Array(f.data) }));
 
+// An archive's own entries, read with fflate and not with the reader under test, inside its top folder, by path.
+const membersOf = (bytes) => Object.fromEntries(Object.entries(unzipSync(bytes))
+  .filter(([n]) => n.includes('/') && !n.endsWith('/'))
+  .map(([n, d]) => [n.slice(n.indexOf('/') + 1), Buffer.from(d).toString('hex')])
+  .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+
+test('left_out on every reader case is read: junk path for path against the archive\'s own entries', () => {
+  // `too_deep` (OW-25) is held by the depth tests; a reason this test does not know fails, so none is passed over.
+  const doc = JSON.parse(readFileSync(join(FIXTURES, 'verdicts.json'), 'utf8'));
+  const readers = doc.fixtures.filter(v => v.role === 'reader' && v.left_out);
+  for (const v of readers) for (const k of Object.keys(v.left_out)) assert.ok(['junk', 'too_deep'].includes(k), `${v.file}: left_out.${k}`);
+  const junk = readers.filter(v => 'junk' in v.left_out);
+  assert.deepEqual(junk.map(v => v.file), ['pass-OW-4-junk-inside-records.owworld']);
+  for (const v of junk) {
+    const bytes = new Uint8Array(readFileSync(join(FIXTURES, v.file)));
+    const members = membersOf(bytes);
+    const held = Object.fromEntries(readWorldFile(bytes).files.map(f => [f.path, Buffer.from(f.data).toString('hex')]));
+    const out = v.left_out.junk;
+    assert.ok(out.length && out.every(p => p in members), 'every path left out is in the archive');
+    assert.ok(out.every(p => !(p in held)), 'none of them is held');
+    assert.deepEqual(held, Object.fromEntries(Object.entries(members).filter(([p]) => !out.includes(p))), 'everything else held byte for byte');
+  }
+});
+
+test('OW-4, junk: the source written from sources.junk, both sides compared on the archives\' own entries', () => {
+  // The reader leaves the junk out, so the source is rebuilt from the reader case's own entries, each checked by its
+  // hash, and the written sides are compared on their entries: through the reader the two sides would look equal.
+  const doc = JSON.parse(readFileSync(join(FIXTURES, 'verdicts.json'), 'utf8'));
+  const src = doc.sources.junk;
+  const cases = doc.fixtures.filter(v => v.source === 'junk');
+  assert.deepEqual(cases.map(v => v.file).sort(), [
+    'fail-OW-4-junk-written.owworld', 'pass-OW-4-junk-inside-records-written.owworld', 'pass-OW-4-junk-inside-records.owworld',
+  ]);
+  const read = (file) => membersOf(new Uint8Array(readFileSync(join(FIXTURES, file))));
+  const files = read('pass-OW-4-junk-inside-records.owworld');
+  assert.deepEqual(Object.fromEntries(Object.entries(files).map(([p, h]) => [p, sha256(Buffer.from(h, 'hex'))])), src.files);
+  assert.ok(src.junk.every(p => p in files) && src.junk.length < Object.keys(files).length);
+  const entries = Object.entries(files).map(([path, h]) => ({ path, data: new Uint8Array(Buffer.from(h, 'hex')) }));
+  const written = membersOf(writeWorldFile(entries, src.top));
+  const accept = cases.filter(v => v.role === 'writer' && v.writer === 'accept').map(v => v.file);
+  const refuse = cases.filter(v => v.role === 'writer' && v.writer === 'refuse').map(v => v.file);
+  assert.deepEqual([accept, refuse], [['pass-OW-4-junk-inside-records-written.owworld'], ['fail-OW-4-junk-written.owworld']]);
+  assert.deepEqual(written, read(accept[0]), 'the accepted side, entry for entry');
+  assert.deepEqual(written, Object.fromEntries(Object.entries(files).filter(([p]) => !src.junk.includes(p))), 'the source less its junk');
+  assert.notDeepEqual(written, read(refuse[0]), 'not the refused side');
+});
+
 test('OW-8, private records: the set\'s two sides written from sources.private, entry for entry', () => {
   const doc = JSON.parse(readFileSync(join(FIXTURES, 'verdicts.json'), 'utf8'));
   const src = doc.sources.private;

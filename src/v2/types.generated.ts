@@ -1,9 +1,9 @@
 // GENERATED from OnlyWorlds canonical schema YAML -- do not hand-edit. Regenerate: python codegen/generate_types.py
 //
-// SOURCE: https://github.com/OnlyWorlds/schema-dist @ v0.34.1-dist.168
-//         commit          eb1e3a7d024c6d27c3eca22056485bcd2b7a99ea
-//         MANIFEST sha256 b92b0eb1da636a0f6281c4c5c904e527e1c7c426f42d3952d7e85aea5421c069
-//         canonical 00.34.01, dist serial 168, published 2026-12-18
+// SOURCE: https://github.com/OnlyWorlds/schema-dist @ v0.34.1-dist.169
+//         commit          f79352d06ff94f1dd8887991141be0464c085a75
+//         MANIFEST sha256 458b8456d370becba7d6185e9b571f83903598435e9a1438912a3a4459b12ec1
+//         canonical 00.34.01, dist serial 169, published 2026-12-20
 //
 // The distribution is vendored at codegen/schema-dist/ and verified two ways by
 // codegen/verify_dist.py: every file against MANIFEST.json, and MANIFEST.json
@@ -497,10 +497,13 @@ export const LINK_PHRASES: { readonly [field: string]: { readonly out: string; r
   "law.locations": { out: "applies in", back: "under", side: 'out' },
   "law.zones": { out: "applies in", back: "under", side: 'out' },
   "location.extraction_markets": { out: "sends extracted goods to", back: "extraction market of", side: 'out' },
+  "location.founders": { out: "founded by", back: "founder of", side: 'out' },
   "location.industry_markets": { out: "sends industry goods to", back: "industry market of", side: 'out' },
   "location.parent_location": { out: "part of", back: "contains", side: 'out' },
   "location.populations": { out: "home to", back: "residing in", side: 'back' },
+  "narrative.characters": { out: "involves", back: "involved in", side: 'out' },
   "narrative.events": { out: "tells of", back: "told in", side: 'back' },
+  "narrative.locations": { out: "involves", back: "involved in", side: 'out' },
   "narrative.protagonist": { out: "centers on", back: "protagonist of", side: 'back' },
   "object.location": { out: "is at", back: "holds", side: 'out' },
   "phenomenon.environments": { out: "occurs at", back: "site of", side: 'out' },
