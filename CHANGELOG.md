@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.270.1] - 2026-12-20
+
+### Changed
+
+- **`TOOLS` is the tools list at `417b8be`**: Tactical Tangle opens a public world with nobody signed in (`open.opens_public`), so on a public page (`openersFor` with `audience: 'public'`) its row no longer says "Needs an account", and its `free_core` sentence names a public world.
+
 ## [4.270.0] - 2026-12-20
 
 ### Changed
