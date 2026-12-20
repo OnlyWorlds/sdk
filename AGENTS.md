@@ -122,7 +122,7 @@ had beside its `V2ElementType` alias) is not in 4.x — it was removed at 4.0.0 
   `writeWorldFile(files, topDir)` makes one. Refusals throw `OwWorldFileError` with a `reason`.
   `world.json`'s `api` block (link and key) is removed both ways. Both follow Folder Format
   §4.7 (`.owworld`): the reader checks the central directory before inflating
-  and ignores files beside the world's folder, and `__MACOSX`, `.DS_Store` and `Thumbs.db` at
+  and ignores files beside the world's folder, and the names __MACOSX, .DS_Store and Thumbs.db at
   any depth; the writer's output is byte-stable (marker first, UTF-8 name order, 1980 stamps),
   holds only `world.json` and the folder's parts, and never those three names (since 4.269.3).
   Producers marked `"private": true` in `records/RECORDS.json` are left out whole unless
