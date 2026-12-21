@@ -38,7 +38,9 @@ export function fieldLabel(name: string): string {
       const lower = word.toLowerCase();
       if (ACRONYM_SET.has(lower)) return lower.toUpperCase();
       if (/[A-Z]/.test(word) && word === word.toUpperCase()) return word;
-      return i === 0 ? lower.charAt(0).toUpperCase() + lower.slice(1) : lower;
+      if (i > 0) return lower;
+      const [first = ''] = lower; // a whole character: a letter outside the basic plane is two code units
+      return first.toUpperCase() + lower.slice(first.length);
     })
     .join(' ');
 }

@@ -15,6 +15,9 @@ test('fieldLabel: sentence case, acronyms kept wherever they fall', () => {
   assert.equal(fieldLabel('time_range_current'), 'Time range current');
   assert.equal(fieldLabel('name'), 'Name');
   assert.equal(fieldLabel('Mixed_CASE_Name'), 'Mixed CASE name');
+  assert.equal(fieldLabel(''), '');
+  assert.equal(fieldLabel('_x'), ' x');
+  assert.equal(fieldLabel('\u{10428}b_\u{10428}b'), '\u{10400}b \u{10428}b'); // a letter of two code units
 });
 
 test('fieldLabel keeps a word written all in capitals', () => {

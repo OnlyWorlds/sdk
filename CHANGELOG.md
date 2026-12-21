@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Fixed
+
+- `fieldLabel` capitalises a first letter that lies outside the basic plane (Deseret, Osage, Adlam), as the Python package's `field_label` does; it was left as written. No field of the standard moves.
+
 ## [4.271.0] - 2026-12-21
 
 ### Changed
