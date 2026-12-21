@@ -1,6 +1,6 @@
 # OnlyWorlds Schema Reference
 
-**Source**: https://github.com/OnlyWorlds/schema-dist @ **v0.34.1-dist.169** — canonical schema **00.34.01**, published 2026-12-20.
+**Source**: https://github.com/OnlyWorlds/schema-dist @ **v0.34.1-dist.170** — canonical schema **00.34.01**, published 2026-12-21.
 
 GENERATED from the canonical schema YAML — do not hand-edit (regenerate: `python codegen/generate_types.py`).
 Written for both humans and AI agents reading this package locally.
@@ -249,7 +249,7 @@ the group, the icon carries the type): blue · green · pink · amber.
 - `creatures` (multi link → creature) — Creatures owned, bonded to, or representing the family
 
 
-## institution  ·  colour: blue  ·  icon: account_balance
+## institution  ·  colour: pink  ·  icon: account_balance
 
 
 ### Foundation
@@ -588,7 +588,7 @@ the group, the icon carries the type): blue · green · pink · amber.
 - `languages` (multi link → language) — Languages relevant to the title
 
 
-## trait  ·  colour: pink  ·  icon: flaky
+## trait  ·  colour: blue  ·  icon: flaky
 
 
 ### Qualitative

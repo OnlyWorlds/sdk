@@ -76,11 +76,17 @@ test('serial 86 moved two types: Construct is pink, Ability is amber', () => {
   assert.equal(elementColor('ability', 'dark'), '#c98500');
 });
 
+test('serial 170 moved two types: Institution is pink, Trait is blue', () => {
+  assert.equal(groupOf('institution'), 'pink');
+  assert.equal(groupOf('trait'), 'blue');
+  assert.equal(elementColor('institution', 'light'), '#e87ba4');
+});
+
 test('group membership matches the ruling exactly', () => {
   const expect = {
-    blue: ['character', 'creature', 'species', 'family', 'collective', 'institution'],
+    blue: ['character', 'creature', 'species', 'family', 'collective', 'trait'],
     green: ['location', 'object', 'map', 'pin', 'marker', 'zone'],
-    pink: ['construct', 'trait', 'title', 'language', 'law'],
+    pink: ['construct', 'institution', 'title', 'language', 'law'],
     amber: ['ability', 'event', 'narrative', 'phenomenon', 'relation'],
   };
   assert.equal(Object.values(expect).flat().length, 22);

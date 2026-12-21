@@ -5,6 +5,13 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.271.0] - 2026-12-21
+
+### Changed
+
+- **The schema pin is serial 170** (`v0.34.1-dist.170`): Institution is drawn in pink and Trait in blue. `ELEMENT_GROUPS`, `groupOf`, `elementColor` and a `worldGraph` node's `family` say so, and the deprecated `ELEMENT_FAMILIES` and `familyOf` with them. Blue is now who lives in a world and what they are like, pink what they set up between them. The four colours and the standard itself are unchanged, and no world changes. A page that writes a type's colour by hand wants the same two moves.
+- **`layoutByKind` and `layoutAround` keep their own order of the kinds**, read from the layout profile and no longer from the colour a type is drawn in. The same graph gives the same points as before, to the last bit, so no saved or drawn layout moves with the colours.
+
 ## [4.270.2] - 2026-12-21
 
 ### Changed

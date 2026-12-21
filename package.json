@@ -1,6 +1,6 @@
 {
   "name": "@onlyworlds/sdk",
-  "version": "4.270.2",
+  "version": "4.271.0",
   "description": "TypeScript SDK for the OnlyWorlds API: read and write worlds, their elements, members and files",
   "type": "module",
   "exports": {

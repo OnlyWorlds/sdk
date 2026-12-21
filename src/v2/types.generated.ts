@@ -1,9 +1,9 @@
 // GENERATED from OnlyWorlds canonical schema YAML -- do not hand-edit. Regenerate: python codegen/generate_types.py
 //
-// SOURCE: https://github.com/OnlyWorlds/schema-dist @ v0.34.1-dist.169
-//         commit          f79352d06ff94f1dd8887991141be0464c085a75
-//         MANIFEST sha256 458b8456d370becba7d6185e9b571f83903598435e9a1438912a3a4459b12ec1
-//         canonical 00.34.01, dist serial 169, published 2026-12-20
+// SOURCE: https://github.com/OnlyWorlds/schema-dist @ v0.34.1-dist.170
+//         commit          d50ce994d7cf58da578c84ebab2c493102fb54a5
+//         MANIFEST sha256 5a3bb52ead606063bffd3aa08ca87bbe6b803d42ed6048d7f173740e151f75e7
+//         canonical 00.34.01, dist serial 170, published 2026-12-21
 //
 // The distribution is vendored at codegen/schema-dist/ and verified two ways by
 // codegen/verify_dist.py: every file against MANIFEST.json, and MANIFEST.json
@@ -98,7 +98,7 @@ export const ELEMENT_GROUPS: Record<ElementType, ElementGroup> = {
   creature: 'blue',
   event: 'amber',
   family: 'blue',
-  institution: 'blue',
+  institution: 'pink',
   language: 'pink',
   law: 'pink',
   location: 'green',
@@ -111,7 +111,7 @@ export const ELEMENT_GROUPS: Record<ElementType, ElementGroup> = {
   relation: 'amber',
   species: 'blue',
   title: 'pink',
-  trait: 'pink',
+  trait: 'blue',
   zone: 'green',
 };
 
