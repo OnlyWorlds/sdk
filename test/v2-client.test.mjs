@@ -409,7 +409,7 @@ test('a body nested past 256 levels, past what keel reads, is refused by name an
   assert.equal(fetchImpl.calls.length, 0);
   await client.patchWorld({ x_tool: nest(256) });
   assert.equal(fetchImpl.calls.length, 1);
-  // A bulk item's element 200 deep, counted from the element as keel stores it, is sent: the
+  // A bulk item's element 200 deep is sent (keel stores 16 and refuses it itself; the client's line is the body's 256): the
   // element sits at depth 4 of the body ({items: [{element}]}), so the body is 203 deep.
   const id = '11111111-2222-4333-8444-555555555555';
   await client.bulk([{ type: 'character', element: { id, name: 'K', x_tool: nest(200) } }]);
