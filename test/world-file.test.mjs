@@ -438,8 +438,16 @@ test('OW-14: a short deflate stream inflates into its declared size, and answers
     // One byte more than declared, and many: too big, never a broken stream.
     for (const declared of [body.length - 1, 64, 0]) refuses(one({ payload, declared }), 'too_big');
     refuses(one({ payload, declared: body.length + 1 }), 'not_openable');
-    // A size no stream this short could hold is refused, and never reserved.
-    refuses(one({ payload, declared: 1_900_000_000 }), 'not_openable');
+    // A size no stream this short could hold is refused, and never reserved: the largest array the reader makes
+    // is counted, since the answer alone is the same either way.
+    const huge = one({ payload, declared: 1_900_000_000 });
+    const real = globalThis.Uint8Array;
+    let largest = 0;
+    globalThis.Uint8Array = new Proxy(real, {
+      construct(t, args, self) { if (typeof args[0] === 'number') largest = Math.max(largest, args[0]); return Reflect.construct(t, args, self); },
+    });
+    try { assert.throws(() => readWorldFile(huge), (e) => e.reason === 'not_openable'); } finally { globalThis.Uint8Array = real; }
+    assert.ok(largest > 0 && largest <= payload.length * 1032 + 1, `it reserved ${largest} bytes for a payload of ${payload.length}`);
   }
   // An empty payload declaring nothing is an empty file.
   assert.equal(read(W([{ name: 'w/media/a.bin', data: new Uint8Array(0), method: 8, payload: new Uint8Array(0) }])).length, 0);
