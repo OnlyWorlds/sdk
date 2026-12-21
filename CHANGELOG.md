@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.270.2] - 2026-12-21
+
+### Changed
+
+- **`readWorldFile` reads a large world about five times faster**: 21,813 small elements in about 1 second, where 4.270.1 took about 5 (Node 22, the two read in turns in one process). Each entry is inflated into a buffer of the size it declares, and the check that a stream ends where its entry says no longer makes an error's stack for every sound entry. What it reads and what it refuses are unchanged, each refusal in the same words, held against 4.270.1 on made archives: honest ones, sizes that lie, stored blocks, streams cut or padded, flipped bits, empty entries.
+
 ## [4.270.1] - 2026-12-20
 
 ### Changed

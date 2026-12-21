@@ -425,6 +425,38 @@ test('OW-14: an entry that inflates past the size it declares is refused, whatev
   refuses(W([{ name: 'w/media/a.png', data: PNG, crc: 12345 }]), 'not_openable');
 });
 
+test('OW-14: a short deflate stream inflates into its declared size, and answers as if it were told none', () => {
+  const body = strToU8('abcdefgh'.repeat(40));
+  // A deflate stream of one stored block: the bytes as they are, behind five bytes of header.
+  const stored = (d) => concat([new Uint8Array([1, d.length & 255, d.length >> 8, ~d.length & 255, (~d.length >> 8) & 255]), d]);
+  const one = (more) => W([{ name: 'w/media/a.bin', data: body, method: 8, ...more }]);
+  const read = (zip) => readWorldFile(zip).files.find(f => f.path === 'media/a.bin').data;
+  for (const payload of [deflateSync(body), stored(body)]) {
+    const data = read(one({ payload }));
+    assert.deepEqual(data, body);
+    assert.equal(data.buffer.byteLength, body.length, 'no byte behind it');
+    // One byte more than declared, and many: too big, never a broken stream.
+    for (const declared of [body.length - 1, 64, 0]) refuses(one({ payload, declared }), 'too_big');
+    refuses(one({ payload, declared: body.length + 1 }), 'not_openable');
+    // A size no stream this short could hold is refused, and never reserved.
+    refuses(one({ payload, declared: 1_900_000_000 }), 'not_openable');
+  }
+  // An empty payload declaring nothing is an empty file.
+  assert.equal(read(W([{ name: 'w/media/a.bin', data: new Uint8Array(0), method: 8, payload: new Uint8Array(0) }])).length, 0);
+});
+
+test('reading leaves Error.stackTraceLimit as it was, and a refusal keeps its stack', () => {
+  const was = Error.stackTraceLimit;
+  try {
+    Error.stackTraceLimit = 7;
+    readWorldFile(W([{ name: 'w/media/a.png', data: PNG, method: 8 }]));
+    assert.equal(Error.stackTraceLimit, 7);
+    const early = W([{ name: 'w/media/a.png', data: PNG, method: 8, payload: concat([deflateSync(PNG), new Uint8Array(2)]) }]);
+    assert.throws(() => readWorldFile(early), (e) => e.reason === 'not_openable' && /\n\s+at /.test(e.stack));
+    assert.equal(Error.stackTraceLimit, 7);
+  } finally { Error.stackTraceLimit = was; }
+});
+
 test('OW-14: a long deflate stream is inflated in chunks and stopped at its declared size', () => {
   // Noise (xorshift32) does not compress, so the stream is longer than one chunk (64 KiB).
   const big = new Uint8Array(200_000);

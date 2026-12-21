@@ -339,6 +339,41 @@ function crc32(data: Uint8Array): number {
 /** A deflate input this long or shorter inflates whole (deflate stops near 1032:1); longer streams in chunks. */
 const CHUNK = 64 * 1024;
 
+/** The most bytes one byte of a deflate stream can stand for (258 bytes in two bits). */
+const DEFLATE_MAX_RATIO = 1032;
+
+/**
+ * `inflateSync` into a buffer one byte longer than `size`, so a small entry costs its own size and not the 128 KiB
+ * fflate reserves when it is told none. The spare byte is what tells an entry that holds more than it declares:
+ * fflate never grows a buffer it was given and drops what runs past it. The answer is what `inflateSync(payload)`
+ * gives, cut at `size + 1` bytes, and may be a view on a longer buffer. Two cases go to that call itself: an empty
+ * payload (fflate answers the buffer it was given, whole) and a stored block past the end (it throws a RangeError
+ * where a compressed one is dropped, and only the whole stream says whether it is broken too).
+ */
+function inflateWithin(payload: Uint8Array, size: number): Uint8Array {
+  if (payload.length === 0) return inflateSync(payload);
+  const room = Math.min(size, payload.length * DEFLATE_MAX_RATIO) + 1;
+  try {
+    return inflateSync(payload, { out: new Uint8Array(room) });
+  } catch (err) {
+    if (err instanceof RangeError) return inflateSync(payload);
+    throw err;
+  }
+}
+
+/**
+ * Whether `run` throws, its error never kept. Where the engine lets the stack's length be set (V8), the error is made
+ * without one: `endsEarly` meets a throw for every sound entry, and on a world of 20,000 elements the stacks nobody
+ * read cost more than all its inflating. Put back before anything else runs; a refusal of ours keeps its stack.
+ */
+function throws(run: () => void): boolean {
+  const engine = Error as { stackTraceLimit?: number };
+  const limit = engine.stackTraceLimit;
+  const set = (n: number) => { try { engine.stackTraceLimit = n; } catch { /* a frozen Error: its stacks are made */ } };
+  if (typeof limit === 'number') set(0);
+  try { run(); return false; } catch { return true; } finally { if (typeof limit === 'number') set(limit); }
+}
+
 /**
  * Whether a deflate stream ends before the payload its entry declares does (OW-14: the size bullet speaks of the
  * compressed size too, ruled 2026-10-24). fflate stops at the stream's end and never says where that was, so the
@@ -346,11 +381,11 @@ const CHUNK = 64 * 1024;
  * out, which fflate refuses; one that ends sooner still inflates. Called once the whole payload inflated to its
  * declared size, so the shortened stream gives at most that many bytes; a long one goes in chunks, its output dropped.
  */
-function endsEarly(payload: Uint8Array): boolean {
+function endsEarly(payload: Uint8Array, size: number): boolean {
   const short = payload.subarray(0, payload.length - 1);
-  try {
+  return !throws(() => {
     if (short.length <= CHUNK) {
-      inflateSync(short);
+      inflateWithin(short, size);
     } else {
       const inf = new Inflate(() => {});
       for (let i = 0; i < short.length; i += CHUNK) {
@@ -358,10 +393,7 @@ function endsEarly(payload: Uint8Array): boolean {
         inf.push(short.subarray(i, stop), stop === short.length);
       }
     }
-  } catch {
-    return false;
-  }
-  return true;
+  });
 }
 
 /** An entry's bytes, never inflated much past the size it declares (OW-14's lying size). Module-internal: not in the package's exports. */
@@ -374,7 +406,7 @@ export function inflateEntry(bytes: Uint8Array, e: CdEntry): Uint8Array {
   if (e.method === 0) {
     data = payload;
   } else if (payload.length <= CHUNK) {
-    try { data = inflateSync(payload); } catch { return refuse('not_openable', `${e.name}: its deflate stream is broken.`); }
+    try { data = inflateWithin(payload, e.usize); } catch { return refuse('not_openable', `${e.name}: its deflate stream is broken.`); }
   } else {
     const out = new Uint8Array(e.usize);
     let n = 0;
@@ -396,12 +428,13 @@ export function inflateEntry(bytes: Uint8Array, e: CdEntry): Uint8Array {
   }
   if (data.length > e.usize) refuse('too_big', `${e.name} holds more than the ${e.usize} bytes it declares.`);
   if (data.length !== e.usize) refuse('not_openable', `${e.name} holds ${data.length} bytes and declares ${e.usize}.`);
-  if (e.method !== 0 && payload.length > 0 && endsEarly(payload)) {
+  if (e.method !== 0 && payload.length > 0 && endsEarly(payload, e.usize)) {
     refuse('not_openable', `${e.name}: its deflate stream ends before its declared compressed size.`);
   }
   if (crc32(data) !== e.crc) refuse('not_openable', `${e.name} fails its CRC.`);
-  // A stored entry is a view of the archive: hand back its own bytes, never the caller's buffer.
-  return e.method === 0 ? data.slice() : data;
+  // Handed out in a buffer of its own size: a stored entry is a view of the caller's archive, and an inflated one can
+  // have the spare byte behind it.
+  return data.buffer.byteLength === data.length ? data : data.slice();
 }
 
 // --- the world ---------------------------------------------------------------
