@@ -2197,7 +2197,7 @@ const BODY_MAX_DEPTH = 256;
  *
  * - nested more than `BODY_MAX_DEPTH` (256) deep, counted in the text itself (an object or array at
  *   the top is depth 1): the server's reader of a body takes no more and answers 422. A body too deep for
- *   `JSON.stringify` to walk is the same refusal. What the server stores is held to the standard's 200,
+ *   `JSON.stringify` to walk is the same refusal. What the server stores is held to 16 levels (since 2026-12-21; the folder reader's 200 is the standard's),
  *   counted from the level a value is stored at (an element, inside a `bulk` item too), and the server
  *   refuses past that by name: so no value the server would store is refused here.
  * - a non-finite number (NaN, either infinity) anywhere in it, named with its place. `JSON.stringify`
