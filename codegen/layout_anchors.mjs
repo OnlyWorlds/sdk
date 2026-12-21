@@ -4,12 +4,17 @@
 // circle: x = cos(-pi/2 + 2 pi i / k), y = sin(...), computed once and kept as numbers, so no runtime's own cos or
 // sin is ever called and the picture is the same in every browser and language.
 //
+// Beside it LAYOUT_KIND_RANK, each type's place in the kinds' order, from the fixture's own `groups` and `group_order`.
+// Those are the layout method's, not the colours a type is drawn in (presentation.json): a type that changes colour
+// keeps its place, so no saved or drawn layout moves.
+//
 //   node codegen/layout_anchors.mjs            write the module
 //   node codegen/layout_anchors.mjs --check    exit 1 if the module is stale
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 const SRC = new URL('./layout/anchors.json', import.meta.url);
+const FIXTURE = new URL('./schema-dist/profiles/layout.fixture.json', import.meta.url);
 const OUT = new URL('../src/layout-anchors.generated.ts', import.meta.url);
 
 function die(msg) {
@@ -30,6 +35,13 @@ function render() {
     }
   }
   if (Object.keys(table).length !== 22) die('anchors.json holds a count of kinds outside 1 to 22');
+  const { groups, group_order: order } = JSON.parse(readFileSync(FIXTURE, 'utf8'));
+  const ranks = Object.keys(groups).sort().map((type) => {
+    const rank = order.indexOf(groups[type]);
+    if (rank < 0) die(`the layout fixture puts ${type} in ${groups[type]}, which its group_order does not hold`);
+    return `  ${type}: ${rank},`;
+  });
+  if (ranks.length !== 22) die(`the layout fixture's groups hold ${ranks.length} types, not 22`);
   const lines = [];
   for (let i = 0; i < flat.length; i += 4) lines.push(`  ${flat.slice(i, i + 4).map(String).join(', ')},`);
   return [
@@ -46,6 +58,14 @@ function render() {
     ...lines,
     '];',
     '',
+    '/**',
+    ' * Each element type\'s place in the by-kind and around layouts\' order of kinds, from the layout profile\'s fixture',
+    ' * (`groups` by `group_order`). The method\'s own, never the colour a type is drawn in. Module-internal.',
+    ' */',
+    'export const LAYOUT_KIND_RANK: Readonly<Record<string, number>> = {',
+    ...ranks,
+    '};',
+    '',
   ].join('\n');
 }
 
@@ -53,7 +73,7 @@ const args = process.argv.slice(2);
 if (args[0] === '--check') {
   const have = readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n');
   if (have !== render()) die('src/layout-anchors.generated.ts is stale: run node codegen/layout_anchors.mjs');
-  console.log('ok: src/layout-anchors.generated.ts matches codegen/layout/anchors.json');
+  console.log('ok: src/layout-anchors.generated.ts matches codegen/layout/anchors.json and the layout fixture\'s groups');
 } else if (args.length === 0) {
   writeFileSync(OUT, render());
   console.log('wrote src/layout-anchors.generated.ts from codegen/layout/anchors.json');

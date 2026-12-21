@@ -12,9 +12,7 @@
  * the `mod` of the generator's draws, which every runtime answers alike. `around` places its rings with the runtime's
  * own cosine and sine, so two runtimes agree within the layout profile's `compare.around` band, not to the bit.
  */
-import { ELEMENT_GROUPS, GROUP_ORDER } from './v2/types.generated';
-import type { ElementType } from './v2/types.generated';
-import { LAYOUT_ANCHORS } from './layout-anchors.generated';
+import { LAYOUT_ANCHORS, LAYOUT_KIND_RANK } from './layout-anchors.generated';
 import { byCodePoint } from './lens';
 import { refuseUnknownOptions } from './options';
 
@@ -86,7 +84,8 @@ function rng(seed: number): () => number {
   let s = seed >>> 0;
   return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 }
-const groupRank = (type: string): number => GROUP_ORDER.indexOf(ELEMENT_GROUPS[type as ElementType]);
+/** The kind's place in the method's own order (the layout profile's groups, never the colours a type is drawn in). */
+const kindRank = (type: string): number => LAYOUT_KIND_RANK[type]!;
 
 /**
  * Check the graph, then put it in the method's one order, whatever order the caller handed: the nodes by id, the
@@ -104,7 +103,7 @@ function readGraph(fn: string, graph: OwLayoutGraph): { nodes: LayoutNode[]; edg
   graph.nodes.forEach((node, i) => {
     if (!node || typeof node !== 'object') fail(`node ${i} is not an object`);
     if (typeof node.id !== 'string' || !node.id) fail(`node ${i} has no id`);
-    if (typeof node.type !== 'string' || !Object.prototype.hasOwnProperty.call(ELEMENT_GROUPS, node.type)) {
+    if (typeof node.type !== 'string' || !Object.prototype.hasOwnProperty.call(LAYOUT_KIND_RANK, node.type)) {
       fail(`node ${node.id}: '${String(node.type)}' is not one of the 22 element types`);
     }
     if (node.name !== undefined && node.name !== null && typeof node.name !== 'string') fail(`node ${node.id}: name is a string or null`);
@@ -123,8 +122,8 @@ function readGraph(fn: string, graph: OwLayoutGraph): { nodes: LayoutNode[]; edg
 }
 
 /**
- * Lay out a whole graph by kind. Each kind present gets an anchor on a circle, in colour group order (`GROUP_ORDER`)
- * and then by type word; every element starts near its kind's anchor, at a seeded jitter. Then, for 320 steps (160
+ * Lay out a whole graph by kind. Each kind present gets an anchor on a circle, in the layout profile's own
+ * order of the kinds (not the colours they are drawn in) and then by type word; every element starts near its kind's anchor, at a seeded jitter. Then, for 320 steps (160
  * past 2,000 elements): elements closer than a few rest lengths push each other apart (a cell holding more than 12
  * pushes with a rotating sample of 12, scaled up), every link pulls its two ends towards a rest length, every element
  * is drawn back towards its kind's anchor, and no element moves further in one step than a cap that shrinks as the
@@ -149,7 +148,7 @@ export function layoutByKind(graph: OwLayoutGraph): OwLayoutByKind {
     const b = index.get(e.target);
     if (a !== undefined && b !== undefined && a !== b) edges.push([a, b]);
   }
-  const types = [...new Set(nodes.map((x) => x.type))].sort((a, b) => groupRank(a) - groupRank(b) || byCodePoint(a, b));
+  const types = [...new Set(nodes.map((x) => x.type))].sort((a, b) => kindRank(a) - kindRank(b) || byCodePoint(a, b));
   const k = types.length;
   const anchorX = new Map<string, number>();
   const anchorY = new Map<string, number>();
@@ -294,7 +293,7 @@ export function layoutAround(graph: OwLayoutGraph, focus: string, options?: OwLa
   const { N, index, centre, depth, via } = reachAround('layoutAround', graph, focus, options);
   const name = (j: number): string => N[j].name ?? '';
   const ring1 = [...depth].filter(([, s]) => s === 1).map(([j]) => j)
-    .sort((a, b) => groupRank(N[a].type) - groupRank(N[b].type) || byCodePoint(N[a].type, N[b].type) || byCodePoint(name(a), name(b)) || a - b);
+    .sort((a, b) => kindRank(N[a].type) - kindRank(N[b].type) || byCodePoint(N[a].type, N[b].type) || byCodePoint(name(a), name(b)) || a - b);
 
   const at = new Map<number, [number, number]>([[centre, [0, 0]]]);
   const angle = new Map<number, number>();

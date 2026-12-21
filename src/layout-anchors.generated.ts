@@ -136,3 +136,32 @@ export const LAYOUT_ANCHORS: readonly number[] = [
   -0.7557495743542587, -0.6548607339452847, -0.5406408174555974, -0.8412535328311813,
   -0.2817325568414297, -0.9594929736144974,
 ];
+
+/**
+ * Each element type's place in the by-kind and around layouts' order of kinds, from the layout profile's fixture
+ * (`groups` by `group_order`). The method's own, never the colour a type is drawn in. Module-internal.
+ */
+export const LAYOUT_KIND_RANK: Readonly<Record<string, number>> = {
+  ability: 3,
+  character: 0,
+  collective: 0,
+  construct: 2,
+  creature: 0,
+  event: 3,
+  family: 0,
+  institution: 0,
+  language: 2,
+  law: 2,
+  location: 1,
+  map: 1,
+  marker: 1,
+  narrative: 3,
+  object: 1,
+  phenomenon: 3,
+  pin: 1,
+  relation: 3,
+  species: 0,
+  title: 2,
+  trait: 2,
+  zone: 1,
+};

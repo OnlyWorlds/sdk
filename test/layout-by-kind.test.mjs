@@ -12,7 +12,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { layoutByKind, layoutAround, unplacedByKind, unplacedAround, worldGraph, GROUP_ORDER, ELEMENT_GROUPS } from '../dist/index.js';
+import { layoutByKind, layoutAround, unplacedByKind, unplacedAround, worldGraph } from '../dist/index.js';
 
 const bytes = readFileSync(new URL('../codegen/schema-dist/profiles/layout.fixture.json', import.meta.url));
 const fx = JSON.parse(bytes.toString('utf8'));
@@ -26,11 +26,12 @@ test('the fixture is the one both packages hold', () => {
   assert.deepEqual([...new Set(fx.unplaced.map((c) => c.method))].sort(), ['around', 'by-kind']);
 });
 
-test('the fixture\'s anchors, groups and group order are the package\'s', () => {
+test('the fixture\'s anchors and its kinds\' order are the package\'s, whatever colours the types are drawn in', () => {
   const vendored = JSON.parse(readFileSync(new URL('../codegen/layout/anchors.json', import.meta.url), 'utf8'));
   assert.deepEqual(fx.anchors, vendored);
-  assert.deepEqual(fx.group_order, [...GROUP_ORDER]);
-  assert.deepEqual(fx.groups, { ...ELEMENT_GROUPS });
+  const baked = readFileSync(new URL('../src/layout-anchors.generated.ts', import.meta.url), 'utf8').split('LAYOUT_KIND_RANK')[1];
+  const ranks = Object.fromEntries([...baked.matchAll(/^  (\w+): (\d),$/gm)].map((m) => [m[1], Number(m[2])]));
+  assert.deepEqual(ranks, Object.fromEntries(Object.entries(fx.groups).map(([type, g]) => [type, fx.group_order.indexOf(g)])));
 });
 
 for (const c of fx.cases) {
