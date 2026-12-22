@@ -1,0 +1,22 @@
+[package]
+name = "ow-folder"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.87"
+license = "MIT"
+description = "Answers read requests from an OnlyWorlds world folder's files, as folderFetch of @onlyworlds/sdk does"
+publish = false
+
+[dependencies]
+# Held to one release: its data is CLDR 48 and Unicode 17, as the collator of Node 22 (ICU 78) has it.
+icu_collator = "=2.2.0"
+url = "2.5.9"
+
+[dev-dependencies]
+serde_json = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+[workspace]
