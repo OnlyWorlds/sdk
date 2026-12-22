@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Changed
+
+- **`@onlyworlds/sdk/mcp` carries the hosted server's tool definitions as they stand since public worlds opened to a signed-in AI there** (2026-12-22). A folder reads no such world, so by default its tools don't say they do: the `world` argument says to give the id in the folder's `world.json`, `openWorldHint` stays false, and `list_worlds` leaves out its paragraph on worlds open to everyone. With `asServed: true` each tool is exactly the server's. No tool's answer changes.
+
 ## [4.271.1] - 2026-12-22
 
 ### Changed

@@ -69,23 +69,31 @@ const names = (page) => page.data.map((e) => e.name);
 
 // --- the lists --------------------------------------------------------------------------------------
 
-test('tools/list, resources and templates: the door\'s read tools as served, with one sentence each', () => {
+test('tools/list, resources and templates: the door\'s read tools, with one sentence each and no word of public worlds', () => {
   const mcp = folderMcpTools([{ entries: harbour() }]);
   assert.deepEqual(mcp.tools.map((t) => t.name), ['list_element_types', 'get_element_schema', 'search_schema', 'list_worlds', 'get_me', 'list_elements', 'count_elements', 'get_element', 'search_elements']);
   for (const t of mcp.tools) {
     const served = door.tools.find((d) => d.name === t.name);
     assert.deepEqual(Object.keys(t), ['name', 'description', 'inputSchema', 'outputSchema', 'annotations']);
-    assert.equal(t.description, `${served.here}\n\n${served.description}`);
-    assert.deepEqual(t.inputSchema, served.inputSchema);
-    // the door's annotations as served (its titles and openWorldHint since keel 666), each a read
-    assert.deepEqual(t.annotations, served.annotations);
+    // list_worlds alone loses its last paragraph, on worlds open to everyone; every other description is the door's
+    const ours = t.name === 'list_worlds' ? served.description.slice(0, served.description.indexOf('\nA world its makers opened')) : served.description;
+    assert.equal(t.description, `${served.here}\n\n${ours}`);
+    // the arguments are the door's, but for the words of `world`
+    const schema = structuredClone(served.inputSchema);
+    if (schema.properties.world) schema.properties.world.description = "The world to read, by the id in its folder's world.json. Leave it out when one world is served; list_worlds names them.";
+    assert.deepEqual(t.inputSchema, schema);
+    // the door's annotations, but openWorldHint: a folder reaches nothing outside itself
+    assert.deepEqual(t.annotations, { ...served.annotations, openWorldHint: false });
+    // a folder reads no world open to everyone, so nothing here says it does
+    assert.doesNotMatch(JSON.stringify(t), /to everyone|public sees|onlyworlds\.com\/w\//, t.name);
     assert.deepEqual([t.annotations.readOnlyHint, t.annotations.destructiveHint, t.annotations.idempotentHint], [true, false, true]);
   }
   assert.match(mcp.tools.find((t) => t.name === 'list_elements').description, /^Here it answers from a world folder on this computer, not from onlyworlds\.com; `world` is the id in the folder's world\.json\.\n\n/);
   assert.match(mcp.tools.find((t) => t.name === 'get_me').description, /as the folder's owner with no account behind it/);
   assert.match(mcp.tools.find((t) => t.name === 'search_schema').description, /^Here it answers on this computer, from the schema as onlyworlds\.com served it when this package was built\.\n\n/);
   const asServed = folderMcpTools([{ entries: harbour() }], { asServed: true });
-  assert.deepEqual(asServed.tools.map((t) => t.description), door.tools.map((t) => t.description));
+  assert.deepEqual(asServed.tools, door.tools.map(({ here, ...t }) => t));
+  assert.ok(door.tools.some((t) => t.annotations.openWorldHint) && /to everyone/.test(JSON.stringify(asServed.tools)), 'the door still speaks of public worlds, so the lines above hold something');
   assert.deepEqual(mcp.resources.map((r) => r.uri), ['onlyworlds://schema', 'onlyworlds://world']);
   assert.deepEqual(mcp.resourceTemplates.map((r) => r.uriTemplate), ['onlyworlds://schema/{type}', 'onlyworlds://element/{type}/{id}']);
   assert.equal(mcp.schemaVersion, door.schema_version);

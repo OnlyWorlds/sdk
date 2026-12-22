@@ -113,7 +113,11 @@ export interface OwMcpWorld {
 }
 
 export interface OwMcpToolsOptions {
-  /** True: each description exactly as the hosted door serves it, without the sentence saying it answers on this computer. Default false. */
+  /**
+   * True: each tool exactly as the hosted door serves it. Default false: each description opens with the sentence
+   * saying it answers on this computer, and what the door says of worlds open to everyone, which only a sign-in there
+   * reads, is left out (the `world` argument's words, `openWorldHint`, a paragraph of `list_worlds`).
+   */
   asServed?: boolean;
 }
 
@@ -367,6 +371,10 @@ function sameId(a: string, b: string): boolean {
 const WORLD_KEYS = ['entries', 'client'];
 /** The answer of a world read while no world is served: the schema tools and list_worlds still answer. */
 const NO_WORLD = 'No world is served here yet: list_worlds lists none. The schema tools answer without one.';
+/** The `world` argument's words here; the door's name page addresses and worlds open to everyone, which no folder can read. */
+const LOCAL_WORLD_ARGUMENT = "The world to read, by the id in its folder's world.json. Leave it out when one world is served; list_worlds names them.";
+/** The end of the door's list_worlds: where a world open to everyone is listed. Left out here (a test holds that none of it stays). */
+const PUBLIC_WORLDS_LISTED = /\nA world its makers opened to everyone is listed only[^]*$/;
 const IDS_MAX = 200;
 const LIST_MAX = 1000;
 /** The server's mcp_server.tools_read.LINK_NEEDS_TYPE, count_elements' refusal of a `link` with no `type`. */
@@ -825,10 +833,19 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
     throw new OwMcpError(MCP_INVALID_PARAMS, `Resource not found: ${pyStrRepr(uri)}`, uri);
   };
 
+  /** The door's definition with this computer's truth in place of the public worlds only a sign-in there reads. */
+  const localised = (t: DoorTool): OwMcpTool => {
+    const inputSchema = clone(t.inputSchema);
+    const world = (inputSchema.properties as Record<string, Record<string, unknown>> | undefined)?.world;
+    if (world) world.description = LOCAL_WORLD_ARGUMENT;
+    const description = t.description.replace(PUBLIC_WORLDS_LISTED, '');
+    return { name: t.name, description: `${t.here}\n\n${description}`, inputSchema, annotations: { ...clone(t.annotations), openWorldHint: false } };
+  };
+
   const describe = (t: DoorTool): OwMcpTool => {
     // The sentence saying where it answers goes first: a client that keeps only the start of a long
     // description (Claude Code keeps 4,096 characters) then cuts the door's text, never this fact.
-    const out: OwMcpTool = { name: t.name, description: opts.asServed ? t.description : `${t.here}\n\n${t.description}`, inputSchema: clone(t.inputSchema), annotations: clone(t.annotations) };
+    const out: OwMcpTool = opts.asServed ? { name: t.name, description: t.description, inputSchema: clone(t.inputSchema), annotations: clone(t.annotations) } : localised(t);
     if (t.outputSchema) out.outputSchema = clone(t.outputSchema);
     // tools/list's key order: name, description, inputSchema, outputSchema, annotations.
     return { name: out.name, description: out.description, inputSchema: out.inputSchema, ...(out.outputSchema ? { outputSchema: out.outputSchema } : {}), annotations: out.annotations };

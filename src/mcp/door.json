@@ -1,7 +1,7 @@
 {
   "_about": "The hosted MCP door's read tools as it serves them, for @onlyworlds/sdk/mcp. Written by scripts/vendor-mcp-tools.mjs from the live door; never edit by hand.",
   "source": "https://www.onlyworlds.com/mcp: tools/list, resources/list, resources/templates/list, list_element_types and get_element_schema for each type, asked with the public demo key 0000000001",
-  "read_at": "2026-12-17",
+  "read_at": "2026-12-22",
   "schema_version": "00.34.01",
   "tools": [
     {
@@ -83,7 +83,7 @@
     },
     {
       "name": "list_worlds",
-      "description": "The worlds you can read here. With an API-Key: the key's one world. Signed\nin through a hosted client (a bearer), where this server offers one: the\nworlds this sign-in reaches, the whole list: every world your account owns\nor is a member of, or only those the person chose for this app when it\nsigned in; your own worlds first, then your memberships, each by name, as\nyour account's world list shows them; pass one's `id` as `world` to the other read tools; a\nbearer writes too where its sign-in was granted Read and write, naming the world as `world`. Returns\n`{data: [{id, slug, name, role, change_seq}, ...]}`,\n`role` being `owner` or your membership's role (co_builder, contributor, guest),\n`slug` the world's public page address, or null, and `change_seq` the world's\nwrite counter, the number get_changes counts from (its `head`).",
+      "description": "Your worlds. With an API-Key: the key's one world. Signed\nin through a hosted client (a bearer), where this server offers one: the\nworlds this sign-in reaches, the whole list: every world your account owns\nor is a member of, or only those the person chose for this app when it\nsigned in; your own worlds first, then your memberships, each by name, as\nyour account's world list shows them; pass one's `id` as `world` to the other read tools; a\nbearer writes too where its sign-in was granted Read and write, naming the world as `world`. Returns\n`{data: [{id, slug, name, role, change_seq}, ...]}`,\n`role` being `owner` or your membership's role (co_builder, contributor, guest),\n`slug` the world's public page address, or null, and `change_seq` the world's\nwrite counter, the number get_changes counts from (its `head`).\nA world its makers opened to everyone is listed only where this sign-in reaches it as\nyours: signed in, name it in the tools whose `world` takes one.",
       "inputSchema": {
         "properties": {},
         "type": "object",
@@ -117,7 +117,7 @@
               }
             ],
             "default": null,
-            "description": "The world to read, by id or by its public page's slug. With an API-Key, leave it out (or name the key's own world by its id): a key reads its own world only. list_worlds names the worlds you can read here."
+            "description": "The world to read, by id or by its page's address or slug. With an API-Key, leave it out (or name the key's own world by its id): a key reads its own world only. list_worlds names yours."
           }
         },
         "type": "object",
@@ -254,7 +254,7 @@
               }
             ],
             "default": null,
-            "description": "The world to read, by id or by its public page's slug. With an API-Key, leave it out (or name the key's own world by its id): a key reads its own world only. list_worlds names the worlds you can read here."
+            "description": "The world to read, by id or by its page's address (`https://www.onlyworlds.com/w/sikelia`) or that address's last part (`sikelia`). list_worlds names yours. Signed in, and not as an AI seat, you can also read a world its makers opened to everyone, which list_worlds leaves out: name it in every call, and you read what the public sees. With an API-Key, leave this out (or name the key's own world by its id): a key reads its own world only."
           }
         },
         "required": [
@@ -270,7 +270,7 @@
       "annotations": {
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "readOnlyHint": true,
         "title": "List elements"
       },
@@ -380,7 +380,7 @@
               }
             ],
             "default": null,
-            "description": "The world to read, by id or by its public page's slug. With an API-Key, leave it out (or name the key's own world by its id): a key reads its own world only. list_worlds names the worlds you can read here."
+            "description": "The world to read, by id or by its page's address (`https://www.onlyworlds.com/w/sikelia`) or that address's last part (`sikelia`). list_worlds names yours. Signed in, and not as an AI seat, you can also read a world its makers opened to everyone, which list_worlds leaves out: name it in every call, and you read what the public sees. With an API-Key, leave this out (or name the key's own world by its id): a key reads its own world only."
           }
         },
         "type": "object",
@@ -393,7 +393,7 @@
       "annotations": {
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "readOnlyHint": true,
         "title": "Count elements"
       },
@@ -420,7 +420,7 @@
               }
             ],
             "default": null,
-            "description": "The world to read, by id or by its public page's slug. With an API-Key, leave it out (or name the key's own world by its id): a key reads its own world only. list_worlds names the worlds you can read here."
+            "description": "The world to read, by id or by its page's address (`https://www.onlyworlds.com/w/sikelia`) or that address's last part (`sikelia`). list_worlds names yours. Signed in, and not as an AI seat, you can also read a world its makers opened to everyone, which list_worlds leaves out: name it in every call, and you read what the public sees. With an API-Key, leave this out (or name the key's own world by its id): a key reads its own world only."
           }
         },
         "required": [
@@ -437,7 +437,7 @@
       "annotations": {
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "readOnlyHint": true,
         "title": "Get an element"
       },
@@ -484,7 +484,7 @@
               }
             ],
             "default": null,
-            "description": "The world to read, by id or by its public page's slug. With an API-Key, leave it out (or name the key's own world by its id): a key reads its own world only. list_worlds names the worlds you can read here."
+            "description": "The world to read, by id or by its page's address (`https://www.onlyworlds.com/w/sikelia`) or that address's last part (`sikelia`). list_worlds names yours. Signed in, and not as an AI seat, you can also read a world its makers opened to everyone, which list_worlds leaves out: name it in every call, and you read what the public sees. With an API-Key, leave this out (or name the key's own world by its id): a key reads its own world only."
           }
         },
         "required": [
@@ -500,7 +500,7 @@
       "annotations": {
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "readOnlyHint": true,
         "title": "Search elements"
       },
