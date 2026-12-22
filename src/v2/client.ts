@@ -1523,8 +1523,8 @@ export class OwV2Client {
   /**
    * POST /account/worlds -- make a world on the account, with its one write key. `name` is required
    * (1 to 255 characters, not blank; the server trims it). `pin` is the account PIN, 4 digits. An account
-   * with no PIN must send one (1000-9999): it becomes the account PIN and the write wall on every
-   * world of the account; left out, a 422 with `param: 'pin'` (`err.param`) and nothing made. An
+   * with no PIN must send one (1000-9999): it becomes the account PIN, which every write
+   * with a world key of the account needs from then on; left out, a 422 with `param: 'pin'` (`err.param`) and nothing made. An
    * account with a PIN may send it to have it checked before the world is made: a wrong one is a 401
    * `invalid_credentials` with `param: 'pin'` and nothing made, counted toward the same lockout as a
    * write's PIN (then 429 `rate_limited`); left out, the world takes the account's PIN. So a tool

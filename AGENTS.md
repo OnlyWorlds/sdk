@@ -273,7 +273,7 @@ had beside its `V2ElementType` alias) is not in 4.x — it was removed at 4.0.0 
   never pick a field yourself.
 
 **Auth**: prefixed keys — `ow_w_` (read+write), `ow_r_` (read-only, no PIN), `ow_a_` (account
-Bearer). A read key its owner made is served hidden elements too: never put one in a public page or a
-build when anything is hidden. A public world needs no key: `new OwV2Client({ world: '<world id>' })`. Demo keys `0000000000`–`0000000009` are read-only
+Bearer). A read key its owner or a co-builder made is served the whole world: hidden elements, messages,
+members' usernames. Never put one in a public page or a build. A public world needs no key: `new OwV2Client({ world: '<world id>' })`. Demo keys `0000000000`–`0000000009` are read-only
 test credentials against real data. A configured `apiPin` is sent only where the server checks it:
 on writes, on `me()`, and on every request of a 10-digit legacy key; other reads go without it.

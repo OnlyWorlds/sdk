@@ -161,8 +161,8 @@ export class OwApiError extends Error {
   }
 
   /**
-   * A member key tried what only the owner may do: `patchWorld`, even with a co-builder's
-   * key (403 `owner_only`; sharing's publish, republish and revoke answer
+   * A member key tried what only the owner may do: `patchWorld` from a contributor or a guest, or a
+   * setting that is the owner's own (`owner_character`, who may read the world) from a co-builder (403 `owner_only`; sharing's publish, republish and revoke answer
    * contributors and guests with the same code). Retrying will not help. The owner's own
    * key never sees it.
    */

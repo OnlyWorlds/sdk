@@ -44,7 +44,7 @@ export interface OwWorldMeta {
   length_unit?: string;
   mass_unit?: string;
   distance_unit?: string;
-  /** Whether the world can be read without its PIN. Read-only on the wire. */
+  /** Whether anyone can read the world, with no key at all. Read-only on the wire. */
   public_read?: boolean;
   /**
    * Whether a Narrative written through an AI seat is narrated by that seat's own Character,
@@ -1656,7 +1656,7 @@ export interface OwAccountToken {
   ai_uses?: string[];
   /** On an `mcp` token only: the client's name, as it registered itself, or its id when it is no longer registered. A registrant's own words: a screen that shows it shows them. */
   client?: string;
-  /** On an `mcp` token only: the host the client returns the person to. */
+  /** On an `mcp` token only: the host of the first return address the client registered. */
   return_host?: string;
   /** Only on a token a sign-in with `scope: 'world:read'` minted: it reads, and every write but its own revoke is refused with 403 `permission_error`. Absent on every other token. */
   scope?: 'world:read';

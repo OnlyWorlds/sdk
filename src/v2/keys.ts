@@ -13,7 +13,7 @@ export type OwKeyKind =
   | 'read'
   /** ow_a_ -- account Bearer token for /account/* routes; can mint world keys. */
   | 'account'
-  /** Grandfathered 10-digit key. Needs PIN to read private worlds. */
+  /** Grandfathered 10-digit key. Needs the PIN to read any world that has one, a public one too. */
   | 'legacy'
   | 'unknown'
   /** No key: a client for the routes that send none (health, previewJoin, redeemJoin, signInWithPassword, signInWithOnlyWorlds and completeSignIn), as a friend with only a link has. */
