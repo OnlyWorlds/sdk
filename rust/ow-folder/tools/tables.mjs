@@ -2,8 +2,8 @@
 // own source and, where the TypeScript asks its runtime (toLowerCase, toUpperCase, \p{L}, the `iu` fold), from the
 // runtime this script runs in. Run it with Node 22:
 //
-//   node tools/tables.mjs > src/tables.rs        (from rust/ow-folder)
-import { readFileSync } from 'node:fs';
+//   node tools/tables.mjs > src/tables.rs        (from rust/ow-folder; it writes src/han.bin itself)
+import { readFileSync, writeFileSync } from 'node:fs';
 import { FIELD_SCHEMA, GENERIC_LINKS, STANDARD_TYPE_ORDER } from '../../../src/v2/types.generated.ts';
 import { NFC_CLASS_RUNS, NFC_DECOMP, NFC_EXCLUDED } from '../../../src/nfc-tables.generated.ts';
 
@@ -134,6 +134,38 @@ for (const s of able) {
   if (min !== s.codePointAt(0)) least.push([s.codePointAt(0), min]);
 }
 table('The least code point a regular expression with `iu` takes for the same: `(start, count, stride, delta)`.', 'SAME_RUNS', '(u32, u32, u32, i32)', deltaRuns(least));
-table('Code points from U+E000 with no assigned character or a private one, below plane 4: `(first, last)`.', 'UNASSIGNED_RUNS', '(u32, u32)',
-  ranges((s) => /[\p{Cn}\p{Co}]/u.test(s), 0xe000, 0x3ffff).map(([a, b]) => [a, b]));
+table('Code points from U+E000 with no assigned character or a private one, below plane 4, U+FFFE and U+FFFF aside: `(first, last)`.', 'UNASSIGNED_RUNS', '(u32, u32)',
+  ranges((s) => /[\p{Cn}\p{Co}]/u.test(s) && s !== '\ufffe' && s !== '\uffff', 0xe000, 0x3ffff).map(([a, b]) => [a, b]));
+
+// The order the runtime's collation gives the Han characters: by radical and stroke, where the crate has them by
+// code point. Runs of code points in that order, each as two LEB128 numbers: the zigzag gap from the end of the run
+// before, and the length.
+const collator = new Intl.Collator('en');
+const isHan = /\p{Unified_Ideograph}/u;
+const han = [...all()].map((c) => String.fromCodePoint(c));
+const ordered = han.filter((s) => isHan.test(s)).sort(collator.compare).map((s) => s.codePointAt(0));
+const hanRuns = [];
+for (const c of ordered) {
+  const r = hanRuns[hanRuns.length - 1];
+  if (r && r[0] + r[1] === c) r[1]++; else hanRuns.push([c, 1]);
+}
+const packed8 = [];
+const leb = (n) => { for (; n > 127; n = Math.floor(n / 128)) packed8.push(n % 128 + 128); packed8.push(n); };
+let end = 0;
+for (const [start, count] of hanRuns) { const gap = start - end; leb(gap < 0 ? -2 * gap - 1 : 2 * gap); leb(count); end = start + count; }
+writeFileSync(new URL('../src/han.bin', import.meta.url), new Uint8Array(packed8));
+say(`/// How many Han characters \`han.bin\` orders.`);
+say(`pub const HAN_COUNT: u32 = ${ordered.length};`);
+say('');
+const made = han.map((s) => [s, s.normalize('NFKD')]).filter(([s, d]) => d !== s && isHan.test(d));
+// And the radicals that have no decomposition and share a Han character's first level all the same.
+const base = new Intl.Collator('en', { sensitivity: 'base' });
+for (const s of han) {
+  if (isHan.test(s) || isHan.test(s.normalize('NFKD'))) continue;
+  let lo = 0; let hi = ordered.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (base.compare(String.fromCodePoint(ordered[mid]), s) < 0) lo = mid + 1; else hi = mid; }
+  if (lo < ordered.length && base.compare(String.fromCodePoint(ordered[lo]), s) === 0) made.push([s, String.fromCodePoint(ordered[lo])]);
+}
+made.sort((x, y) => x[0].codePointAt(0) - y[0].codePointAt(0));
+table('Characters made of Han ones, or ordered as one, with what stands for each (its NFKD, or that one), sorted.', 'HAN_HOLDERS', '(u32, &str)', made.map(([s, d]) => [s.codePointAt(0), JSON.stringify(d)]));
 process.stdout.write(out.join('\n').trimEnd() + '\n');

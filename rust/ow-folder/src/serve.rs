@@ -164,6 +164,11 @@ impl Served {
         self.get(name)?.as_text()
     }
 
+    /// The text of the member at a place `SEARCHED` gives.
+    pub fn text_at(&self, place: usize) -> Option<&[u8]> {
+        self.members.get(place)?.1.as_text()
+    }
+
     pub fn id(&self) -> &[u8] {
         self.text("id").unwrap_or_default()
     }

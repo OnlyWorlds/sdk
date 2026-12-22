@@ -20,8 +20,13 @@ const SNIPPET: usize = 160;
 const LEAD: usize = 60;
 const PARAMS: [&str; 3] = ["q", "type", "limit"];
 
-/// A word to find, each code point as the one that stands for all it folds with.
-struct Word(Vec<u32>);
+/// A word to find.
+struct Word {
+    /// Its code points, each as the one that stands for all it folds with.
+    chars: Vec<u32>,
+    /// Which bytes a text's match can begin with.
+    begins: [bool; 256],
+}
 
 /// The words of a question: its lower case, cut at everything that is no letter, digit or underscore, each once.
 fn words_of(q: &str) -> Vec<Word> {
@@ -33,38 +38,56 @@ fn words_of(q: &str) -> Vec<Word> {
             seen.push(word);
         }
     }
-    let word = |w: &[u32]| Word(w.iter().map(|c| same(*c)).collect());
-    seen.into_iter().map(word).collect()
+    seen.into_iter().map(Word::new).collect()
 }
 
 impl Word {
-    /// The byte where the text first holds the word whole, in any case. A word is letters, digits and underscores
-    /// with none beside it, so it is one unbroken run of them in the text.
+    fn new(word: &[u32]) -> Word {
+        let chars: Vec<u32> = word.iter().map(|c| same(*c)).collect();
+        let first = chars.first().copied().unwrap_or(0);
+        let mut begins = [false; 256];
+        for (b, begins) in (0u32..).zip(&mut begins) {
+            // An ASCII byte is its own character. Any other may lead one that folds with the first.
+            *begins = b >= 0xc0 || (b < 0x80 && same(b) == first);
+        }
+        Word { chars, begins }
+    }
+
+    /// The byte where the text first holds the word in any case, with no letter, digit or underscore beside it.
     fn find(&self, text: &[u8]) -> Option<usize> {
-        let mut i = 0;
-        while i < text.len() {
-            let (c, n) = decode(text, i);
-            if !is_word_folded(c) {
-                i += n;
-                continue;
-            }
-            let start = i;
-            let mut want = self.0.iter();
-            let mut equal = true;
-            while i < text.len() {
-                let (c, n) = decode(text, i);
-                if !is_word_folded(c) {
-                    break;
-                }
-                equal = equal && want.next() == Some(&same(c));
-                i += n;
-            }
-            if equal && want.next().is_none() {
+        let mut from = 0;
+        while let Some(rest) = text.get(from..) {
+            let begins = |b: &u8| self.begins[usize::from(*b)];
+            let start = from + rest.iter().position(begins)?;
+            if self.ends_whole(text, start) && !ends_in_word(&text[..start]) {
                 return Some(start);
             }
+            from = start + 1;
         }
         None
     }
+
+    /// Whether the word is what stands at `start`, and ends there as a word.
+    fn ends_whole(&self, text: &[u8], start: usize) -> bool {
+        let mut i = start;
+        for want in &self.chars {
+            if i >= text.len() {
+                return false;
+            }
+            let (c, n) = decode(text, i);
+            if same(c) != *want {
+                return false;
+            }
+            i += n;
+        }
+        i >= text.len() || !is_word_folded(decode(text, i).0)
+    }
+}
+
+/// Whether the text's last code point is a letter, a digit or an underscore.
+fn ends_in_word(text: &[u8]) -> bool {
+    let last = text.iter().rposition(|b| b & 0xc0 != 0x80);
+    last.is_some_and(|i| is_word_folded(decode(text, i).0))
 }
 
 /// `String(value)`, or `None` where JavaScript throws: an object with a `toString` of its own, which no JSON value
@@ -132,8 +155,8 @@ fn snippet(text: &[u8], at: usize) -> &[u8] {
 /// The first field that holds every word, else the first that holds any, and the snippet around its first match.
 fn locate(served: &Served, words: &[Word]) -> (&'static str, Vec<u8>) {
     let mut best: Option<(&'static str, Vec<u8>, usize)> = None;
-    for field in &SEARCHED[served.type_id] {
-        let text = py_squeeze(served.text(field).unwrap_or_default());
+    for (at, field) in &SEARCHED[served.type_id] {
+        let text = py_squeeze(served.text_at(*at).unwrap_or_default());
         let found: Vec<usize> = words.iter().filter_map(|w| w.find(&text)).collect();
         let Some(first) = found.iter().min() else {
             continue;
@@ -178,7 +201,10 @@ fn hits<'a>(elements: &'a Elements, words: &[Word], only: Option<TypeId>) -> Vec
     let mut hits = Vec::new();
     for t in (0..TYPES.len()).filter(|t| only.is_none_or(|o| o == *t)) {
         for served in elements.of_type(t) {
-            let texts: Vec<&[u8]> = SEARCHED[t].iter().filter_map(|f| served.text(f)).collect();
+            let texts: Vec<&[u8]> = SEARCHED[t]
+                .iter()
+                .filter_map(|(at, _)| served.text_at(*at))
+                .collect();
             if !words
                 .iter()
                 .all(|w| texts.iter().any(|s| w.find(s).is_some()))

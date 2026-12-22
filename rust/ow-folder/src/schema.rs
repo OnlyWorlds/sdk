@@ -67,14 +67,15 @@ pub static OUTPUTS: LazyLock<Vec<Vec<&'static str>>> = LazyLock::new(|| {
     TYPES.iter().map(of).collect()
 });
 
-/// Each type's searched fields: the name, then every text that is not a short label.
-pub static SEARCHED: LazyLock<Vec<Vec<&'static str>>> = LazyLock::new(|| {
+/// Each type's searched fields, the name and then every text that is not a short label, each with its place among a
+/// served element's members (after `type` and `id`, the text fields in their order).
+pub static SEARCHED: LazyLock<Vec<Vec<(usize, &'static str)>>> = LazyLock::new(|| {
     let of = |t: &TypeDef| {
-        let prose = t
-            .of(Kind::Text)
-            .map(|f| f.name)
-            .filter(|n| !["name", "supertype", "subtype", "image_url"].contains(n));
-        std::iter::once("name").chain(prose).collect()
+        let texts = || (2..).zip(t.of(Kind::Text).map(|f| f.name));
+        let labels = ["name", "supertype", "subtype", "image_url"];
+        let name = texts().filter(|(_, n)| *n == "name");
+        name.chain(texts().filter(|(_, n)| !labels.contains(n)))
+            .collect()
     };
     TYPES.iter().map(of).collect()
 });
