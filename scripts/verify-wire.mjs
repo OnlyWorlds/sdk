@@ -2318,6 +2318,7 @@ const UNION_OWN = {
   'OwTalk.type': 'the room profile\'s talk on an element (schema-dist, serial 135; room.fixture.json\'s talk_cases)',
   'OwDesignPart.type': 'the charter profile\'s design parts (schema-dist, serial 135; charter.fixture.json\'s design_cases)',
   'OwDesignPart.state': 'the charter profile\'s two design states (schema-dist, serial 135)',
+  'type OwFamilyUnreadReason': 'familyTree\'s own three words for a Parent or Marriage Relation it cannot read (src/family-tree.ts), held by test/family-tree.test.mjs',
   'type OwWorkState': 'the packet profile\'s four states (schema-dist, serial 136; packet.fixture.json\'s state_cases)',
   'type OwCarryStop': 'the map-space profile\'s rule 14, why the walk up parent_map ends (schema-dist, serial 139; map-space.fixture.json\'s frame_cases)',
   'type OwCarryLint': 'the map-space profile\'s rule 13, what is wrong with a Map\'s own x_parent_frame (schema-dist, serial 139; frame_cases)',

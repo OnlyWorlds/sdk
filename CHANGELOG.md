@@ -5,6 +5,16 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.273.0] - 2026-12-22
+
+### Added
+
+- **`familyTree(elements)`**: who is whose parent, who married whom and who their brothers and sisters are, read from a world's Relations by the [family ties convention](https://docs.onlyworlds.com/docs/schema/conventions#family-ties) (supertype `Kinship`, subtype `Parent` or `Marriage`). `tree.of(id)` answers one Character at a time: `parents`, `unions` (each partner with the marriages and the children they share), `siblings` (with `half`, null where the world names too few parents to tell) and `loop`, when the Relations make someone their own ancestor. A person the reader is not served keeps their place with `known: false`. `tree.unread` lists the `Parent` and `Marriage` Relations that cannot be read, and why. Hidden and proposed ones are left out unless asked for (`{ hidden: true, proposed: true }`).
+
+### Fixed
+
+- **The README said an `ow_r_` key is the one to give to players or a public site**, and not that a key the owner makes also reads the elements they hid. It now says so, and gives the way that needs no key: a public world, read with `new OwV2Client({ world })`. If you shipped your own read key in a page and hid anything, revoke that key.
+
 ## [4.272.0] - 2026-12-22
 
 ### Changed

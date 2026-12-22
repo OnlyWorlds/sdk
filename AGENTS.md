@@ -249,6 +249,10 @@ had beside its `V2ElementType` alias) is not in 4.x — it was removed at 4.0.0 
   answers each `{ start, end, element }` in order. `case` must be given (`'folded'` ignores case).
   A name two elements share is never answered; `find.shared` lists those names with their elements.
   Do not write a pattern of your own for this.
+- To draw a family tree, make `const tree = familyTree(elements)` once per world, then `tree.of(id)`
+  answers one Character: `parents`, `unions` (partner, marriages, children), `siblings` and `loop`.
+  It reads Relations with supertype `Kinship` and subtype `Parent` or `Marriage`, and only those: never
+  guess a parent from a `Blood` tie or a name. `known: false` is a person this reader is not served.
 - To offer a world or an element in other tools, `openersFor(TOOLS, kind, address, surface)` gives
   the "Open with" rows in order, each `{ id, name, href, state }` with its word ("Sign in to Atlas
   first") or null. Draw them as given; never word a row yourself. For an element, pass it as served
@@ -268,7 +272,8 @@ had beside its `V2ElementType` alias) is not in 4.x — it was removed at 4.0.0 
   `{ on, field, holds }`, set `field` on the `on` element). Null means that pair offers no drag:
   never pick a field yourself.
 
-**Auth**: prefixed keys — `ow_w_` (read+write), `ow_r_` (read-only, no PIN — the share
-primitive), `ow_a_` (account Bearer). Demo keys `0000000000`–`0000000009` are read-only
+**Auth**: prefixed keys — `ow_w_` (read+write), `ow_r_` (read-only, no PIN), `ow_a_` (account
+Bearer). A read key its owner made is served hidden elements too: never put one in a public page or a
+build when anything is hidden. A public world needs no key: `new OwV2Client({ world: '<world id>' })`. Demo keys `0000000000`–`0000000009` are read-only
 test credentials against real data. A configured `apiPin` is sent only where the server checks it:
 on writes, on `me()`, and on every request of a 10-digit legacy key; other reads go without it.

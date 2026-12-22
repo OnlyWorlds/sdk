@@ -33,9 +33,9 @@ Moppetopia
 
 Create a world at [onlyworlds.com](https://www.onlyworlds.com); its keys are on its world page. A new key is shown once, so copy it then.
 
-- An `ow_r_` key reads, with no PIN. It is the key to give to players or a public site.
+- An `ow_r_` key reads, with no PIN. One you make reads your whole world, the elements you hid included.
 - An `ow_w_` key reads and writes. Writes also send a PIN as `apiPin`.
-- Anyone who loads a web page can read the keys in its code. Ship only an `ow_r_` key to a browser, and keep write keys and seat secrets on a server.
+- Anyone who loads a web page can read the keys in its code. For a page strangers open, make the world public on onlyworlds.com and ship no key: `new OwV2Client({ world: '<world id>' })` reads it as the public sees it, without what you hid. If you do ship a key, ship an `ow_r_` key of a world where you hid nothing. Write keys and seat secrets stay on a server.
 - For code that writes, give it its own [AI seat](https://docs.onlyworlds.com/docs/development/agents), a key for one tool or script. The seat's key and its `ow_s_` secret (sent as `apiPin`) work in one world, and you can remove them without touching your account PIN.
 
 ```typescript
@@ -163,6 +163,7 @@ These readers take a world you have read, as its viewer is served it, and give b
 - **A world as a graph.** `worldGraph(world, reader, options)` gives one reader's nodes and edges, with room, hidden and proposed elements, map space and reading aids left out unless an option brings them back. [A world as a graph](https://docs.onlyworlds.com/docs/development/typescript-readers#a-world-as-a-graph)
 - **A world's own words for the types.** `typeWord(world, type, { supertype, many })` gives the word a world prints for a type (*Employee* for Character in a work world), or `null` for the standard's name. [Schema constants](https://docs.onlyworlds.com/docs/development/typescript#schema-constants)
 - **Addresses.** `parseOwLink(text)` reads an element's address in any of its three spellings and `elementAddress` writes one; `findOwLinks` finds every address in a text; `readOwHref(href)` reads a link's href whole, an element address inside the world or null. [Addresses](https://docs.onlyworlds.com/docs/development/typescript-readers#addresses)
+- **A family tree.** `familyTree(elements).of(id)` gives one Character's parents, marriages, children and siblings, read from a world's `Kinship` Relations. Ask again for the next person as a branch opens. [Family ties](https://docs.onlyworlds.com/docs/schema/conventions#family-ties)
 - **Names in prose.** `nameFinder(elements, { case })` finds a world's element names in any text, whole names only, and never writes. [Names in prose](https://docs.onlyworlds.com/docs/development/typescript-readers#names-in-prose)
 - **Markdown in a text field.** `markdownToHtml(text, { owLink })` draws a description or a story by the standard's set (headings, emphasis, strike, lists, quotes, code, rules, tables, links), never raw HTML and never fetching an image; your `owLink` draws an element's `ow://` link. [Markdown in text fields](https://docs.onlyworlds.com/docs/development/typescript-readers#markdown-in-text-fields)
 - **An element's card.** `cardFields({ type, body, held, names, calendar, unit })` gives an element's fields as its full card shows them, in schema order: text as lines, a date in the world's calendar, a link by its name. [An element's card](https://docs.onlyworlds.com/docs/development/typescript-readers#an-elements-card)

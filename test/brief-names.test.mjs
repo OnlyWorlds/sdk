@@ -37,6 +37,10 @@ const NAMED_NOT_EXPORTED = {
   Note: { why: 'a Narrative supertype, a string on the wire', in: { 'AGENTS.md': 1 } },
   Lens: { why: 'a Construct supertype, a string on the wire', in: { 'AGENTS.md': 1, 'README.md': 1 } },
   Template: { why: 'a Lens subtype, a string on the wire', in: { 'AGENTS.md': 1 } },
+  Kinship: { why: 'a Relation supertype, a string on the wire', in: { 'AGENTS.md': 1, 'README.md': 1 } },
+  Parent: { why: 'a Kinship subtype, a string on the wire', in: { 'AGENTS.md': 1 } },
+  Marriage: { why: 'a Kinship subtype, a string on the wire', in: { 'AGENTS.md': 1 } },
+  Blood: { why: 'a Kinship subtype, a string on the wire', in: { 'AGENTS.md': 1 } },
 };
 
 function readDist() {

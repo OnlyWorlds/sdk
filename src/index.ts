@@ -96,6 +96,9 @@ export type { OwCarryOf, OwCarryPoint, OwCarryStop, OwCarryLint } from './carry-
 // Which of a map's Pins one reader knows, from the elements that reader was served (a rule of this package and the Python package).
 export { pinsKnownTo } from './pins-known-to';
 export type { OwPinKnown, OwPinKnownHow, OwPinsKnownTo } from './pins-known-to';
+// Parents, marriages, children and siblings, read from the family ties convention's Relations one person at a time.
+export { familyTree } from './family-tree';
+export type { OwFamily, OwFamilyParent, OwFamilyPerson, OwFamilySibling, OwFamilyTree, OwFamilyTreeOptions, OwFamilyUnion, OwFamilyUnreadReason } from './family-tree';
 
 // A layout method: a world laid out along a route on a ground map, as a Map frame and its Pins (read back by mapSpace).
 export { trailByPlace, TRAIL_TIERS, roundHalfEven } from './layout-trail';
