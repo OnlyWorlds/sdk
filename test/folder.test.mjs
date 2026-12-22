@@ -420,6 +420,14 @@ test('fields and expand, as keel does them', async () => {
   assert.deepEqual([bad.status, bad.body.error.message, bad.body.error.param], [422, 'Cannot expand non-link field: name', 'expand']);
 });
 
+test('search: a name that is no text, an object with its own toString among them, is answered and never throws', async () => {
+  const odd = (n, name) => file(`elements/object/odd-${n}--0000009${n}.json`, { id: id(90 + n), name, description: 'A lamp of brass.' });
+  const f = folderFetch(harbour([odd(1, { toString: 1 }), odd(2, 'Lamp'), odd(3, 7), odd(4, ['x'])]));
+  const { status, body } = await call(f, '/search?q=brass');
+  assert.equal(status, 200);
+  assert.deepEqual(body.results.map((r) => r.id).sort(), [91, 92, 93, 94].map(id));
+});
+
 test('search: every word whole, in the name or the prose, name hits first; keel\'s refusals', async () => {
   const f = folderFetch(harbour());
   const s = async (q) => (await call(f, `/search?${q}`)).body;

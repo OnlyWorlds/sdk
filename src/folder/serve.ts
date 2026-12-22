@@ -673,6 +673,8 @@ function locate(body: Record<string, unknown>, fields: string[], patterns: RegEx
 }
 
 const collator = new Intl.Collator('en');
+/** A name as a text to sort by. A folder's file can hold anything there, an object with a `toString` of its own too: that one sorts as an empty name. */
+export const sortText = (v: unknown): string => { try { return String(v); } catch { return ''; } };
 
 /** What a search asks, read as the server's `_clean_q`, `_clean_type` and `_clean_limit` read it. */
 export interface SearchAsk {
@@ -729,9 +731,9 @@ export function searchHits(rowsOf: (type: ElementType) => Iterable<Record<string
   });
   // Tier (name hits first), the type's place, then the name as the database sorts it, then the id.
   hits.sort((a, b) => a.tier - b.tier || a.index - b.index
-    || collator.compare(String(a.body.name).toLowerCase(), String(b.body.name).toLowerCase())
-    || collator.compare(String(a.body.name), String(b.body.name))
-    || byCodePoint(String(a.body.name), String(b.body.name))
+    || collator.compare(sortText(a.body.name).toLowerCase(), sortText(b.body.name).toLowerCase())
+    || collator.compare(sortText(a.body.name), sortText(b.body.name))
+    || byCodePoint(sortText(a.body.name), sortText(b.body.name))
     || byCodePoint(String(a.body.id), String(b.body.id)));
   return hits;
 }

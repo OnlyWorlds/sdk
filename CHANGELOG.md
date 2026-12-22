@@ -9,6 +9,10 @@ earlier history lives in git log only.
 
 - The comment on the `ow_r_` key kind (`OwKeyKind`) no longer calls it the key to share with players: the owner's or a co-builder's own reads hidden elements too. The README says that your own write key reads the same with no PIN. No behaviour changes.
 
+### Fixed
+
+- **A folder's search no longer throws on a name that is an object with a `toString` of its own** (`folderFetch`, `/search`): one such file beside another hit of its type made the request reject. It is answered, sorted as an empty name, and the world index of `@onlyworlds/sdk/mcp` on a folder with it.
+
 ## [4.273.0] - 2026-12-22
 
 ### Added

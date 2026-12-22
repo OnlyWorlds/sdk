@@ -41,7 +41,7 @@ import { PROPOSED_MARK, handsOnAsProposed } from '../review';
 import { folderFetch } from '../folder/index';
 import { byCodePoint, uuidKey } from '../folder/read';
 import {
-  NOT_IN_A_FOLDER, NOT_IN_A_FOLDER_DOC, keelAnswerOf, pyStrip, searchAsk, searchHits, searchRow, type SearchAsk, validateFields,
+  NOT_IN_A_FOLDER, NOT_IN_A_FOLDER_DOC, keelAnswerOf, pyStrip, searchAsk, searchHits, searchRow, type SearchAsk, validateFields, sortText,
 } from '../folder/serve';
 import { checkArgs } from './args';
 import { addDateLabels, namedCalendarId } from './date-labels';
@@ -758,7 +758,7 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
       leftOut += rows.filter(handsOnAsProposed).length;
       rows = rows.filter((b) => !handsOnAsProposed(b));
       if (!rows.length) continue;
-      rows.sort((x, y) => collator.compare(String(x.name), String(y.name)) || byCodePoint(String(x.name), String(y.name)) || byCodePoint(String(x.id), String(y.id)));
+      rows.sort((x, y) => collator.compare(sortText(x.name), sortText(y.name)) || byCodePoint(sortText(x.name), sortText(y.name)) || byCodePoint(String(x.id), String(y.id)));
       types[type] = { elements: rows.slice(0, INDEX_PER_TYPE).map((b) => ({ id: String(b.id), name: b.name })), has_more: rows.length > INDEX_PER_TYPE };
     }
     return { world: { id: w.id, name: w.name }, types, limit_per_type: INDEX_PER_TYPE, proposed_left_out: leftOut };
