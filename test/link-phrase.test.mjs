@@ -24,6 +24,13 @@ test('linkPhrase: every row of phrases.json is answered as written, from the fil
   }
 });
 
+test('linkPhrase: every link field of the standard has words of its own (serial 171 on)', () => {
+  assert.deepEqual(LINKS.filter((key) => !Object.hasOwn(PHRASES, key)), []);
+  for (const key of LINKS) assert.equal(linkPhrase(...key.split('.')).from, 'phrases', key);
+});
+
+// Holds nothing while every field has a row; a field a later serial adds without one is held here, and the
+// Python package's test takes a row out to try the same rule.
 test('linkPhrase: every link field the file has no row for answers with its label, side out', () => {
   let n = 0;
   for (const key of LINKS) {

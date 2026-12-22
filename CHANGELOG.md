@@ -5,8 +5,11 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.272.0] - 2026-12-22
+
 ### Changed
 
+- **`linkPhrase` has words for every link field**: the schema pin is serial 171 (`v0.34.1-dist.171`), whose `phrases.json` has a row for each of the 215 link fields, where it had 37. For the other 178 the answer was the field's label at both ends (`from: 'label'`); it is now a phrase for each end (`from: 'phrases'`): `linkPhrase('ability', 'source')` gives `{ out: 'powered by', back: 'powers', side: 'out', from: 'phrases' }`. The 37 are unchanged, and so is the standard. A tool that keeps words of its own for `from: 'label'` finds none left to fill.
 - **`@onlyworlds/sdk/mcp` carries the hosted server's tool definitions as they stand since public worlds opened to a signed-in AI there** (2026-12-22). A folder reads no such world, so by default its tools don't say they do: the `world` argument says to give the id in the folder's `world.json`, `openWorldHint` stays false, and `list_worlds` leaves out its paragraph on worlds open to everyone. With `asServed: true` each tool is exactly the server's. No tool's answer changes.
 
 ## [4.271.1] - 2026-12-22

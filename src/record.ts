@@ -19,7 +19,7 @@ export interface OwRecordMark {
   tool: string;
   /** When the run was played, as written: real time (never world time), a time the message grammar reads (`instantOf`). */
   played_at: string;
-  /** The engine's version; with `seed`, the replay. */
+  /** The engine's version; with `seed` it fixes the engine's dice, not what a setup or a person chose. */
   version: string | null;
   /** The run's seed, a string. */
   seed: string | null;

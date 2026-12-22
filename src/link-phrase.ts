@@ -24,7 +24,8 @@ const own = (table: object, key: string): boolean => Object.prototype.hasOwnProp
 /**
  * How a line for the link field `field` of type `type` reads from each end: `out` from the element that holds
  * the field, `back` from the element it names, `side` the one shown when there is room for one. Read from the
- * distribution's `phrases.json`; for a link field with no row there, both phrases are the field's label
+ * distribution's `phrases.json`, which has a row for every link field of the standard since serial 171; for a link
+ * field with no row there (one added to the standard before its words are), both phrases are the field's label
  * (`fieldLabel(field)`), `side` is `'out'` and `from` is `'label'`, so a tool never needs a fallback of its own.
  * A fresh object each call.
  *
