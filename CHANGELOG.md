@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.271.1] - 2026-12-22
+
+### Changed
+
+- **`TOOLS` is the tools list at `602fc32`**: Subs opens a public world's Character with nobody signed in (`open.opens_public`), so on a public page (`openersFor` with `audience: 'public'`) its row no longer says "Needs an account".
+
 ### Fixed
 
 - `fieldLabel` capitalises a first letter that lies outside the basic plane (Deseret, Osage, Adlam), as the Python package's `field_label` does; it was left as written. No field of the standard moves.
