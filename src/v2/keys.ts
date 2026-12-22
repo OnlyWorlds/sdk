@@ -9,7 +9,7 @@
 export type OwKeyKind =
   /** ow_w_ -- world key, read + write. Writes need the world's PIN if it has one. */
   | 'write'
-  /** ow_r_ -- world key, read-only, works bare (no PIN). The share-with-players primitive. */
+  /** ow_r_ -- world key, read-only, works bare (no PIN). One the owner or a co-builder made reads hidden elements too. */
   | 'read'
   /** ow_a_ -- account Bearer token for /account/* routes; can mint world keys. */
   | 'account'

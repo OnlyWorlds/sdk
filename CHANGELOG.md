@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Changed
+
+- The comment on the `ow_r_` key kind (`OwKeyKind`) no longer calls it the key to share with players: one the owner or a co-builder made reads hidden elements too. The README says that a write key reads the same with no PIN. No behaviour changes.
+
 ## [4.273.0] - 2026-12-22
 
 ### Added
