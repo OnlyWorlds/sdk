@@ -34,7 +34,7 @@ Moppetopia
 Create a world at [onlyworlds.com](https://www.onlyworlds.com); its keys are on its world page. A new key is shown once, so copy it then.
 
 - An `ow_r_` key reads, with no PIN. One you make reads your whole world, hidden elements included.
-- An `ow_w_` key reads the same with no PIN, and writes with one, sent as `apiPin`.
+- An `ow_w_` key of your own reads the same with no PIN, and writes with one, sent as `apiPin`.
 - Anyone who loads a web page can read the keys in its code. For a page strangers open, make the world public on onlyworlds.com and ship no key: `new OwV2Client({ world: '<world id>' })` reads it as the public sees it, without what you hid. If you do ship a key, ship an `ow_r_` key of a world where you hid nothing. Write keys and seat secrets stay on a server.
 - For code that writes, give it its own [AI seat](https://docs.onlyworlds.com/docs/development/agents), a key for one tool or script. The seat's key and its `ow_s_` secret (sent as `apiPin`) work in one world, and you can remove them without touching your account PIN.
 
