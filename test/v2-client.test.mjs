@@ -481,6 +481,13 @@ test('409 id_conflict is an id conflict, NOT an idempotency conflict', async () 
   assert.equal(err.isIdempotencyConflict, false);
 });
 
+test('409 id_deleted has its own flag: no id conflict, no key conflict, no cursor to drop', async () => {
+  const err = await thrown({ status: 409, body: envelope('invalid_request', 'id_deleted') },
+    (c) => c.create('character', { id: '11111111-2222-4333-8444-555555555555', name: 'K' }));
+  assert.equal(err.isIdDeleted, true);
+  assert.deepEqual([err.isIdConflict, err.isIdempotencyConflict, err.isIdempotencyInFlight, err.isResyncRequired], [false, false, false, false]);
+});
+
 test('409 idempotency_error is an idempotency conflict, NOT an id conflict', async () => {
   const err = await thrown({ status: 409, body: envelope('idempotency_error', 'idempotency_error') },
     (c) => c.create('character', { name: 'K' }, { idempotencyKey: 'k1' }));

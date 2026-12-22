@@ -115,6 +115,17 @@ export class OwApiError extends Error {
   }
 
   /**
+   * This world deleted the element with this id (409 `id_deleted`), and only the world's owner, a co-builder or
+   * whoever deleted it can put it back: a create under its id wrote nothing. Leave the element out, or ask one of
+   * them. Never send it again under a new id: that makes a copy of what was deleted. `/bulk` answers it in the
+   * item's slot, and an item that links to a refused one is refused with it. A guest, and a member the element was
+   * hidden from, reads a 404 instead.
+   */
+  get isIdDeleted(): boolean {
+    return this.status === 409 && this.code === 'id_deleted';
+  }
+
+  /**
    * `/changes` refused the cursor (409 `resync_required`): what this key may see changed
    * (a guest's slice moved; an element hidden from a contributor was unhidden; the key's role
    * moved to or from guest or contributor, whose cursors have other shapes). Drop

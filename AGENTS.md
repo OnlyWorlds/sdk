@@ -150,7 +150,9 @@ had beside its `V2ElementType` alias) is not in 4.x — it was removed at 4.0.0 
   `created_at`; `change_seq` is last-write order, not creation.
   A create with an id that already exists, or a PUT whose id belongs to **another world**,
   returns 409 `id_conflict` (`err.isIdConflict`; retrying won't help). `/bulk` never throws:
-  check each slot for `status: 409` with `error.code: 'id_conflict'`. A different 409, `idempotency_error`, means an
+  check each slot for `status: 409` with `error.code: 'id_conflict'`. A 409 `id_deleted` (`err.isIdDeleted`): this
+  world deleted that element, and only its owner, a co-builder or whoever deleted it can put it back; leave it out,
+  never send it again under a new id. A different 409, `idempotency_error`, means an
   Idempotency-Key was reused with another body (`err.isIdempotencyConflict`).
 - Under load the server answers 503 `server_busy` with `Retry-After` (`err.isBusy`, `err.retryAfter`
   in seconds). The client does not retry for you; back off and retry yourself. Works the same

@@ -5,9 +5,13 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Added
+
+- **`err.isIdDeleted`** (409 `id_deleted`, new on the server): a create under the id of an element this world deleted, by someone who may not put it back. The owner, a co-builder and whoever deleted it can; from anyone else nothing is written. A tool that sends a folder up leaves that element out and goes on, and never sends it under a new id: that makes a copy of what was deleted. In a `/bulk` the item's slot says it, and an item that links to it is refused too.
+
 ### Changed
 
-- The comment on the `ow_r_` key kind (`OwKeyKind`) no longer calls it the key to share with players: the owner's or a co-builder's own reads hidden elements too. The README says that your own write key reads the same with no PIN. No behaviour changes.
+- **What a key and a PIN are, said as the server has them**, in the comments, the README and AGENTS.md: a read key you or a co-builder made shows the whole world (hidden elements, members' messages and usernames), so a page strangers open ships no key; your own write key reads the same with no PIN; `public_read` means anyone can read the world with no key; `isOwnerOnly` names the settings a co-builder may not change. No behaviour changes.
 
 ### Fixed
 
