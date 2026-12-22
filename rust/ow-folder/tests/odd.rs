@@ -211,3 +211,20 @@ fn noise_does_not_panic() {
         }
     }
 }
+
+#[test]
+fn the_worlds_now_is_time_current_unless_it_is_null() {
+    for (held, now) in [
+        (r#""time_current":3,"time_range_current":7"#, "3"),
+        (r#""time_current":null,"time_range_current":7"#, "7"),
+        (r#""time_current":null"#, "null"),
+    ] {
+        let folder = Folder::new(vec![Entry {
+            path: "world.json".into(),
+            data: format!(r#"{{"id":"w",{held}}}"#).into_bytes(),
+        }]);
+        let body = folder.answer("GET", "/world").body;
+        let start = format!(r#"{{"id":"w","time_range_current":{now},"counts":"#);
+        assert!(body.starts_with(&start), "{held}: {body}");
+    }
+}
