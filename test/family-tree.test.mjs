@@ -1,9 +1,12 @@
 /**
  * familyTree: parents, marriages, children and siblings from the family ties convention's Relations. The cases are
- * written by hand; the last test holds the reader to a second, slower one written apart from it, on made families.
+ * written by hand; the shared ones (test/fixtures/family-tree.cases.json) are the same bytes in the Python package. The
+ * last test holds the reader to a second, slower one written apart from it, on made families.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 import { familyTree } from '../dist/index.js';
 
@@ -19,6 +22,21 @@ const house = () => [
   parent('r1', 'ada', ['cy', 'di']), parent('r2', 'bo', ['cy', 'di']), parent('r3', 'ada', ['fay']), parent('r4', 'ed', ['fay']),
   marriage('m2', ['ed', 'ada'], { start_date: 40 }), marriage('m1', ['ada', 'bo'], { start_date: 10 }),
 ];
+
+const CASES = new URL('./fixtures/family-tree.cases.json', import.meta.url);
+const CASES_SHA256 = '6ccd9a0150313bb3f47c3b8bde11eafaee50b2aa8fdd3bf8bc3c4f9d4dd12c53';
+
+test('every shared case: the whole answer, key order included', () => {
+  const bytes = readFileSync(CASES);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), CASES_SHA256);
+  const { cases } = JSON.parse(bytes.toString('utf8'));
+  assert.equal(cases.length, 19);
+  for (const { name, elements, hidden, proposed, want } of cases) {
+    const tree = familyTree(elements, { hidden, proposed });
+    for (const family of want.of) assert.equal(JSON.stringify(tree.of(family.id)), JSON.stringify(family), `${name}: ${family.id}`);
+    assert.equal(JSON.stringify(tree.unread), JSON.stringify(want.unread), `${name}: unread`);
+  }
+});
 
 test('one person, one step each way: parents, marriages in time order with the children of each, siblings whole and half', () => {
   const tree = familyTree(house());
