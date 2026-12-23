@@ -445,6 +445,7 @@
    "OwClientConfig.pageSize": {},
    "OwClientConfig.world": {},
    "OwCreateAccountWorldInput": {},
+   "OwCreateAccountWorldInput.idempotencyKey": {},
    "OwCreateAccountWorldInput.keyName": {},
    "OwCreateAccountWorldInput.name": {},
    "OwCreateAccountWorldInput.pin": {},

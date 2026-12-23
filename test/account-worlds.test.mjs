@@ -123,7 +123,25 @@ test('createAccountWorld: an unknown option, a world key, or no name is a TypeEr
   assert.equal(calls.length + w.calls.length, 0, 'nothing was sent');
 });
 
-test('the published types: OwCreateAccountWorldInput\'s five keys, OwCreatedAccountWorld the list row plus key', () => {
+test('createAccountWorld: idempotencyKey goes as the Idempotency-Key header, never in the body; a replay without key is returned as sent', async () => {
+  const { key, ...replayed } = CREATED;
+  const { c, calls } = account({ status: 201, body: replayed });
+  assert.deepEqual(await c.createAccountWorld({ name: 'Ostvik', idempotencyKey: 'make-1' }), replayed);
+  assert.equal(calls[0].init.headers['Idempotency-Key'], 'make-1');
+  assert.deepEqual(bodyOf(calls[0]), { name: 'Ostvik' });
+  await c.createAccountWorld({ name: 'Ostvik', idempotencyKey: undefined });
+  assert.equal('Idempotency-Key' in calls[1].init.headers, false);
+});
+
+test('createAccountWorld: an idempotencyKey that is not a non-empty string is a TypeError before anything is sent', async () => {
+  const { c, calls } = account({ status: 201, body: CREATED });
+  for (const idempotencyKey of ['', 5, null]) {
+    await assert.rejects(c.createAccountWorld({ name: 'Ostvik', idempotencyKey }), (e) => e instanceof TypeError && /idempotencyKey/.test(e.message));
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('the published types: OwCreateAccountWorldInput\'s six keys, OwCreatedAccountWorld the list row plus key', () => {
   const all = readFileSync(new URL('../dist/index.d.ts', import.meta.url), 'utf8');
   const block = (name) => {
     const at = all.indexOf(`interface ${name} {`);
@@ -131,8 +149,10 @@ test('the published types: OwCreateAccountWorldInput\'s five keys, OwCreatedAcco
     return all.slice(at, all.indexOf('\n}', at));
   };
   const keys = (src) => [...src.matchAll(/^\s{4}(\w+)(\??):/gm)].map((m) => m[1] + m[2]);
-  assert.deepEqual(keys(block('OwCreateAccountWorldInput')), ['name', 'pin?', 'keyName?', 'source?', 'producer?']);
+  assert.deepEqual(keys(block('OwCreateAccountWorldInput')), ['name', 'pin?', 'keyName?', 'source?', 'producer?', 'idempotencyKey?']);
   assert.deepEqual(keys(block('OwCreatedAccountWorld')), ['id', 'name', 'role', 'public_read', 'keys', 'key']);
   assert.match(block('OwCreatedAccountWorld'), /\bkey: string;/);
   assert.match(all, /createAccountWorld\(opts: OwCreateAccountWorldInput\): Promise<OwCreatedAccountWorld>;/);
+  // Asked with a key, the answer may be a replay, which holds no write key.
+  assert.match(all, /createAccountWorld\(opts: OwCreateAccountWorldInput & \{\s*idempotencyKey: string;\s*\}\): Promise<Omit<OwCreatedAccountWorld, 'key'> & \{\s*key\?: string;\s*\}>;/);
 });

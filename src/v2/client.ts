@@ -1537,24 +1537,37 @@ export class OwV2Client {
    * are the folder format's provenance lines (spec 4.2), each an object or null, from a tool that
    * makes the world from a folder: kept on the World as given, served by getWorld() as `origin`.
    * Only the keys given are sent, `keyName` as `key_name`. 201: the world's row, as
-   * listAccountWorlds lists it, with the full write key once in `key`. Account token only. Sends no
-   * Idempotency-Key (the server takes one since 2026-11-07, and a replay answers the world without `key`):
-   * if the answer is lost, the world is in listAccountWorlds, and mintWorldKey gives it a key.
+   * listAccountWorlds lists it, with the full write key once in `key`. Account token only.
+   *
+   * `idempotencyKey` is sent as the Idempotency-Key header: when an answer is lost, or a press came twice, the
+   * same call with the same key makes no second world for 24 hours. It answers the world the first one made,
+   * without `key`, since a write key is shown once: mintWorldKey gives the world another. The same key with
+   * other options is a 409 `idempotency_error`, and while the first call still runs a 409
+   * `idempotency_in_flight`. Without an `idempotencyKey` a repeat makes a second world, and a lost answer's
+   * world is in listAccountWorlds.
    */
-  async createAccountWorld(opts: OwCreateAccountWorldInput): Promise<OwCreatedAccountWorld> {
-    only('createAccountWorld', opts, ['name', 'pin', 'keyName', 'source', 'producer']);
+  async createAccountWorld(opts: OwCreateAccountWorldInput & { idempotencyKey: string }): Promise<Omit<OwCreatedAccountWorld, 'key'> & { key?: string }>;
+  async createAccountWorld(opts: OwCreateAccountWorldInput): Promise<OwCreatedAccountWorld>;
+  async createAccountWorld(opts: OwCreateAccountWorldInput): Promise<Omit<OwCreatedAccountWorld, 'key'> & { key?: string }> {
+    only('createAccountWorld', opts, ['name', 'pin', 'keyName', 'source', 'producer', 'idempotencyKey']);
     if (this.keyKind !== 'account') {
       throw new TypeError('createAccountWorld needs an account token (ow_a_)');
     }
     if (typeof opts?.name !== 'string') {
       throw new TypeError('createAccountWorld: name is required, the world\'s name as a string. Nothing was sent.');
     }
+    if (opts.idempotencyKey !== undefined && (typeof opts.idempotencyKey !== 'string' || opts.idempotencyKey === '')) {
+      throw new TypeError(`createAccountWorld: idempotencyKey is a non-empty string, got ${JSON.stringify(opts.idempotencyKey)}. Nothing was sent.`);
+    }
     const body: Record<string, unknown> = { name: opts.name };
     if (opts.pin !== undefined) body.pin = opts.pin;
     if (opts.keyName !== undefined) body.key_name = opts.keyName;
     if (opts.source !== undefined) body.source = opts.source;
     if (opts.producer !== undefined) body.producer = opts.producer;
-    return this.request('POST', '/account/worlds', { body }) as Promise<OwCreatedAccountWorld>;
+    return this.request('POST', '/account/worlds', {
+      body,
+      ...(opts.idempotencyKey !== undefined ? { idempotencyKey: opts.idempotencyKey } : {}),
+    }) as Promise<OwCreatedAccountWorld>;
   }
 
   /**

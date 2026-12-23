@@ -586,7 +586,7 @@ async function driveWorldKey(client) {
   // The account's world create (SDK 4.66.0; key_name, then source and producer, since): every option sent.
   if (typeof OwV2Client.prototype.createAccountWorld === 'function') {
     const acct = recorder(() => ({ status: 201, body: {} }), ACCOUNT_KEY);
-    await acct.client.createAccountWorld({ name: 'x', pin: '1234', keyName: 'x', source: { world: 'x' }, producer: { tool: 'x' } });
+    await acct.client.createAccountWorld({ name: 'x', pin: '1234', keyName: 'x', source: { world: 'x' }, producer: { tool: 'x' }, idempotencyKey: 'x' });
     calls.push(...acct.calls);
   }
   if (typeof OwV2Client.prototype.removeSeat === 'function') {

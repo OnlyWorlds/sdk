@@ -1580,6 +1580,11 @@ export interface OwCreateAccountWorldInput {
   source?: OwWorldSource | null;
   /** The folder format's `producer` line (spec 4.2); kept on the World and served as `origin.producer`. */
   producer?: OwWorldProducer | null;
+  /**
+   * One string per world you mean to make (a UUID kept until the answer is in, at most 200 characters), so that asking
+   * again after a lost answer makes no second world. The answer's `key` may then be missing: see createAccountWorld.
+   */
+  idempotencyKey?: string;
 }
 
 /**
