@@ -5,6 +5,8 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.275.0] - 2026-12-23
+
 ### Added
 
 - **`room_left_out` on a lens's reading** (`worldLenses` with `resolve`, `OwWorldLensReading`) and on a frame of the draught's `lenses` (`OwDraughtLens`), new on the server: how many room elements, messages between members among them, the lens left out because they carry the room mark `x_room_of`. It is no reason of `cut` and not counted there. A lens with no starting point always has it, 0 included; another only when a lens under it has none and left some out, so it is optional in both types.
@@ -15,6 +17,7 @@ earlier history lives in git log only.
 - **`draughtText` no longer calls what you did not ask for left out by the budget.** The server now counts messages in the draught's `cut.messages` when `components` does not name `messages`, as it has always counted proposed elements in `cut.proposed`; both are said on a line of their own, `Not asked for: 2 messages to or from Admiral Fluffington, 1 proposed.` Asked for and over the budget, they are on the budget's line as before.
 - **A draught's `cut` that is not empty no longer means the budget cut something**, and the comments on `draught`, `OwDraught.cut` and `OwDraughtCompact` no longer say so. It did when `cut` holds any key other than `messages` and `proposed`, or one of those two that `policy.components` names. If your code reads an empty `cut` as "whole", test it that way.
 - The comment on `upsert` says what the server does: a replace that does not name `x_room_of` keeps the mark the element has, and one that sends it empty takes it off.
+- The list of tools is the public one at 067a1ca: the mapper draws regions and roads.
 
 ## [4.274.0] - 2026-12-23
 
