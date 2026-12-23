@@ -112,8 +112,9 @@ function rowsOf(key: string, v: unknown): unknown[] {
  * was read through (`mode`). Her own element prints whole; every other row prints its name, type
  * and kind, how it reached her (`via`), its grade or date, the marks `hidden` and `proposed`, and
  * its description. The sections that hold nothing are named on one line; what the date horizon left
- * out is named (never counted: the packet carries no count), the messages to or from her that were not
- * asked for are counted on a line of their own, and what the budget left out (`cut`) is always said.
+ * out is named (never counted: the packet carries no count), the messages to or from her and the
+ * proposed elements that were not asked for are counted on a line of their own, and what the budget left out
+ * (`cut`) is always said.
  *
  * A draught that is not an object, or has no `world` object, is a TypeError. Takes no options.
  */
@@ -286,16 +287,18 @@ export function draughtText(draught: OwDraught | OwDraughtCompact): string {
   }
 
   // Left out: what the horizon fenced, by mode (the server's `_past_horizon`; uncounted), then only what the budget dropped.
-  // `cut.messages` with `messages` not among the components is no budget's: the packet was not asked for them.
+  // `messages` and `proposed` are counted in `cut` when the components do not name them too: that is no budget's,
+  // the packet was not asked for them.
   const cut = own(d, 'cut');
   const counts = isObj(cut) ? Object.keys(cut).filter((k) => isInt(cut[k])) : [];
   const counted = (k: string): string => `${BigInt((cut as Obj)[k] as number).toString()} ${k}`;
-  const unasked = Array.isArray(components) && !components.includes('messages') && counts.includes('messages');
-  const left = counts.filter((k) => !(unasked && k === 'messages')).map(counted);
+  const isUnasked = (k: string): boolean => (k === 'messages' || k === 'proposed') && Array.isArray(components) && !components.includes(k);
+  const unasked = counts.filter(isUnasked).map((k) => counted(k) + (k === 'messages' ? ` to or from ${herName}` : ''));
+  const left = counts.filter((k) => !isUnasked(k)).map(counted);
   out.push('');
   if (isInt(asOf) && mode === 'voice') put(`Not listed: rows dated after ${moment(asOf)}.`);
   else if (isInt(asOf) && mode === 'act') put(`Not listed: Events, Knowledge and proposed Events or Narratives dated after ${moment(asOf)}.`);
-  if (unasked) put(`Not asked for: ${counted('messages')} to or from ${herName}.`);
+  if (unasked.length) put(`Not asked for: ${unasked.join(', ')}.`);
   put(`Left out by the budget: ${left.length ? left.join(', ') : 'nothing'}.`);
 
   return out.join('\n') + '\n';

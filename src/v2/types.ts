@@ -1381,7 +1381,7 @@ export interface OwDraughtItem {
 }
 
 /** One Character's context in one read, GET /character/{id}/context (the draught). */
-/** The draught under `compact`: every section may be absent, and so may `cut` (nothing was cut); each element body leaves out its empty fields, `id`, `type` and `name` kept. */
+/** The draught under `compact`: every section may be absent, and so may `cut` (it had nothing to count); each element body leaves out its empty fields, `id`, `type` and `name` kept. */
 export type OwDraughtCompact = Omit<OwDraught, 'cut'> & { cut?: Record<string, number> };
 
 export interface OwDraught {
@@ -1397,10 +1397,11 @@ export interface OwDraught {
   /** The policy served under, every key resolved. */
   policy: Record<string, unknown>;
   /**
-   * {section: items the budget dropped}; empty when whole. `proposed` counts every proposed element that reached her and was
-   * left out, the component unnamed or its budget spent. `messages`, where the policy does not name that component, counts
-   * the Messages to her or from her that no section holds: those carrying the room mark `x_room_of`, and
-   * any whose section was not asked for. One sent to everyone is not among them, and the public reader is told of none.
+   * What the packet left out, counted by section. Not empty does not mean the budget cut something: it did when `cut` holds
+   * any key other than `messages` and `proposed`, or one of those two that `policy.components` names. Unnamed, the two count
+   * what was not asked for: `proposed` every proposed element that reached her, `messages` the Messages to her or from her
+   * that no section holds (those carrying the room mark `x_room_of`, and any whose section was not asked for; one sent to
+   * everyone is not among them, and the public reader is told of none).
    */
   cut: Record<string, number>;
   /** Present when `recent` is among the components served (it is by default); absent when `components` leaves it out. */

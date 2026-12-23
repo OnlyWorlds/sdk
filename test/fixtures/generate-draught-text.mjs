@@ -87,7 +87,7 @@ const PLANTED = {
     d.character.element.doors = { atlas: '2026-10-29T14:31:07.123456Z', site: '2026-10-29T14:20:00Z' };
     d.sheet[0].element.doors = { mcp: '2026-10-29T14:33:00Z' };
   },
-  // What the budget left out, two keys in the server's order.
+  // What the budget left out, and a proposed element the packet was not asked for.
   'cut': (d) => {
     d.cut = { events: 3, proposed: 1 };
   },
@@ -99,6 +99,15 @@ const PLANTED = {
   'messages-cut': (d) => {
     d.policy.components.push('messages');
     d.cut = { messages: 2 };
+  },
+  // Both not asked for, on one line, in the server's order; nothing left out by the budget.
+  'messages-and-proposed-not-asked': (d) => {
+    d.cut = { messages: 2, proposed: 1 };
+  },
+  // `proposed` asked for and over the budget: the budget's.
+  'proposed-cut': (d) => {
+    d.policy.components.push('proposed');
+    d.cut = { proposed: 3 };
   },
   // She is hidden from this reader.
   'character-null': (d) => {

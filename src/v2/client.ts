@@ -273,9 +273,10 @@ export class OwV2Client {
    * row carries the list route's body for the same reader as `element`, beside `via`, `her_links`
    * and `grade`; nothing is inferred. The owner's keys, co-builders and contributors for any
    * Character they can see; a player seat or a guest for its own Character only (another id is
-   * 404). `asOf` is a filter on the elements' own dates, not time travel. A `cut` that is not
-   * empty means the serving is partial (`cut.proposed` also counts proposed elements left out because
-   * the component was not named, and `cut.messages` the Messages to or from her when `messages` was not). `compact: true` leaves out every empty section and an empty `cut`,
+   * 404). `asOf` is a filter on the elements' own dates, not time travel. `cut`
+   * counts what was left out, and is not empty only because the budget cut something: it did when `cut` holds any key
+   * other than `messages` and `proposed`, or one of those two whose component was named; unnamed, they count the Messages
+   * to or from her and the proposed elements that were not asked for. `compact: true` leaves out every empty section and an empty `cut`,
    * the frame and every null kept, and leaves out each element body's empty fields (`null`, `""`,
    * `[]`, `{}`; `id`, `type` and `name` always stay), answered as `OwDraughtCompact`; left out, `compact=false` is sent, so the answer is the fixed `OwDraught` shape whatever the server's own default (the server's is `false` until 2027-05-02, when it becomes `true`; the MCP tool `get_draught` defaults to `true` already). A Message
    * without the room mark is placed as any Narrative unless `messages` is named, when it is there

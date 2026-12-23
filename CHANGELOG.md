@@ -12,8 +12,9 @@ earlier history lives in git log only.
 ### Changed
 
 - **The tools of `@onlyworlds/sdk/mcp` say how many room elements they left out**, as the MCP server now does: `list_elements`, `search_elements` and the resource `onlyworlds://world` carry `room_left_out` beside `proposed_left_out`, by the number `count_elements` gives. It is what `include_room` adds: a parlor's room, messages between members and the reading aids. An element that is also proposed is in neither number until the other flag is on. The tools' texts are the server's.
-- **`draughtText` no longer calls messages you did not ask for left out by the budget.** The server now counts them in the draught's `cut.messages` when `components` does not name `messages`; they are said on a line of their own, `Not asked for: 2 messages to or from Admiral Fluffington.` Asked for and over the budget, they are on the budget's line as before.
-- The comments on `upsert`, `draught` and `OwDraught.cut` say what the server does: a replace that does not name `x_room_of` keeps the mark the element has, and one that sends it empty takes it off.
+- **`draughtText` no longer calls what you did not ask for left out by the budget.** The server now counts messages in the draught's `cut.messages` when `components` does not name `messages`, as it has always counted proposed elements in `cut.proposed`; both are said on a line of their own, `Not asked for: 2 messages to or from Admiral Fluffington, 1 proposed.` Asked for and over the budget, they are on the budget's line as before.
+- **A draught's `cut` that is not empty no longer means the budget cut something**, and the comments on `draught`, `OwDraught.cut` and `OwDraughtCompact` no longer say so. It did when `cut` holds any key other than `messages` and `proposed`, or one of those two that `policy.components` names. If your code reads an empty `cut` as "whole", test it that way.
+- The comment on `upsert` says what the server does: a replace that does not name `x_room_of` keeps the mark the element has, and one that sends it empty takes it off.
 
 ## [4.274.0] - 2026-12-23
 
