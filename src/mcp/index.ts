@@ -309,6 +309,17 @@ async function readType(client: OwMcpReader, type: string, ask: { filter?: Recor
 /** A row the lore views leave out while `include_room` is off: a room element or a reading aid (the server's `without_aside`). */
 const aside = (b: Body) => isRoomElement(b as { type?: string }) || isCharterElement(b);
 
+/**
+ * The rows a list serves with its two flags as given, and what turning each on adds with the other as it stands: a row
+ * both aside and proposed is in neither number until the other flag is on (the server's `_tally`, `left_out_counts`).
+ */
+function lore(all: Body[], a: Record<string, unknown>): { kept: Body[]; proposedLeftOut: number; roomLeftOut: number } {
+  const settled = a.include_proposed === true ? all : all.filter((b) => !handsOnAsProposed(b));
+  const near = a.include_room === true ? all : all.filter((b) => !aside(b));
+  const kept = a.include_room === true ? settled : settled.filter((b) => !aside(b));
+  return { kept, proposedLeftOut: near.length - kept.length, roomLeftOut: settled.length - kept.length };
+}
+
 // --- newest-created first (the server: order_by("-created_at", "id")) ------------------------------------
 
 const STAMP = /^([0-9]{4})-([0-9]{2})-([0-9]{2})[Tt ]([0-9]{2}):([0-9]{2})(?::([0-9]{2})(?:[.,]([0-9]+))?)?([Zz]|[+-][0-9]{2}(?::?[0-9]{2})?)?$/;
@@ -503,20 +514,14 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
     if (limit < 1) throw new Refusal('limit must be a positive integer.');
     limit = Math.min(limit, LIST_MAX);
     if (offset < 0) throw new Refusal('offset must be zero or a positive integer.');
-    const kept = keptFields(type as ElementType, a.fields);
+    const fields = keptFields(type as ElementType, a.fields);
     const w = await worldFor(a.world);
-    let rows = await listed(w, type, a);
-    if (a.include_room !== true) rows = rows.filter((b) => !aside(b));
-    let leftOut = 0;
-    if (a.include_proposed !== true) {
-      leftOut = rows.filter(handsOnAsProposed).length;
-      rows = rows.filter((b) => !handsOnAsProposed(b));
-    }
+    const { kept: rows, proposedLeftOut, roomLeftOut } = lore(await listed(w, type, a), a);
     // One past the page, to say has_more, as the door reads it; `total` is the whole list's length (server change 630).
     const cut = newestFirst(rows).slice(offset, offset + limit + 1);
-    const data = cut.slice(0, limit).map((b) => (kept ? onlyFields(b, kept) : b));
+    const data = cut.slice(0, limit).map((b) => (fields ? onlyFields(b, fields) : b));
     await labelled(w, data.map((b) => [type, b] as const));
-    return { data, limit, offset, has_more: cut.length > limit, total: rows.length, proposed_left_out: leftOut };
+    return { data, limit, offset, has_more: cut.length > limit, total: rows.length, proposed_left_out: proposedLeftOut, room_left_out: roomLeftOut };
   };
 
   /**
@@ -637,17 +642,14 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
     if (type !== null && !TYPE_SLUGS.includes(type as ElementType)) throw new Refusal(unknownType(type));
     if (a.link !== null && a.link !== undefined && type === null) throw new Refusal(LINK_NEEDS_TYPE);
     const w = await worldFor(a.world);
-    const served = (rows: Body[]) => (a.include_proposed === true ? rows : rows.filter((b) => !handsOnAsProposed(b)));
     const counts: Record<string, number> = {};
     let proposedLeftOut = 0;
     let roomLeftOut = 0;
     for (const slug of type === null ? TYPE_SLUGS : [type as ElementType]) {
-      const all = await listed(w, slug, a);
-      const lore = a.include_room === true ? all : all.filter((b) => !aside(b));
-      const kept = served(lore);
-      counts[slug] = kept.length;
-      if (a.include_proposed !== true) proposedLeftOut += lore.length - kept.length;
-      if (a.include_room !== true) roomLeftOut += served(all).length - kept.length;
+      const one = lore(await listed(w, slug, a), a);
+      counts[slug] = one.kept.length;
+      proposedLeftOut += one.proposedLeftOut;
+      roomLeftOut += one.roomLeftOut;
     }
     const total = Object.values(counts).reduce((s, n) => s + n, 0);
     return { counts, total, proposed_left_out: proposedLeftOut, room_left_out: roomLeftOut };
@@ -755,36 +757,39 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
     }
     const byType = await readTypes(w, ask.only);
     const base = (type: ElementType) => (byType.get(type) ?? []).filter((b) => a.include_room === true || !aside(b));
-    let leftOut: number | null = null;
-    let kept = base;
-    if (a.include_proposed !== true) {
-      leftOut = searchHits((type) => base(type).filter(handsOnAsProposed), ask).length;
-      kept = (type) => base(type).filter((b) => !handsOnAsProposed(b));
-    }
-    const hits = searchHits(kept, ask);
+    const settled = (rows: Body[]) => (a.include_proposed === true ? rows : rows.filter((b) => !handsOnAsProposed(b)));
+    const hits = searchHits((type) => settled(base(type)), ask);
+    // The two numbers, each left out where its flag is on, then 0 at the end: the keys stand in the server's order.
+    const leftOut: Record<string, number> = {};
+    if (a.include_proposed !== true) leftOut.proposed_left_out = searchHits((type) => base(type).filter(handsOnAsProposed), ask).length;
+    if (a.include_room !== true) leftOut.room_left_out = searchHits((type) => settled((byType.get(type) ?? []).filter(aside)), ask).length;
+    leftOut.proposed_left_out ??= 0;
+    leftOut.room_left_out ??= 0;
     const results = hits.slice(0, ask.limit).map((hit) => {
       const row = searchRow(hit, ask);
       // The kept row says it is proposed (a stub shows no mark).
       if (hit.body.known_of !== true && handsOnAsProposed(hit.body)) row[PROPOSED_MARK] = hit.body[PROPOSED_MARK];
       return row;
     });
-    return { query: ask.text, results, count: results.length, truncated: hits.length > ask.limit, proposed_left_out: leftOut ?? 0 };
+    return { query: ask.text, results, count: results.length, truncated: hits.length > ask.limit, ...leftOut };
   };
 
   /** The resource onlyworlds://world: names and ids by type, the default view (no room, no reading aids, no proposed). */
   const worldIndex = async () => {
     const w = await worldFor(null);
     const types: Record<string, { elements: Body[]; has_more: boolean }> = {};
-    let leftOut = 0;
+    let proposedLeftOut = 0;
+    let roomLeftOut = 0;
     for (const type of TYPE_SLUGS) {
-      let rows = (await through(() => readType(w.client, type))).filter((b) => !aside(b));
-      leftOut += rows.filter(handsOnAsProposed).length;
-      rows = rows.filter((b) => !handsOnAsProposed(b));
+      const one = lore(await through(() => readType(w.client, type)), {});
+      const rows = one.kept;
+      proposedLeftOut += one.proposedLeftOut;
+      roomLeftOut += one.roomLeftOut;
       if (!rows.length) continue;
       rows.sort((x, y) => collator.compare(sortText(x.name), sortText(y.name)) || byCodePoint(sortText(x.name), sortText(y.name)) || byCodePoint(String(x.id), String(y.id)));
       types[type] = { elements: rows.slice(0, INDEX_PER_TYPE).map((b) => ({ id: String(b.id), name: b.name })), has_more: rows.length > INDEX_PER_TYPE };
     }
-    return { world: { id: w.id, name: w.name }, types, limit_per_type: INDEX_PER_TYPE, proposed_left_out: leftOut };
+    return { world: { id: w.id, name: w.name }, types, limit_per_type: INDEX_PER_TYPE, proposed_left_out: proposedLeftOut, room_left_out: roomLeftOut };
   };
 
   const RUN: Record<string, (a: Record<string, unknown>) => unknown> = {

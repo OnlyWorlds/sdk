@@ -215,8 +215,8 @@ export function inCreatedOrder<T extends object>(items: readonly T[]): T[] {
 /**
  * True when the element is a message: a Narrative with supertype `Message`, the type and the
  * supertype each trimmed (Unicode White_Space at both ends) and compared without regard to case,
- * the whole word (`Messages` is not one). A parlor's line (one carrying `x_room_of`) is a message
- * too. A message view (an inbox, a room, a thread) reads it by these rules; it stays an ordinary
+ * the whole word (`Messages` is not one), with the room mark `x_room_of` or without it: a parlor's line
+ * carries it, and so does a message sent between members. A message view (an inbox, a room, a thread) reads it by these rules; it stays an ordinary
  * Narrative in every other view.
  */
 export function isMessage(element: object | null | undefined): boolean {

@@ -91,6 +91,15 @@ const PLANTED = {
   'cut': (d) => {
     d.cut = { events: 3, proposed: 1 };
   },
+  // Messages to or from her, which the packet was not asked for: counted on a line of their own, never the budget's.
+  'messages-not-asked': (d) => {
+    d.cut = { events: 3, messages: 2 };
+  },
+  // The same key where `messages` was asked for: the budget's.
+  'messages-cut': (d) => {
+    d.policy.components.push('messages');
+    d.cut = { messages: 2 };
+  },
   // She is hidden from this reader.
   'character-null': (d) => {
     d.character = null;

@@ -275,7 +275,7 @@ export class OwV2Client {
    * Character they can see; a player seat or a guest for its own Character only (another id is
    * 404). `asOf` is a filter on the elements' own dates, not time travel. A `cut` that is not
    * empty means the serving is partial (`cut.proposed` also counts proposed elements left out because
-   * the component was not named). `compact: true` leaves out every empty section and an empty `cut`,
+   * the component was not named, and `cut.messages` the Messages to or from her when `messages` was not). `compact: true` leaves out every empty section and an empty `cut`,
    * the frame and every null kept, and leaves out each element body's empty fields (`null`, `""`,
    * `[]`, `{}`; `id`, `type` and `name` always stay), answered as `OwDraughtCompact`; left out, `compact=false` is sent, so the answer is the fixed `OwDraught` shape whatever the server's own default (the server's is `false` until 2027-05-02, when it becomes `true`; the MCP tool `get_draught` defaults to `true` already). A Message
    * without the room mark is placed as any Narrative unless `messages` is named, when it is there
@@ -389,6 +389,9 @@ export class OwV2Client {
    * PUT /{type}/{id}/ -- upsert-by-client-id. The local-first write primitive. A known-of
    * stub (`known_of: true`, see isKnownOf) is a TypeError before sending, here and on every
    * element write: a PUT of one would blank every field it does not keep.
+   * On an existing element a field left out is reset to empty, but for links this key cannot see, the notes in a
+   * Construct's `x_lens` and the room mark `x_room_of`, which are kept. Send the mark empty (`''` or null) to take it
+   * off: a public world then shows a message to anyone.
    * An AI seat's PUT on an existing element, in a world that takes its writes as proposals,
    * answers 202 and is thrown as an OwProposedError: the element did not change.
    */

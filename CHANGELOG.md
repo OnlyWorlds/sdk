@@ -5,6 +5,16 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Added
+
+- **`room_left_out` on a lens's reading** (`worldLenses` with `resolve`, `OwWorldLensReading`) and on a frame of the draught's `lenses` (`OwDraughtLens`), new on the server: how many room elements, messages between members among them, the lens left out because they carry the room mark `x_room_of`. It is no reason of `cut` and not counted there. A lens with no starting point always has it, 0 included; another only when a lens under it has none and left some out, so it is optional in both types.
+
+### Changed
+
+- **The tools of `@onlyworlds/sdk/mcp` say how many room elements they left out**, as the MCP server now does: `list_elements`, `search_elements` and the resource `onlyworlds://world` carry `room_left_out` beside `proposed_left_out`, by the number `count_elements` gives. It is what `include_room` adds: a parlor's room, messages between members and the reading aids. An element that is also proposed is in neither number until the other flag is on. The tools' texts are the server's.
+- **`draughtText` no longer calls messages you did not ask for left out by the budget.** The server now counts them in the draught's `cut.messages` when `components` does not name `messages`; they are said on a line of their own, `Not asked for: 2 messages to or from Admiral Fluffington.` Asked for and over the budget, they are on the budget's line as before.
+- The comments on `upsert`, `draught` and `OwDraught.cut` say what the server does: a replace that does not name `x_room_of` keeps the mark the element has, and one that sends it empty takes it off.
+
 ## [4.274.0] - 2026-12-23
 
 ### Added

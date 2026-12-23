@@ -1396,7 +1396,12 @@ export interface OwDraught {
   reader?: 'public' | 'owner' | 'co_builder' | 'contributor' | 'guest' | 'seat' | 'player';
   /** The policy served under, every key resolved. */
   policy: Record<string, unknown>;
-  /** {section: items the budget dropped}; empty when whole. `proposed` counts every proposed element that reached her and was left out, the component unnamed or its budget spent. */
+  /**
+   * {section: items the budget dropped}; empty when whole. `proposed` counts every proposed element that reached her and was
+   * left out, the component unnamed or its budget spent. `messages`, where the policy does not name that component, counts
+   * the Messages to her or from her that no section holds: those carrying the room mark `x_room_of`, and
+   * any whose section was not asked for. One sent to everyone is not among them, and the public reader is told of none.
+   */
   cut: Record<string, number>;
   /** Present when `recent` is among the components served (it is by default); absent when `components` leaves it out. */
   recent_cursor?: string | null;
@@ -1450,6 +1455,13 @@ export interface OwDraughtLens {
   rows?: Array<Record<string, unknown>>;
   /** How many the reading cut, by reason (budget, types, window, undated, after_as_of, hops_not_served; for the owner alone anchor_not_visible and not_visible). */
   cut?: Record<string, number>;
+  /**
+   * How many room elements (messages between members among them; marked `x_room_of`) the lens left out for that mark, as
+   * far as the caller may see them. No reason of `cut`, and not in it. On a lens with no starting
+   * point always there, 0 included; on another only when a lens under it has none and left some out. A skipped or unreadable
+   * lens has none.
+   */
+  room_left_out?: number;
   /** With a mail rule: unread and read ids, rows, cut by reason, totals. */
   mail?: Record<string, unknown>;
   /** A chosen lens not read: retired, a template, or one the caller can no longer see (deleted or hidden since). It stays chosen. */
@@ -1519,6 +1531,13 @@ export interface OwWorldLensReading {
   rows: Array<Record<string, unknown>>;
   /** How many elements the reading cut, by reason; a reason with none is absent. */
   cut: Record<string, number>;
+  /**
+   * How many room elements (messages between members among them; marked `x_room_of`) the lens left out for that mark: those
+   * of the types it reads whole, as far as this reader may see them. No reason of `cut`, not in it, and not in `reached`.
+   * On a lens with no starting point always there, 0 included; on another only when a lens under it has
+   * none and left some out. Name the pair in the lens's `types` (`narrative/message`) to keep them.
+   */
+  room_left_out?: number;
   /** The elements cut for each reason, at most 100 named per reason (`cut` keeps the whole count). */
   cut_rows: Record<string, Array<{ id: string; type: string; name: string }>>;
   /** Kept plus cut: "keeps X of the Y it reached". */

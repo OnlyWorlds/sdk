@@ -826,7 +826,7 @@ test('setMyLenses on an account token: the Bearer and world=<id> from the client
 });
 
 test('worldLenses sends GET /world/{id}/lenses with resolve and read_as, no PIN on the read, and returns the answer whole', async () => {
-  const answer = { data: [{ id: 'l1', name: 'Harbour watch', element: { id: 'l1', type: 'construct', name: 'Harbour watch' }, template: false, retired: false, x_lens: null, titles: [], chosen: true }], read_as: 'guest' };
+  const answer = { data: [{ id: 'l1', name: 'Harbour watch', element: { id: 'l1', type: 'construct', name: 'Harbour watch' }, template: false, retired: false, x_lens: null, titles: [], chosen: true, reading: { rows: [], cut: {}, room_left_out: 2, cut_rows: {}, reached: 0, notes_ignored: 0 } }], read_as: 'guest' };
   const { client, fetchImpl } = makeClient({ status: 200, body: answer }, { agent: true, client: 'atlas' });
   assert.deepEqual(await client.worldLenses('w1', { resolve: true, readAs: 'guest' }), answer);
   await client.worldLenses('w1');
@@ -1027,6 +1027,11 @@ test('draught: room and proposed are sent when named; the published types carry 
       '  const room: OwDraughtItem[] | undefined = d.room;',
       '  const proposed: string | undefined = d.proposed?.[0]?.element.name;',
       '  const left: number | undefined = d.cut.proposed;',
+      '  const roomLeft: number | undefined = d.lenses?.[0]?.room_left_out;',
+      "  const reading = (await c.worldLenses('w', { resolve: true })).data[0]?.reading;",
+      '  const roomLeftHere: number | undefined = reading?.room_left_out;',
+      '  // @ts-expect-error a lens with a starting point may carry none',
+      '  const always: number = reading!.room_left_out;',
       '  const me: string | undefined = d.character?.element.id;',
       '  const packet: unknown[] | undefined = d.work?.[0]?.packet;',
       '  const kind: string | null | undefined = d.messages?.[0]?.author.kind;',
@@ -1035,7 +1040,7 @@ test('draught: room and proposed are sent when named; the published types carry 
       '  const flat = d.proposed?.[0]?.name;',
       "  // @ts-expect-error keel answers an unknown component with a 422",
       "  await c.draught('id', { components: ['rooms'] });",
-      '  void room; void proposed; void left; void me; void packet; void kind; void circles; void flat;',
+      '  void room; void proposed; void left; void roomLeft; void roomLeftHere; void always; void me; void packet; void kind; void circles; void flat;',
       '}',
     ].join('\n'));
     const program = ts.createProgram([file], {

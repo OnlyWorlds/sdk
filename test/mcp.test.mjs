@@ -215,15 +215,16 @@ test('list_worlds names each world served, as its owner; world names one by the 
 test('list_elements: newest-created first, then by id; no created_at after every stamped one, by id', async () => {
   const mcp = folderMcpTools([{ entries: harbour() }]);
   const page = await ok(mcp, 'list_elements', { type: 'character' });
-  assert.deepEqual(Object.keys(page), ['data', 'limit', 'offset', 'has_more', 'total', 'proposed_left_out']);
+  assert.deepEqual(Object.keys(page), ['data', 'limit', 'offset', 'has_more', 'total', 'proposed_left_out', 'room_left_out']);
   // Bram (00:00Z) and Cora (01:00+01:00) are the same instant: by id, Cora's id(2) first.
   assert.deepEqual(names(page), ['Cora', 'Bram', 'Ada Copper', 'Settled', 'Eli', 'Dov']);
   assert.equal(page.limit, 100);
   assert.equal(page.offset, 0);
   assert.equal(page.has_more, false);
   assert.equal(page.total, 6);
-  // The room's Seat is left out, uncounted; the proposed Pell is left out and counted; a blank mark is settled.
+  // The room's Seat and the proposed Pell are left out, each counted; a blank mark is settled.
   assert.equal(page.proposed_left_out, 1);
+  assert.equal(page.room_left_out, 1);
   // Each row is the element as the platform's list serves it to the owner.
   const client = new OwV2Client({ fetch: folderFetch(harbour()) });
   assert.deepEqual(page.data.find((e) => e.name === 'Ada Copper'), await client.get('character', id(1)));
@@ -234,6 +235,7 @@ test('list_elements: include_room and include_proposed bring back what they name
   const all = await ok(mcp, 'list_elements', { type: 'character', include_room: true, include_proposed: true });
   assert.deepEqual(names(all), ['Seat', 'Pell Copper', 'Cora', 'Bram', 'Ada Copper', 'Settled', 'Eli', 'Dov']);
   assert.equal(all.proposed_left_out, 0);
+  assert.equal(all.room_left_out, 0);
   assert.equal(all.total, 8);
   assert.deepEqual(all.data[1].x_review_proposed, { by: 'an AI seat' });
   // The reading aid (a Law with supertype Charter and the mark) is aside; a Charter without the mark is lore.
@@ -241,6 +243,9 @@ test('list_elements: include_room and include_proposed bring back what they name
   assert.deepEqual(names(await ok(mcp, 'list_elements', { type: 'law', include_room: true })), ['House rules', 'The King’s Charter']);
   assert.deepEqual(names(await ok(mcp, 'list_elements', { type: 'narrative' })), []);
   assert.deepEqual(names(await ok(mcp, 'list_elements', { type: 'narrative', include_room: 'yes' })), ['A line about copper']);
+  // What include_room adds is said, by the list's own filters: the Charter, the message, none of a type with neither.
+  const left = async (args) => (await ok(mcp, 'list_elements', args)).room_left_out;
+  assert.deepEqual([await left({ type: 'law' }), await left({ type: 'narrative', supertype: 'Message' }), await left({ type: 'narrative', supertype: 'Legend' }), await left({ type: 'location' })], [1, 1, 0, 0]);
 });
 
 test('list_elements: fields cuts each row to the names asked, the head and the marks kept (keel 657)', async () => {
@@ -374,18 +379,22 @@ test('get_element: the element as the platform serves it; a proposed or room ele
 test('search_elements: the platform\'s search less the room, the aids and the proposed, cut after', async () => {
   const mcp = folderMcpTools([{ entries: harbour() }]);
   const found = await ok(mcp, 'search_elements', { query: 'copper' });
-  assert.deepEqual(Object.keys(found), ['query', 'results', 'count', 'truncated', 'proposed_left_out']);
+  assert.deepEqual(Object.keys(found), ['query', 'results', 'count', 'truncated', 'proposed_left_out', 'room_left_out']);
   assert.deepEqual(found.results.map((r) => [r.type, r.name, r.field]), [['character', 'Ada Copper', 'name'], ['location', 'The Copper Mine', 'name']]);
   assert.deepEqual(Object.keys(found.results[0]), ['type', 'id', 'name', 'supertype', 'subtype', 'field', 'snippet']);
   assert.equal(found.proposed_left_out, 1);
+  // The Message and the Charter hold the word too.
+  assert.equal(found.room_left_out, 2);
   assert.equal(found.truncated, false);
   // limit 1: the cut comes after the left-out ones are gone, so it is Ada, and more matched.
   const one = await ok(mcp, 'search_elements', { query: 'Copper', limit: 1 });
-  assert.deepEqual([one.results.map((r) => r.name), one.truncated, one.count, one.proposed_left_out], [['Ada Copper'], true, 1, 1]);
+  assert.deepEqual([one.results.map((r) => r.name), one.truncated, one.count, one.proposed_left_out, one.room_left_out], [['Ada Copper'], true, 1, 1, 2]);
   const every = await ok(mcp, 'search_elements', { query: 'copper', include_room: true, include_proposed: true });
   assert.deepEqual(every.results.map((r) => r.name), ['Ada Copper', 'Pell Copper', 'The Copper Mine', 'A line about copper', 'House rules']);
   assert.deepEqual(every.results[1].x_review_proposed, { by: 'an AI seat' });
-  assert.equal(every.proposed_left_out, 0);
+  assert.deepEqual([every.proposed_left_out, every.room_left_out], [0, 0]);
+  // The server writes the number it counted before the 0 it adds for a flag that is on.
+  assert.deepEqual(Object.keys(await ok(mcp, 'search_elements', { query: 'copper', include_proposed: true })).slice(-2), ['room_left_out', 'proposed_left_out']);
   const typed = await ok(mcp, 'search_elements', { query: 'copper mine', type: 'location' });
   assert.deepEqual([typed.query, typed.count, typed.results[0].snippet], ['copper mine', 1, 'The Copper Mine']);
   assert.deepEqual((await ok(mcp, 'search_elements', { query: 'offline', type: '' })).results.map((r) => [r.name, r.field, r.snippet]), [['Dov', 'description', 'Made offline.'], ['Eli', 'description', 'Made offline too.']]);
@@ -394,6 +403,37 @@ test('search_elements: the platform\'s search less the room, the aids and the pr
   assert.equal(await refused(mcp, 'search_elements', { query: '  ' }), envelope('query is required: 2 to 200 characters.', 'query'));
   assert.equal(await refused(mcp, 'search_elements', { query: '--' }), envelope('query must hold at least one word (letters or digits).', 'query'));
   assert.match(await refused(mcp, 'search_elements', { query: 'ab', type: 'bogus' }), /^\{"error": \{"message": "Unknown type 'bogus'\. Types: ability, collective, character, /);
+});
+
+test('room_left_out and proposed_left_out never hold the same element, and every tool that lists gives the same two numbers', async () => {
+  // Two messages between members, one of them proposed as well, and one with no mark, which is lore.
+  const line = (n, extra) => file(`elements/narrative/m${n}.json`, { id: id(n), type: 'narrative', name: `Zzquill ${n}`, supertype: 'Message', ...extra });
+  const entries = [file('world.json', { id: W, name: 'Harbour' }), line(1, { x_room_of: 'letter' }), line(2, { x_room_of: 'letter', x_review_proposed: { by: 'x' } }), line(3, {})];
+  const mcp = folderMcpTools([{ entries }]);
+  for (const include_room of [false, true]) {
+    for (const include_proposed of [false, true]) {
+      const flags = { include_room, include_proposed };
+      const answers = [
+        await ok(mcp, 'count_elements', { type: 'narrative', ...flags }),
+        await ok(mcp, 'list_elements', { type: 'narrative', ...flags }),
+        await ok(mcp, 'search_elements', { query: 'zzquill', ...flags }),
+      ];
+      if (!include_room && !include_proposed) answers.push(JSON.parse((await mcp.readResource('onlyworlds://world')).contents[0].text));
+      for (const a of answers) {
+        assert.deepEqual([a.proposed_left_out, a.room_left_out], [include_room && !include_proposed ? 1 : 0, include_room ? 0 : include_proposed ? 2 : 1], JSON.stringify(flags));
+      }
+    }
+  }
+});
+
+test('the texts say what the answers carry: room_left_out, wherever a list leaves the room out', () => {
+  const mcp = folderMcpTools([{ entries: harbour() }]);
+  for (const name of ['list_elements', 'count_elements', 'search_elements']) {
+    const text = mcp.tools.find((t) => t.name === name).description.replace(/\s+/g, ' ');
+    assert.match(text, /`room_left_out`/, name);
+    assert.match(text, /messages members sent each other/, name);
+  }
+  assert.match(mcp.resources.find((r) => r.uri === 'onlyworlds://world').description, /`room_left_out`/);
 });
 
 // --- get_me -----------------------------------------------------------------------------------------
@@ -542,7 +582,9 @@ test('readResource: the schema, the world index and one element, written as the 
   assert.deepEqual(index.types.character.elements.map((e) => e.name), ['Ada Copper', 'Bram', 'Cora', 'Dov', 'Eli', 'Settled']);
   assert.deepEqual(index.types.law, { elements: [{ id: id(61), name: 'The King’s Charter' }], has_more: false });
   assert.equal(index.limit_per_type, 100);
+  assert.deepEqual(Object.keys(index), ['world', 'types', 'limit_per_type', 'proposed_left_out', 'room_left_out']);
   assert.equal(index.proposed_left_out, 1);
+  assert.equal(index.room_left_out, 3); // the Seat, the Charter and the message
   assert.ok((await mcp.readResource('onlyworlds://world')).contents[0].text.includes('"The King\\u2019s Charter"'));
 
   const el = await mcp.readResource(`onlyworlds://element/location/${LOC}`);
