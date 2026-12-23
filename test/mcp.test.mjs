@@ -80,7 +80,7 @@ test('tools/list, resources and templates: the door\'s read tools, with one sent
     assert.equal(t.description, `${served.here}\n\n${ours}`);
     // the arguments are the door's, but for the words of `world`
     const schema = structuredClone(served.inputSchema);
-    if (schema.properties.world) schema.properties.world.description = "The world to read, by the id in its folder's world.json. Leave it out when one world is served; list_worlds names them.";
+    if (schema.properties.world) schema.properties.world.description = "The world to read: its name, or the id in its folder's world.json. A name can come to mean another world: once get_me or list_worlds gave you the id, use the id. Leave it out when one world is served; list_worlds names them.";
     assert.deepEqual(t.inputSchema, schema);
     // the door's annotations, but openWorldHint: a folder reaches nothing outside itself
     assert.deepEqual(t.annotations, { ...served.annotations, openWorldHint: false });
@@ -88,7 +88,7 @@ test('tools/list, resources and templates: the door\'s read tools, with one sent
     assert.doesNotMatch(JSON.stringify(t), /to everyone|public sees|onlyworlds\.com\/w\//, t.name);
     assert.deepEqual([t.annotations.readOnlyHint, t.annotations.destructiveHint, t.annotations.idempotentHint], [true, false, true]);
   }
-  assert.match(mcp.tools.find((t) => t.name === 'list_elements').description, /^Here it answers from a world folder on this computer, not from onlyworlds\.com; `world` is the id in the folder's world\.json\.\n\n/);
+  assert.match(mcp.tools.find((t) => t.name === 'list_elements').description, /^Here it answers from a world folder on this computer, not from onlyworlds\.com; `world` is the world's name, or the id in the folder's world\.json\.\n\n/);
   assert.match(mcp.tools.find((t) => t.name === 'get_me').description, /as the folder's owner with no account behind it/);
   assert.match(mcp.tools.find((t) => t.name === 'search_schema').description, /^Here it answers on this computer, from the schema as onlyworlds\.com served it when this package was built\.\n\n/);
   const asServed = folderMcpTools([{ entries: harbour() }], { asServed: true });
@@ -174,12 +174,31 @@ test('list_worlds names each world served, as its owner; world names one by the 
   const cased = folderMcpTools([{ entries: harbour() }, { entries: lower }]);
   assert.deepEqual((await ok(cased, 'list_worlds', {})).data.map((r) => r.name), ['archive', 'Harbour']);
   assert.equal((await ok(mcp, 'get_element', { type: 'location', id: LOC, world: ` ${W2} ` })).name, 'The Copper Mine');
-  // A slug is no world's id here: refused, never taken to mean the folder.
-  assert.equal(await refused(mcp, 'get_element', { type: 'location', id: LOC, world: 'second' }),
-    envelope(`No world served here is named 'second': the worlds served here are ${W}, ${W2}.`, 'world', 'not_in_a_folder', 'api_error', FOLDER_DOC));
+  // A world by its name, or its slug, as the door opens one: the case of its letters and the space around it aside.
+  assert.equal((await ok(mcp, 'get_element', { type: 'location', id: LOC, world: ' sECOND ' })).name, 'The Copper Mine');
+  assert.deepEqual((await ok(mcp, 'get_me', { world: 'harbour' })).world, { id: W, name: 'Harbour' });
+  // A part of a name is no name: refused, never taken to mean the folder.
+  assert.equal(await refused(mcp, 'get_element', { type: 'location', id: LOC, world: 'secon' }),
+    envelope(`No world served here is named 'secon': the worlds served here are ${W}, ${W2}.`, 'world', 'not_in_a_folder', 'api_error', FOLDER_DOC));
+  // get_me, the first call of a session, answers with the rows to choose from where every other tool refuses.
+  const rows = (await ok(mcp, 'list_worlds', {})).data;
+  const which = await ok(mcp, 'get_me', {});
+  assert.deepEqual([Object.keys(which), which.worlds], [['worlds', 'next'], rows]);
+  assert.match(which.next, /^More than one world is served here, so this answer is about none of them yet\. Call get_me again/);
   assert.equal((await ok(mcp, 'search_elements', { query: 'copper', world: W2 })).count, 2);
 
-  // An id that is no UUID is named in either case, and by nothing else.
+  // Two worlds of one name are never guessed between, an accent written either way; an id is never read as a name.
+  const named = (id, name) => [...harbour().filter((f) => f.path !== 'world.json'), file('world.json', { id, name })];
+  const twins = folderMcpTools([{ entries: named(W, 'Zoë') }, { entries: named(W2, 'zoe\u0308') }]);
+  assert.match(await refused(twins, 'list_elements', { type: 'location', world: 'ZOË' }), /More than one world served here goes by that name\..*"worlds": \[\{.*\}, \{/);
+  assert.equal((await ok(twins, 'get_me', { world: 'ZOË' })).worlds.length, 2);
+  assert.match(await refused(twins, 'list_elements', { type: 'location', world: 'zoe' }), /"code": "not_in_a_folder"/);
+  const posing = folderMcpTools([{ entries: named(W, W2) }, { entries: named(W2, 'Second') }]);
+  assert.equal((await ok(posing, 'get_me', { world: W2 })).world.id, W2);
+  const absent = 'aaaaaaaa-0000-7000-8000-000000000001';
+  assert.match(await refused(folderMcpTools([{ entries: named(W, absent) }]), 'get_me', { world: absent }), /"code": "not_in_a_folder"/);
+
+  // An id that is no UUID is named in either case.
   const plain = folderMcpTools([{ entries: [file('world.json', { id: 'Local-World', name: 'Plain' })] }]);
   assert.deepEqual((await ok(plain, 'get_me', { world: 'local-WORLD' })).world, { id: 'Local-World', name: 'Plain' });
   assert.match(await refused(plain, 'get_me', { world: 'Local-World-2' }), /"code": "not_in_a_folder"/);

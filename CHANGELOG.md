@@ -12,6 +12,7 @@ earlier history lives in git log only.
 ### Changed
 
 - **What a key and a PIN are, said as the server has them**, in the comments, the README and AGENTS.md: a read key you or a co-builder made shows the whole world (hidden elements, members' messages and usernames), so a page strangers open ships no key; your own write key reads the same with no PIN; `public_read` means anyone can read the world with no key; `isOwnerOnly` names the settings a co-builder may not change. No behaviour changes.
+- **The tools of `@onlyworlds/sdk/mcp` open a world by its name**, as the MCP server does since 2026-12-23: `world` takes a world's name or its slug beside its id, the case of its letters aside. Two worlds of one name are refused with their rows, never guessed between. `get_me` with several worlds and none named, or a name two share, answers `{ worlds, next }` with no `world`, where it was a refusal. The door's tool texts are read again.
 
 ### Fixed
 

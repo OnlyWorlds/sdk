@@ -34,7 +34,7 @@ import { refuseUnknownOptions } from '../options';
 import { OwV2Client } from '../v2/client';
 import type { ElementType } from '../v2/types.generated';
 import type { OwWorldFileEntry } from '../world-file';
-import { isCharterElement, isRoomElement } from '../room';
+import { fold, isCharterElement, isRoomElement } from '../room';
 import { charterOf } from '../charter';
 import { strandOf } from '../strand';
 import { PROPOSED_MARK, handsOnAsProposed } from '../review';
@@ -366,13 +366,26 @@ function sameId(a: string, b: string): boolean {
   return x !== null && y !== null ? x === y : a.toLowerCase() === b.toLowerCase();
 }
 
+/** A world's name as two are compared: trimmed, accents in one form (NFC), the case of its letters aside; what stands inside it counts (the server's `_plain`). */
+const plainName = (name: string): string => fold(name.normalize('NFC')).normalize('NFC');
+
+/** A read that leaves open which of several worlds it means: refused by every tool but get_me, which answers `worlds` and `next`. */
+class WhichWorld extends Refusal {
+  constructor(message: string, readonly rows: ReturnType<typeof worldRows>, readonly next: string) {
+    super(refusalText({
+      error: { message, type: 'invalid_request', code: 'invalid_request', param: 'world', doc_url: 'https://docs.onlyworlds.com/api/errors/#invalid_request' },
+      worlds: rows,
+    }));
+  }
+}
+
 // --- the layer ------------------------------------------------------------------------------------
 
 const WORLD_KEYS = ['entries', 'client'];
 /** The answer of a world read while no world is served: the schema tools and list_worlds still answer. */
 const NO_WORLD = 'No world is served here yet: list_worlds lists none. The schema tools answer without one.';
 /** The `world` argument's words here; the door's name page addresses and worlds open to everyone, which no folder can read. */
-const LOCAL_WORLD_ARGUMENT = "The world to read, by the id in its folder's world.json. Leave it out when one world is served; list_worlds names them.";
+const LOCAL_WORLD_ARGUMENT = "The world to read: its name, or the id in its folder's world.json. A name can come to mean another world: once get_me or list_worlds gave you the id, use the id. Leave it out when one world is served; list_worlds names them.";
 /** The end of the door's list_worlds: where a world open to everyone is listed. Left out here (a test holds that none of it stays). */
 const PUBLIC_WORLDS_LISTED = /\nA world its makers opened to everyone is listed only[^]*$/;
 const IDS_MAX = 200;
@@ -434,8 +447,9 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
 
   /**
    * The world `world` names: the id in its world.json, compared as the server compares a key's own world (as a UUID,
-   * when both are one; else in either case); with none named, the one world served. A slug or any other value is
-   * refused, never taken to mean the folder.
+   * when both are one; else in either case), else its name or its slug (`plainName`), when one world goes by it; with
+   * none named, the one world served. A UUID is never read as a name. Any other value is refused, never taken to mean
+   * the folder.
    */
   const worldFor = async (world: unknown): Promise<Held> => {
     const all = await ready();
@@ -443,18 +457,20 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
       if (all.length === 1) return all[0];
       if (all.length === 0) throw new Refusal(NO_WORLD);
       // The door's several-worlds refusal: the bad-request envelope on `world`, the list_worlds rows beside it.
-      throw new Refusal(refusalText({
-        error: {
-          message: 'More than one world is served here: name one as world; list_worlds shows them.',
-          type: 'invalid_request', code: 'invalid_request', param: 'world', doc_url: 'https://docs.onlyworlds.com/api/errors/#invalid_request',
-        },
-        worlds: worldRows(all),
-      }));
+      throw new WhichWorld('More than one world is served here: name one as world; list_worlds shows them.', worldRows(all),
+        'More than one world is served here, so this answer is about none of them yet. Call get_me again with world set to the id of the one the person means, and use that id in the calls after it; if they have not said which, ask.');
     }
     const value = pyStrip(String(world));
     const found = all.find((h) => sameId(h.id, value));
-    if (!found) throw notServed(String(world), all.map((h) => h.id));
-    return found;
+    if (found) return found;
+    const word = plainName(value);
+    const named = uuidKey(value) !== null || !word ? [] : all.filter((h) => plainName(h.name) === word || (h.slug !== null && plainName(h.slug) === word));
+    if (named.length > 1) {
+      throw new WhichWorld('More than one world served here goes by that name. Ask the person which one they mean, then set world to its id.', worldRows(named),
+        'More than one world served here goes by that name. Ask the person which one they mean, then call get_me again with world set to its id, and use that id in the calls after it.');
+    }
+    if (!named.length) throw notServed(String(world), all.map((h) => h.id));
+    return named[0];
   };
 
   // --- the tools ----------------------------------------------------------------------------------
@@ -660,10 +676,17 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
    * get_me: GET /me's body for the folder's owner. What the charter profile defines (the Charter, the Objects
    * its description names, the Guide, the Domains) is `charterOf`'s reading, and the strand `strandOf`'s, both
    * for the owner, over every element the client serves; the server's account state, which a folder does not hold,
-   * is the owner's with nothing in it: no membership, Character, sponsor, seats or lenses; scope read.
+   * is the owner's with nothing in it: no membership, Character, sponsor, seats or lenses; scope read. A call that
+   * leaves open which of several worlds it means is answered, not refused: `worlds` and `next`, and no `world`.
    */
   const getMe = async (a: Record<string, unknown>) => {
-    const w = await worldFor(a.world);
+    let w: Held;
+    try {
+      w = await worldFor(a.world);
+    } catch (e) {
+      if (e instanceof WhichWorld) return { worlds: e.rows, next: e.next };
+      throw e;
+    }
     const worldBody = (await through(() => w.client.getWorld())) as unknown as Body;
     const elements = [...(await readTypes(w, null)).values()].flat();
     const owner = { rung: 'owner' as const };
