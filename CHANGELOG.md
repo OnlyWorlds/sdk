@@ -5,6 +5,8 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.274.0] - 2026-12-23
+
 ### Added
 
 - **`err.isIdDeleted`** (409 `id_deleted`, new on the server): a create under the id of an element this world deleted, by someone who may not put it back. The owner, a co-builder and whoever deleted it can; from anyone else nothing is written. A tool that sends a folder up leaves that element out and goes on, and never sends it under a new id: that makes a copy of what was deleted. In a `/bulk` the item's slot says it, and an item that links to it is refused too.
