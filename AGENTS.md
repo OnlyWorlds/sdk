@@ -100,9 +100,11 @@ had beside its `V2ElementType` alias) is not in 4.x — it was removed at 4.0.0 
   world id, invite or address by its shape, sending nothing; `SIGN_IN_WORDS`, `signInSentence`,
   `hasEnded`, `isSignInEnded` and `EXAMPLE_WORLD` (the public demo world). No screen is drawn.
 - A new world (since 4.66.0, account token): `account.createAccountWorld({ name, pin?, keyName?,
-  source?, producer? })` makes it with one write key, returned once in `key`. `pin` only while
+  source?, producer?, idempotencyKey? })` makes it with one write key, returned once in `key`. `pin` only while
   the account has none (it becomes the account PIN); either mistake is a 422 with
-  `err.param === 'pin'`, so send without it first and again with it on that 422.
+  `err.param === 'pin'`, so send without it first and again with it on that 422. Give an
+  `idempotencyKey` (since 4.276.0), one per world meant, so a repeat within 24 hours makes no second
+  world: it answers the first one without `key`, and `mintWorldKey` gives that world another.
 - Invite links (since 4.12.0): `previewJoin(code)` (no credential sent) shows who invites, to
   which world, in what role, and since 4.189.0 a `glimpse` (up to five things of the world by
   name and type and the links among them, no ids; null on a guest's or player's link);
@@ -255,6 +257,7 @@ had beside its `V2ElementType` alias) is not in 4.x — it was removed at 4.0.0 
   answers one Character: `parents`, `unions` (partner, marriages, children), `siblings` and `loop`.
   It reads Relations with supertype `Kinship` and subtype `Parent` or `Marriage`, and only those: never
   guess a parent from a `Blood` tie or a name. `known: false` is a person this reader is not served.
+  A sibling's `half` is null where the world says too little: draw them as a sibling, not as a full one.
 - To show a book's world to somebody partway through it, make `const book = reveal(elements)` once,
   then `book.at(id)` with the last Narrative they FINISHED, never the one they are reading. Draw its
   `elements` as they are: links to what is still to come are already out. Show `taken_back` ids as
