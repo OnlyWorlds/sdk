@@ -25,10 +25,10 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { OwV2Client, OwApiError, OwNetworkError, ELEMENT_TYPES } from '../dist/index.js';
+import { OwV2Client, OwApiError, OwNetworkError, ELEMENT_TYPES, FIELD_SCHEMA } from '../dist/index.js';
 import { folderMcpTools, OwMcpError } from '../dist/mcp.js';
 
-const CALL_CAP = 130;
+const CALL_CAP = 150;
 const GAP_MS = 1100;
 const DOOR = 'https://www.onlyworlds.com/mcp';
 const DEMO_KEY = '0000000001';
@@ -457,6 +457,29 @@ async function main() {
   await resource(`onlyworlds://element/${type}/<first>`, `onlyworlds://element/${type}/${els[0].id}`);
   await resource(`onlyworlds://element/${type}/<missing>`, `onlyworlds://element/${type}/${OTHER_WORLD}`);
   await resource('onlyworlds://nope', 'onlyworlds://nope', { demo: true });
+
+  // (g2) how much of a long value a refusal says back: a value one character past the bound and one at it, a
+  // quote, a letter that is an escape in JSON, an emoji (two units, one character), and lists of many.
+  const long = `it's é😀${'z'.repeat(60)}`;
+  await tool('long: unknown tool', long, {}, { demo: true, expectError: true });
+  await tool('long: get_element_schema type', 'get_element_schema', { type: long }, { demo: true, expectError: true });
+  await tool('long: at the bound', 'get_element_schema', { type: `😀${'z'.repeat(63)}` }, { demo: true, expectError: true });
+  await tool('long: unknown argument', 'list_element_types', { [long]: long }, { demo: true, expectError: true });
+  await tool('long: 33 arguments to no tool', 'nope', Object.fromEntries(Array.from({ length: 33 }, (_, i) => [`a${i}`, 1])), { demo: true, expectError: true });
+  await tool('long: a list of 5,001', 'list_element_types', { a: Array.from({ length: 5001 }, () => 1) }, { demo: true, expectError: true });
+  await tool('long: search_elements type', 'search_elements', { query: 'mill', type: long }, { expectError: true });
+  await tool('long: get_element id', 'get_element', { type, id: long }, { expectError: true });
+  await tool('long: list_elements link field', 'list_elements', { type, link: { [long]: '' } }, { expectError: true });
+  await tool('long: list_elements link value', 'list_elements', { type, link: { [linkField ?? 'location']: [long, 1] } }, { expectError: true });
+  await tool('long: list_elements ids', 'list_elements', { type, ids: [long] }, { expectError: true });
+  await tool('long: list_elements one field', 'list_elements', { type, fields: [long] }, { expectError: true });
+  await tool('long: list_elements 300 unknown fields', 'list_elements', { type, fields: Array.from({ length: 300 }, (_, i) => `é_made_up_${i}`) }, { expectError: true });
+  const elsewhere = [...new Set(Object.values(FIELD_SCHEMA).flatMap((fields) => Object.keys(fields)))];
+  await tool('long: list_elements every type\'s fields', 'list_elements', { type, fields: elsewhere }, { expectError: true });
+  await tool('long: 40 wrong ids', 'list_elements', { type, ids: Array.from({ length: 40 }, (_, i) => i) }, { expectError: true });
+  await resource('long: resource', `onlyworlds://nope/${'z'.repeat(300)}`, { demo: true });
+  await resource(`onlyworlds://element/${type}/<long id>`, `onlyworlds://element/${type}/${'z'.repeat(120)}`);
+  await resource('long: an element address past the bound', `onlyworlds://element/${type}/${'z'.repeat(300)}`);
 }
 
 // --- (h) the comparison ----------------------------------------------------------------------------

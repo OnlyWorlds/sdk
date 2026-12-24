@@ -5,6 +5,13 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.279.1] - 2026-12-24
+
+### Fixed
+
+- **A refusal from a world folder quotes at most 64 characters of what was sent**, then `…`, in its message and its `param`, as the API and the hosted MCP server do since the same day: `folderFetch` (`@onlyworlds/sdk/folder`) and `folderMcpTools` (`@onlyworlds/sdk/mcp`) said a value of any length back whole. A `fields` list with a great many unknown names is answered in part, and the message says how many are left out; a resource address is cut at 200.
+- **`folderMcpTools` refuses a tool call with more than 32 arguments, an argument's name over 64 characters, or a list over 5,000 items**, before it looks the tool up, in the hosted server's words. A call with more than 32 wrong items names the first 32 and counts the rest.
+
 ## [4.279.0] - 2026-12-24
 
 ### Added

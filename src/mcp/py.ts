@@ -6,6 +6,8 @@
  * Module-internal: not in the package's exports.
  */
 
+import { cut } from '../folder/quoted';
+
 /** Characters `str.isprintable()` is false for: Python's repr writes each as an escape. Space alone of the separators is printable. */
 const NOT_PRINTABLE = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}]|(?! )\p{Zs}/u;
 
@@ -60,6 +62,9 @@ export function pyRepr(v: unknown): string {
   if (typeof v === 'object') return `{${Object.entries(v as Record<string, unknown>).map(([k, x]) => `${pyStrRepr(k)}: ${pyRepr(x)}`).join(', ')}}`;
   return String(v);
 }
+
+/** `repr(x)` as a refusal quotes a caller's value: a text is cut and then quoted, anything else written and then cut. */
+export const cutRepr = (v: unknown): string => (typeof v === 'string' ? pyStrRepr(cut(v)) : cut(pyRepr(v)));
 
 /** Python's type name for a value parsed from JSON, as pydantic's `input_type` writes it. */
 export function pyTypeName(v: unknown): string {

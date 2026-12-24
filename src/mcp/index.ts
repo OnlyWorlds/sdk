@@ -43,9 +43,10 @@ import { byCodePoint, uuidKey } from '../folder/read';
 import {
   NOT_IN_A_FOLDER, NOT_IN_A_FOLDER_DOC, keelAnswerOf, pyStrip, searchAsk, searchHits, searchRow, type SearchAsk, validateFields, sortText,
 } from '../folder/serve';
-import { checkArgs } from './args';
+import { brokenCount, checkArgs } from './args';
+import { ADDRESS_MAX, cut } from '../folder/quoted';
 import { addDateLabels, namedCalendarId } from './date-labels';
-import { pyDumps, pyRepr, pyStrRepr } from './py';
+import { cutRepr, pyDumps, pyStrRepr } from './py';
 import doorJson from './door.json';
 
 export type { OwWorldFileEntry };
@@ -226,7 +227,7 @@ class Refusal extends Error {
   }
 }
 
-const unknownType = (type: string) => `Unknown element type: ${pyStrRepr(type)}. Call list_element_types for the 22 valid slugs.`;
+const unknownType = (type: string) => `Unknown element type: ${cutRepr(type)}. Call list_element_types for the 22 valid slugs.`;
 
 /** What a list_elements row keeps whatever its `fields` asks (the server's ROW_HEAD and ROW_MARKS). */
 const ROW_HEAD = ['id', 'type', 'supertype', 'subtype'];
@@ -262,6 +263,8 @@ function refusalText(envelope: unknown, retryAfter: number | null = null): strin
   return pyDumps(out, false);
 }
 
+const noResource = (uri: string) => new OwMcpError(MCP_INVALID_PARAMS, `Resource not found: ${pyStrRepr(cut(uri, ADDRESS_MAX))}`, cut(uri, ADDRESS_MAX));
+
 const isApiError = (e: unknown): e is { name: string; status: number; detail: unknown; retryAfter: number | null } =>
   !!e && typeof e === 'object' && (e as { name?: unknown }).name === 'OwApiError' && typeof (e as { status?: unknown }).status === 'number';
 
@@ -270,8 +273,8 @@ function notServed(value: string, ids: string[]): Refusal {
   return new Refusal(refusalText({
     error: {
       message: ids.length
-        ? `No world served here is named ${pyStrRepr(value)}: the worlds served here are ${ids.join(', ')}.`
-        : `No world served here is named ${pyStrRepr(value)}: no world is served here yet.`,
+        ? `No world served here is named ${cutRepr(value)}: the worlds served here are ${ids.join(', ')}.`
+        : `No world served here is named ${cutRepr(value)}: no world is served here yet.`,
       type: 'api_error', code: NOT_IN_A_FOLDER, param: 'world', doc_url: NOT_IN_A_FOLDER_DOC,
     },
   }));
@@ -534,7 +537,7 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
     if (!Array.isArray(fields)) throw new Refusal('fields must be a list of field names.');
     for (const one of fields) {
       if (typeof one !== 'string' || one.includes(',') || !pyStrip(one)) {
-        throw new Refusal(`fields must be a list of field names, one name per item; ${pyRepr(one)} is not one.`);
+        throw new Refusal(`fields must be a list of field names, one name per item; ${cutRepr(one)} is not one.`);
       }
     }
     const asked = (fields as string[]).map((one) => pyStrip(one)).filter((one) => one !== 'type');
@@ -584,9 +587,9 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
       for (const [field, raw] of Object.entries(link)) {
         if (!singles.includes(field)) {
           const takes = singles.length ? `its single-link fields are ${singles.join(', ')}` : 'it has no single-link fields';
-          throw new Refusal(`link names ${pyStrRepr(field)}, which is no single-link field of ${type}: ${takes}.`);
+          throw new Refusal(`link names ${cutRepr(field)}, which is no single-link field of ${type}: ${takes}.`);
         }
-        if (typeof raw !== 'string') throw new Refusal(`link ${field} must be an element id, or "" for the elements with none; got ${pyRepr(raw)}.`);
+        if (typeof raw !== 'string') throw new Refusal(`link ${field} must be an element id, or "" for the elements with none; got ${cutRepr(raw)}.`);
       }
     }
     const ids = a.ids as unknown[] | null;
@@ -595,7 +598,7 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
       if (ids.length > IDS_MAX) throw new Refusal(`ids takes at most ${IDS_MAX} ids (got ${ids.length}).`);
       for (const one of ids) {
         if (typeof one !== 'string' || one.includes(',') || !pyStrip(one)) {
-          throw new Refusal(`ids must be a list of element ids, one id per item; ${pyRepr(one)} is not one.`);
+          throw new Refusal(`ids must be a list of element ids, one id per item; ${cutRepr(one)} is not one.`);
         }
       }
     }
@@ -617,7 +620,7 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
       for (const one of ids as string[]) {
         const p = pyStrip(one);
         const key = uuidKey(p);
-        if (key === null) throw invalid(`ids must be a list of ids; ${pyStrRepr(p)} is not one.`, 'ids');
+        if (key === null) throw invalid(`ids must be a list of ids; ${cutRepr(p)} is not one.`, 'ids');
         if (!idKeys.includes(key)) idKeys.push(key);
       }
     }
@@ -661,12 +664,12 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
     const w = await worldFor(a.world);
     const id = a.id as string;
     const key = uuidKey(id);
-    if (key === null) throw new Refusal(`id must be a UUID; got ${pyStrRepr(id)}.`, true);
+    if (key === null) throw new Refusal(`id must be a UUID; got ${cutRepr(id)}.`, true);
     let body: Body;
     try {
       body = (await w.client.get(type, key)) as unknown as Body;
     } catch (e) {
-      if (isApiError(e) && e.status === 404) throw new Refusal(`${type} '${id}' not found: no such element in this world, or none this key may see.`, true);
+      if (isApiError(e) && e.status === 404) throw new Refusal(`${type} '${cut(id)}' not found: no such element in this world, or none this key may see.`, true);
       if (isApiError(e)) throw new Refusal(refusalText(e.detail, e.retryAfter));
       throw e;
     }
@@ -810,8 +813,10 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
 
   const callTool = async (name: string, args?: Record<string, unknown> | null): Promise<OwMcpCallToolResult> => {
     if (args !== undefined && args !== null && (typeof args !== 'object' || Array.isArray(args))) throw new TypeError('callTool: the arguments are an object');
+    const broken = brokenCount(args ?? {});
+    if (broken !== null) return text(broken, true);
     const def = typeof name === 'string' ? defs.get(name) : undefined;
-    if (!def) return text(`Unknown tool: ${pyStrRepr(String(name))}`, true);
+    if (!def) return text(`Unknown tool: ${cutRepr(String(name))}`, true);
     const checked = checkArgs(name, def.inputSchema, args ?? {});
     if (!checked.ok) return text(checked.text, true);
     try {
@@ -825,6 +830,8 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
 
   const readResource = async (uri: string): Promise<OwMcpReadResourceResult> => {
     if (typeof uri !== 'string') throw new TypeError('readResource takes a resource URI, a string');
+    // An address longer than any real one is answered before it is looked up, as the door does.
+    if (cut(uri, ADDRESS_MAX) !== uri) throw noResource(uri);
     const answer = (value: unknown) => ({ contents: [{ uri, mimeType: 'application/json', text: pyDumps(value) }] });
     const asError = (e: unknown, notFound: boolean): never => {
       if (e instanceof Refusal) {
@@ -858,7 +865,7 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
       }
     }
     // No resource or template matches: the door's MCP library answers it, on every version (read live 2026-12-07).
-    throw new OwMcpError(MCP_INVALID_PARAMS, `Resource not found: ${pyStrRepr(uri)}`, uri);
+    throw noResource(uri);
   };
 
   /** The door's definition with this computer's truth in place of the public worlds only a sign-in there reads. */

@@ -398,6 +398,20 @@ test('a hidden element is served with its mark, whatever fields asked', async ()
   assert.equal(listed.hidden, true);
 });
 
+test('a refusal on a folder quotes at most 64 characters, in its message and its param', async () => {
+  const f = folderFetch(harbour());
+  const long = 'q'.repeat(90);
+  const cut = `${'q'.repeat(64)}…`;
+  const said = async (path) => (await call(f, path)).body.error;
+  const filter = await said(`/character/?${long}=1`);
+  assert.equal(filter.param, cut);
+  assert.ok(filter.message.startsWith(`Unknown filter '${cut}'. Filters: name,`), filter.message);
+  assert.equal((await said(`/character/?expand=${long}`)).message, `Cannot expand non-link field: ${cut}`);
+  assert.equal((await said(`/character/?ids=${long}`)).message, `ids must be a comma-separated list of ids; '${cut}' is not one.`);
+  assert.ok((await said(`/search?q=mill&type=${long}`)).message.startsWith(`Unknown type '${cut}'. Types: `));
+  assert.equal((await said(`/character/${id(1)}?fields=${long}`)).message, `Unknown field in ?fields: ${cut}`);
+});
+
 test('fields and expand, as keel does them', async () => {
   const f = folderFetch(harbour());
   assert.deepEqual((await call(f, `/character/${id(1)}?fields=name,supertype`)).body, { name: 'Ada Copper', supertype: 'Smith' });

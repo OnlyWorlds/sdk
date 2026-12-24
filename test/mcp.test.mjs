@@ -280,6 +280,47 @@ test('list_elements: fields refusals are the door\'s, and a name the type lacks 
   assert.equal(JSON.parse(await refused(mcp, 'list_elements', { type: 'character', fields: ['no_such'], world: 'nowhere' })).error.message, 'Unknown field in ?fields: no_such');
 });
 
+test('a refusal says back at most 64 characters of what was sent, and an ellipsis', async () => {
+  const mcp = folderMcpTools([{ entries: harbour() }]);
+  const z = (n) => 'z'.repeat(n);
+  // Characters are counted as Python counts them: an emoji is one, and is never cut in half.
+  assert.equal(await refused(mcp, 'get_element_schema', { type: `😀${z(63)}` }), `Unknown element type: '😀${z(63)}'. Call list_element_types for the 22 valid slugs.`);
+  assert.equal(await refused(mcp, 'get_element_schema', { type: `${z(63)}😀!` }), `Unknown element type: '${z(63)}😀…'. Call list_element_types for the 22 valid slugs.`);
+  assert.equal(await refused(mcp, z(65), {}), `Unknown tool: '${z(64)}…'`);
+  assert.equal(await refused(mcp, 'get_element', { type: 'character', id: z(500) }), `id must be a UUID; got '${z(64)}…'.`);
+  // Cut and then quoted, so the quote marks always stand; a value that is no text is written and then cut.
+  assert.equal(await refused(mcp, 'list_elements', { type: 'character', fields: [`${z(70)},`] }), `fields must be a list of field names, one name per item; '${z(64)}…' is not one.`);
+  const link = await refused(mcp, 'list_elements', { type: 'character', link: { birthplace: [z(90)] } });
+  assert.ok(link.endsWith(`got ['${z(62)}….`), link);
+  await assert.rejects(mcp.readResource(`onlyworlds://${z(300)}`), (e) => e.message === `Resource not found: 'onlyworlds://${z(187)}…'` && e.data.uri === `onlyworlds://${z(187)}…`);
+  await assert.rejects(mcp.readResource(`onlyworlds://element/character/${z(300)}`), /^OwMcpError: Resource not found: 'onlyworlds:\/\/element\/character\/z+…'$/);
+});
+
+test('a list of unknown fields is named until it is long, and the rest are counted', async () => {
+  const mcp = folderMcpTools([{ entries: harbour() }]);
+  const asked = Array.from({ length: 300 }, (_, i) => `made_up_${i}`);
+  const { error } = JSON.parse(await refused(mcp, 'list_elements', { type: 'character', fields: asked }));
+  const n = error.unknown_fields.length;
+  assert.ok(n > 50 && n < 300, `${n} named`);
+  assert.deepEqual(error.unknown_fields, asked.slice(0, n));
+  assert.equal(error.message, `Unknown fields in ?fields: ${asked.slice(0, n).join(', ')} and ${300 - n} more`);
+  // One long name stands, cut, whatever it takes.
+  assert.deepEqual(JSON.parse(await refused(mcp, 'list_elements', { type: 'character', fields: ['é'.repeat(5000)] })).error.unknown_fields, [`${'é'.repeat(64)}…`]);
+});
+
+test('arguments past the door\'s counts are refused before the tool is looked up', async () => {
+  const mcp = folderMcpTools([{ entries: harbour() }]);
+  const many = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`a${i}`, 1]));
+  assert.equal(await refused(mcp, 'nope', many(33)), 'A tool call takes at most 32 arguments (got 33).');
+  assert.equal(await refused(mcp, 'nope', many(32)), "Unknown tool: 'nope'");
+  assert.equal(await refused(mcp, 'nope', { [`😀${'z'.repeat(64)}`]: 1 }), "An argument's name takes at most 64 characters (got 65).");
+  assert.equal(await refused(mcp, 'nope', { [`😀${'z'.repeat(63)}`]: 1 }), "Unknown tool: 'nope'");
+  assert.equal(await refused(mcp, 'nope', { a: new Array(5001).fill(1) }), "A list in a tool call's arguments takes at most 5,000 items (got 5,001).");
+  const wrong = await refused(mcp, 'list_elements', { type: 'character', ids: new Array(40).fill(1) });
+  assert.equal(wrong.match(/type=string_type/g)?.length ?? 0, 32, wrong.slice(0, 300));
+  assert.ok(wrong.startsWith('40 validation errors for call[list_elements]\n') && wrong.endsWith('\nand 8 more.'), wrong.slice(-200));
+});
+
 test('list_elements: limit and offset page it; their refusals are the door\'s', async () => {
   const mcp = folderMcpTools([{ entries: harbour() }]);
   const p1 = await ok(mcp, 'list_elements', { type: 'character', limit: 2 });

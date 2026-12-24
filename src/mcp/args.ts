@@ -109,6 +109,31 @@ function check(loc: string, prop: Schema, v: unknown): Checked {
   }
 }
 
+const MAX_ARGUMENT_NAMES = 32;
+const MAX_ARGUMENT_NAME_CHARS = 64;
+const MAX_ARGUMENT_LIST_ITEMS = 5000;
+
+/**
+ * The door's refusal of arguments that break a count, or null: how many, then the length of each name, then the
+ * items of each list. Read before the tool's name is, and only at the arguments' own top level.
+ */
+export function brokenCount(args: Record<string, unknown>): string | null {
+  const n = (x: number) => x.toLocaleString('en-US');
+  const names = Object.keys(args);
+  if (names.length > MAX_ARGUMENT_NAMES) return `A tool call takes at most ${n(MAX_ARGUMENT_NAMES)} arguments (got ${n(names.length)}).`;
+  for (const name of names) {
+    const chars = name.length > MAX_ARGUMENT_NAME_CHARS ? [...name].length : 0;
+    if (chars > MAX_ARGUMENT_NAME_CHARS) return `An argument's name takes at most ${n(MAX_ARGUMENT_NAME_CHARS)} characters (got ${n(chars)}).`;
+  }
+  for (const v of Object.values(args)) {
+    if (Array.isArray(v) && v.length > MAX_ARGUMENT_LIST_ITEMS) return `A list in a tool call's arguments takes at most ${n(MAX_ARGUMENT_LIST_ITEMS)} items (got ${n(v.length)}).`;
+  }
+  return null;
+}
+
+/** How many wrong arguments of one call the refusal names, a paragraph each; the rest are counted (the server's number). */
+const WRONG_ITEMS_NAMED = 32;
+
 /** The arguments with defaults filled in, or the door's refusal text. */
 export function checkArgs(tool: string, schema: Schema, args: Record<string, unknown>): { ok: true; values: Record<string, unknown> } | { ok: false; text: string } {
   const props = (schema.properties ?? {}) as Record<string, Schema>;
@@ -129,6 +154,7 @@ export function checkArgs(tool: string, schema: Schema, args: Record<string, unk
   for (const k of Object.keys(args)) if (!Object.prototype.hasOwnProperty.call(props, k)) failures.push({ loc: k, type: 'unexpected_keyword_argument', input: args[k] });
   if (!failures.length) return { ok: true, values };
   const head = `${failures.length} validation error${failures.length === 1 ? '' : 's'} for call[${tool}]`;
-  const lines = failures.map((f) => `${f.loc}\n  ${MESSAGES[f.type]} [type=${f.type}, input_value=${shown(f.input)}, input_type=${pyTypeName(f.input)}]\n    For further information visit ${PYDANTIC_DOCS}${f.type}`);
+  const lines = failures.slice(0, WRONG_ITEMS_NAMED).map((f) => `${f.loc}\n  ${MESSAGES[f.type]} [type=${f.type}, input_value=${shown(f.input)}, input_type=${pyTypeName(f.input)}]\n    For further information visit ${PYDANTIC_DOCS}${f.type}`);
+  if (failures.length > lines.length) lines.push(`and ${(failures.length - lines.length).toLocaleString('en-US')} more.`);
   return { ok: false, text: [head, ...lines].join('\n') };
 }

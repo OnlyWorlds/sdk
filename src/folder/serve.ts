@@ -12,6 +12,8 @@
 
 import { FIELD_SCHEMA, GENERIC_LINKS, STANDARD_TYPE_ORDER, type ElementType } from '../v2/types.generated';
 import { fold } from '../room';
+import { cut } from './quoted';
+import { pyDumps } from '../mcp/py';
 import { byCodePoint, uuidKey, type FolderElement, type FolderSnapshot } from './read';
 import { OUTSIDE_JSON_MAX_DEPTH, type OutsideJsonFault } from '../outside-json';
 
@@ -50,7 +52,7 @@ const invalid = (message: string, param: string | null = null, extra: Record<str
   new KeelError(422, 'invalid_request', 'invalid_request', message, param, extra);
 
 function envelopeOf(e: KeelError): Answer {
-  const error: Record<string, unknown> = { type: e.type, code: e.code, message: e.message, param: e.param, doc_url: e.code === NOT_IN_A_FOLDER ? NOT_IN_A_FOLDER_DOC : DOC_BASE + e.code };
+  const error: Record<string, unknown> = { type: e.type, code: e.code, message: e.message, param: e.param === null ? null : cut(e.param), doc_url: e.code === NOT_IN_A_FOLDER ? NOT_IN_A_FOLDER_DOC : DOC_BASE + e.code };
   if (e.extra) Object.assign(error, e.extra);
   return { status: e.status, body: { error } };
 }
@@ -246,9 +248,17 @@ function validateExpand(type: ElementType, raw: string | null): string[] {
   if (!raw) return [];
   const valid = expandable(type);
   const names = raw.split(',').map((n) => pyStrip(n)).filter(Boolean);
-  for (const n of names) if (!valid.has(n)) throw invalid(`Cannot expand non-link field: ${n}`, 'expand');
+  for (const n of names) if (!valid.has(n)) throw invalid(`Cannot expand non-link field: ${cut(n)}`, 'expand');
   return names;
 }
+
+// How much of a `?fields=` list one refusal says back (the server's `UNKNOWN_NAMES_CHARS` and
+// `NAMES_ANSWER_CHARS`): the names no type has, and all of them with the types that have them.
+const UNKNOWN_NAMES_CHARS = 4000;
+const NAMES_ANSWER_CHARS = 15_500;
+
+/** The characters `value` takes in an answer at the door that writes it longest, a JSON text inside a JSON text. */
+const said = (value: unknown): number => pyDumps(pyDumps(value, false)).length;
 
 export function validateFields(type: ElementType, raw: string | null): string[] | null {
   if (!raw) return null;
@@ -257,12 +267,23 @@ export function validateFields(type: ElementType, raw: string | null): string[] 
   const unknown = [...new Set(names.filter((n) => !valid.has(n) && !EXTENSION.test(n)))];
   if (unknown.length) {
     const typesWith: Record<string, string[]> = {};
-    for (const n of unknown) {
+    const shown: string[] = [];
+    let madeUp = 0;
+    let chars = 0;
+    for (const n of unknown.map((one) => cut(one))) {
+      let takes = 2 * said(n); // in the message and in `unknown_fields`
       const held = STANDARD_TYPE_ORDER.filter((t) => OUTPUT_FIELDS[t].includes(n));
+      if (held.length) takes += said({ [n]: held });
+      else madeUp += takes;
+      chars += takes;
+      if (shown.length && (madeUp > UNKNOWN_NAMES_CHARS || chars > NAMES_ANSWER_CHARS)) break;
+      shown.push(n);
       if (held.length) typesWith[n] = held;
     }
-    const message = unknown.length === 1 ? `Unknown field in ?fields: ${unknown[0]}` : `Unknown fields in ?fields: ${unknown.join(', ')}`;
-    throw invalid(message, 'fields', { unknown_fields: unknown, types_with_field: typesWith, allowed_fields: OUTPUT_FIELDS[type] });
+    const left = unknown.length - shown.length;
+    const more = left ? ` and ${left.toLocaleString('en-US')} more` : '';
+    const message = unknown.length === 1 ? `Unknown field in ?fields: ${shown[0]}` : `Unknown fields in ?fields: ${shown.join(', ')}${more}`;
+    throw invalid(message, 'fields', { unknown_fields: shown, types_with_field: typesWith, allowed_fields: OUTPUT_FIELDS[type] });
   }
   return names;
 }
@@ -407,7 +428,7 @@ function parseIds(raw: string): Set<string> {
   const out = new Set<string>();
   for (const p of parts) {
     const key = uuidKey(p);
-    if (key === null) throw invalid(`ids must be ${shape}; ${pyRepr(p)} is not one.`, 'ids');
+    if (key === null) throw invalid(`ids must be ${shape}; ${pyRepr(cut(p))} is not one.`, 'ids');
     out.add(key);
   }
   return out;
@@ -485,7 +506,7 @@ export function listAnswer(served: Served, type: ElementType, q: Query): Answer 
       if (key === 'ordering') {
         throw invalid('ordering is not supported: lists come in change order (the order the cursor walks). Sort the results on your side.', 'ordering');
       }
-      if (!allowed.has(key)) throw invalid(`Unknown filter '${key}'. Filters: ${filters.join(', ')}.`, key);
+      if (!allowed.has(key)) throw invalid(`Unknown filter '${cut(key)}'. Filters: ${filters.join(', ')}.`, key);
     }
     // The type's walk, sorted once per snapshot; each filter keeps its order.
     let rows = served.walkOf(type);
@@ -703,7 +724,7 @@ export function searchAsk(rawQ: unknown, rawType: string | null, rawLimit: strin
   if (!words.length) throw invalid('q must hold at least one word (letters or digits).', 'q');
   let only: ElementType | null = null;
   if (rawType !== null && rawType !== '') {
-    if (!isType(rawType)) throw invalid(`Unknown type '${rawType}'. Types: ${STANDARD_TYPE_ORDER.join(', ')}.`, 'type');
+    if (!isType(rawType)) throw invalid(`Unknown type '${cut(rawType)}'. Types: ${STANDARD_TYPE_ORDER.join(', ')}.`, 'type');
     only = rawType;
   }
   let limit = SEARCH_LIMIT_DEFAULT;
@@ -758,7 +779,7 @@ export function searchAnswer(served: Served, q: Query): Answer {
   try {
     for (const key of q.keys()) {
       if (!SEARCH_PARAMS.includes(key)) {
-        throw invalid(`Unknown query parameter '${key}'. Parameters: ${SEARCH_PARAMS.join(', ')}.`, key);
+        throw invalid(`Unknown query parameter '${cut(key)}'. Parameters: ${SEARCH_PARAMS.join(', ')}.`, key);
       }
     }
     const ask = searchAsk(q.get('q'), q.get('type'), q.get('limit'));
