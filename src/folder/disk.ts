@@ -145,6 +145,7 @@ export async function readDirectory(path: string): Promise<OwWorldFileEntry[]> {
       linked = root;
       return [];
     });
+    // What this list does not name goes: a file renamed since, a folder that is a link by now.
     const names = new Set(listed);
     for (const rel of held.keys()) if (!names.has(rel)) held.delete(rel);
     const rest = listed.filter((rel) => !held.has(rel));
@@ -172,8 +173,6 @@ export async function readDirectory(path: string): Promise<OwWorldFileEntry[]> {
         }
       }
     }));
-    // Read afresh: a folder that is a link now is passed over whole, none of its files kept from before.
-    if (linked) held.clear();
     const unread = linked ?? missed;
     if (!unread) break;
     if (n === TRIES) throw failed ?? new Error(`entriesFromDirectory: ${unread} was changed, or a link put in its place, each time it was read; no link is read through`);
