@@ -9,6 +9,11 @@ earlier history lives in git log only.
 
 - **`createAccountWorld` takes an `idempotencyKey`**, sent as the `Idempotency-Key` header: the same call sent again after a lost answer, or by a second press, makes no second world. For 24 hours it answers the world the first call made, without its write `key` (shown once), so `key` is optional in that answer's type; `mintWorldKey` gives the world another. Without an `idempotencyKey` nothing changes.
 
+### Fixed
+
+- **`entriesFromDirectory` reads a world folder through no link, one put there while it reads included.** It has always passed over a link that stands in the folder. But it listed a folder first and read each file by its path after, so a type folder swapped for a link in between gave text from outside the world as an element. Now a file counts only when the one that was opened is the one at its own place in the world. If you keep links in a world folder (a symbolic link, or a junction or mount point on Windows, at `world.json`, `elements`, `spatial`, a type folder or a file), nothing changes: they are passed over without a word, so what lies behind them is not in the world. The path you give may itself be a link, or lie under one. When a link is put into the folder during the read, the folder is read again; when that goes on for five rounds, the call throws an Error that names the path.
+- **`entriesFromDirectory` no longer fails when a file is deleted or saved while it reads.** A file deleted meanwhile is left out, where the call threw `ENOENT`, and a file saved meanwhile is read again alone. Files are read side by side, so a large folder reads faster.
+
 ## [4.275.0] - 2026-12-23
 
 ### Added

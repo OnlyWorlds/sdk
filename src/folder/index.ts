@@ -34,9 +34,8 @@ import { LOCAL_FETCH } from '../v2/local-fetch';
 import { foldName as fold, segmentFault, type OwWorldFileEntry } from '../world-file';
 import { elementFilename, elementFilenameFullId, unsafeIdWhy } from '../convert/folder';
 import type { OutsideJsonFault } from '../outside-json';
-import { byCodePoint, countsPath, isTransientPath, readFolder, type FolderSnapshot, type OwFolderReadReport } from './read';
-import { nfc } from '../nfc';
-import { simpleCaseFold } from '../case-fold';
+import { countsPath, readFolder, type FolderSnapshot, type OwFolderReadReport } from './read';
+import { readDirectory } from './disk';
 import {
   NOT_IN_A_FOLDER, NOT_IN_A_FOLDER_MESSAGE, NOT_IN_A_FOLDER_STATUS, Query, Served, asksThePlatform, getAnswer, isType,
   listAnswer, refusal, searchAnswer, unreadable, worldAnswer, type Answer,
@@ -201,29 +200,20 @@ export function folderFetch(entries: readonly OwWorldFileEntry[], opts: OwFolder
 /**
  * Node only: the files of the world folder at `path` that the folder source reads (`world.json`,
  * `elements/`, and the legacy `spatial/`), as the entries `folderFetch` takes, in code point order.
- * Dot-prefixed folders and files are never read, nor a browser's or editor's swap file; links are
- * not followed. `node:fs` is loaded only when this is called.
+ * Dot-prefixed folders and files are never read, nor a browser's or editor's swap file. `node:fs` is
+ * loaded only when this is called.
+ *
+ * `path` may be a link itself, or lie under one: it is resolved once, at the start. Under it nothing is
+ * read through a link (a symbolic link, a Windows junction or mount point): one at `world.json`,
+ * `elements`, `spatial`, a type folder or a file is passed over without a word, and for one put there
+ * while the folder is read, the folder is read again. A file deleted meanwhile is left out, and one saved
+ * meanwhile is read again. When that still goes on at the fifth time, this throws an Error naming the path.
+ *
  * A top-level name the folder format fixes, written in another case (`Elements/`, `World.json`), is
  * collected as written, so the folder source reports it as `misnamed` and reads no elements, as a
  * world file with the same name does.
  */
 export async function entriesFromDirectory(path: string): Promise<OwWorldFileEntry[]> {
   if (typeof path !== 'string' || path === '') throw new TypeError('entriesFromDirectory takes the path of a world folder, a string');
-  const fs = await import('node:fs/promises');
-  const { join } = await import('node:path');
-  const out: OwWorldFileEntry[] = [];
-  // At the top, a name is taken by its fold, so one written in another case reaches misnamedFixedName.
-  const top = (name: string): string => simpleCaseFold(nfc(name));
-  const walk = async (dir: string, prefix: string, depth: number): Promise<void> => {
-    for (const d of await fs.readdir(dir, { withFileTypes: true })) {
-      if (d.name.startsWith('.')) continue;
-      const rel = prefix ? `${prefix}/${d.name}` : d.name;
-      if (d.isDirectory() && depth < 2 && (depth > 0 || top(d.name) === 'elements' || top(d.name) === 'spatial')) await walk(join(dir, d.name), rel, depth + 1);
-      else if (d.isFile() && ((depth === 0 && top(d.name) === 'world.json') || (depth === 2 && d.name.endsWith('.json'))) && !isTransientPath(rel)) {
-        out.push({ path: rel, data: new Uint8Array(await fs.readFile(join(dir, d.name))) });
-      }
-    }
-  };
-  await walk(path, '', 0);
-  return out.sort((a, b) => byCodePoint(a.path, b.path));
+  return readDirectory(path);
 }
