@@ -227,6 +227,31 @@ test('files deleted while the folder is read are left out, and the read stands',
   assert.deepEqual(paths(await entriesFromDirectory(w.root)), ALL.filter((p) => !gone.includes(p)));
 }));
 
+test('files read and then renamed, while another is gone at its turn: each element is there once, under its new name', () => withWorld(async (w) => {
+  const [first, last] = [characters[0], characters.at(-1)].map((rel) => join(w.root, rel));
+  let firstRead, turned = false;
+  const read = new Promise((ok) => { firstRead = ok; });
+  w.patch({ open: async (p, ...rest) => {
+    if (String(p) === last && !turned) {
+      turned = true;
+      await read;
+      fs.renameSync(first, join(dirname(first), 'renamed.json'));
+      fs.renameSync(last, join(dirname(last), 'renamed-too.json'));
+    }
+    const fh = await w.real.open(p, ...rest);
+    if (String(p) === first) {
+      const close = fh.close.bind(fh);
+      // the reader holds the file's bytes once its close is answered: the rename comes a turn after
+      fh.close = async () => { await close(); setImmediate(firstRead); };
+    }
+    return fh;
+  } });
+  const entries = await entriesFromDirectory(w.root);
+  assert.deepEqual(paths(entries), [...characters.slice(1, -1), 'elements/character/renamed-too.json', 'elements/character/renamed.json', ...ALL.slice(CHARACTERS)]);
+  const ids = entries.map((e) => JSON.parse(new TextDecoder().decode(e.data)).id);
+  assert.equal(new Set(ids).size, ids.length, 'no element twice');
+}));
+
 test('a type folder deleted between the listing of its parent and its own is left out', () => withWorld(async (w) => {
   const { readdir } = w.real;
   w.patch({ readdir: (p, ...rest) => {

@@ -23,7 +23,8 @@ const sameId = (a: BigIntStats, b: BigIntStats): boolean => a.dev === b.dev && a
 
 /**
  * Each round lists the folder and reads the files it does not hold yet; the first round in which every
- * file listed was read is the answer. So a file gone at its turn is left out unless the next list has it,
+ * file listed was read is the answer, that list and nothing else: a file read before and renamed since is
+ * there under its new name only. A file gone at its turn is left out unless the next list has it,
  * a file saved meanwhile is read again alone, and with the world's own folder away the list itself fails.
  */
 export async function readDirectory(path: string): Promise<OwWorldFileEntry[]> {
@@ -144,6 +145,8 @@ export async function readDirectory(path: string): Promise<OwWorldFileEntry[]> {
       linked = root;
       return [];
     });
+    const names = new Set(listed);
+    for (const rel of held.keys()) if (!names.has(rel)) held.delete(rel);
     const rest = listed.filter((rel) => !held.has(rel));
     let next = 0;
     let failed: unknown;
