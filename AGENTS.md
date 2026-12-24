@@ -1,7 +1,7 @@
 # For AI agents using @onlyworlds/sdk
 If you are changing this package's source rather than using it, read [CONTRIBUTING.md](https://github.com/OnlyWorlds/sdk/blob/main/CONTRIBUTING.md) in the repository.
 
-**Current as of**: SDK **4.x** · schema-dist **v0.34.1-dist.172** (canonical 00.34.01).
+**Current as of**: SDK **4.x** · schema-dist **v0.34.1-dist.173** (canonical 00.34.01).
 This line is asserted by `codegen:check` in CI — if the pin moves and this file is not
 re-read against it, the check fails rather than letting this document rot quietly.
 
@@ -255,6 +255,11 @@ had beside its `V2ElementType` alias) is not in 4.x — it was removed at 4.0.0 
   answers one Character: `parents`, `unions` (partner, marriages, children), `siblings` and `loop`.
   It reads Relations with supertype `Kinship` and subtype `Parent` or `Marriage`, and only those: never
   guess a parent from a `Blood` tie or a name. `known: false` is a person this reader is not served.
+- To show a book's world to somebody partway through it, make `const book = reveal(elements)` once,
+  then `book.at(id)` with the last Narrative they FINISHED, never the one they are reading. Draw its
+  `elements` as they are: links to what is still to come are already out. Show `taken_back` ids as
+  taken back. `null` is no reading: show nothing. It hides elements, never words: a description that
+  tells the ending still tells it.
 - To offer a world or an element in other tools, `openersFor(TOOLS, kind, address, surface)` gives
   the "Open with" rows in order, each `{ id, name, href, state }` with its word ("Sign in to Atlas
   first") or null. Draw them as given; never word a row yourself. For an element, pass it as served

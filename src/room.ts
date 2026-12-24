@@ -136,8 +136,9 @@ export function namedTalks(el: Record<string, unknown>): OwTalk[] {
 /**
  * The talks on an element that `element` is in as a line (schema-dist profiles/room.md, serial 135): `{type: 'object', id}`
  * for each id in its `objects` and `{type: 'construct', id}` for each in its `constructs`. Only a line in the room is in a
- * talk: a room element (`isRoomElement`, the pair and the mark x_room_of) whose pair is `narrative` + `Message`; any other
- * element, a Message without the mark, a board entry or a report included, answers `[]`.
+ * talk: a room element (`isRoomElement`, the pair and the mark x_room_of) whose pair is `narrative` + `Message` and
+ * whose mark is not the word `letter`, which a message sent outside any room carries (exactly that word, serial 173); any
+ * other element, a Message without the mark, a board entry or a report included, answers `[]`.
  *
  * An entry that is not a string, or is empty once trimmed of White_Space (the room profile's set), names nothing, and a
  * field that is not a list names nothing; every other entry is an id read as written, a space left on it and its case
@@ -150,6 +151,7 @@ export function talksOf(element: unknown): OwTalk[] {
   const el = element as Record<string, unknown>;
   if (!isRoomElement(el as { type?: string; supertype?: string | null; x_room_of?: unknown })) return [];
   if (fold(el.type as string) !== fold(MESSAGE_PAIR.type) || fold(el.supertype as string) !== fold(MESSAGE_PAIR.supertype)) return [];
+  if (el[ROOM_MARK] === 'letter') return []; // sent outside any room: a room element, and no line (serial 173)
   return namedTalks(el);
 }
 

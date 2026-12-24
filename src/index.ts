@@ -99,6 +99,9 @@ export type { OwPinKnown, OwPinKnownHow, OwPinsKnownTo } from './pins-known-to';
 // Parents, marriages, children and siblings, read from the family ties convention's Relations one person at a time.
 export { familyTree } from './family-tree';
 export type { OwFamily, OwFamilyParent, OwFamilyPerson, OwFamilySibling, OwFamilyTree, OwFamilyTreeOptions, OwFamilyUnion, OwFamilyUnreadReason } from './family-tree';
+// What a reader partway through a book has met, by the reveal profile, asked one place at a time.
+export { reveal } from './reveal';
+export type { OwReveal, OwRevealed, OwRevealLeftOut, OwRevealOptions } from './reveal';
 
 // A layout method: a world laid out along a route on a ground map, as a Map frame and its Pins (read back by mapSpace).
 export { trailByPlace, TRAIL_TIERS, roundHalfEven } from './layout-trail';

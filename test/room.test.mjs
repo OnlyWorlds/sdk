@@ -36,7 +36,7 @@ test('isRoomElement answers every case of the room fixture', (t) => {
   }
   t.diagnostic(`the room fixture: ${cases.length} cases run, ${wrong.length} disagreeing, from ${FIXTURE}`);
   assert.deepEqual(wrong, []);
-  assert.equal(cases.length, 49, `the fixture holds ${cases.length} cases, serial 172 has 49`);
+  assert.equal(cases.length, 52, `the fixture holds ${cases.length} cases, serial 173 has 52`);
 });
 
 test('isRoomElement: an element without a string type, supertype or mark is not in the room', () => {
@@ -122,7 +122,7 @@ const talkCases = loadFixture().talk_cases;
 
 test('the room fixture holds its talk_cases list', () => {
   assert.ok(Array.isArray(talkCases), 'the fixture holds no talk_cases list');
-  assert.equal(talkCases.length, 13, `the fixture holds ${talkCases.length} talk cases, serial 135 has 13`);
+  assert.equal(talkCases.length, 17, `the fixture holds ${talkCases.length} talk cases, serial 173 has 17`);
 });
 
 for (const [i, c] of (talkCases ?? []).entries()) {

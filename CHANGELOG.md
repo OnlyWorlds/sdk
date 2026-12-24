@@ -5,6 +5,17 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.278.0] - 2026-12-24
+
+### Added
+
+- **`reveal(elements)`: what a reader partway through a book has met**, by the [reveal profile](https://github.com/OnlyWorlds/schema-dist/blob/main/profiles/reveal.md), new in schema-dist serial 173. A book is a Narrative, its parts, chapters and scenes stand in it by `parent_narrative` and `order`, and `reveal(elements).at(id)` answers for a reader who has finished one of them: `met` (ids), `taken_back` (what a later telling, met by now, says was never so), `left_out` (each link from something met to something that is not) and `elements`, the met elements without those links, ready to draw. The answer is `null` where there is no reading: an id that is no Narrative, or one that stands in its own ancestor. It hides whole elements, never words: a met Character's description is as it was written. Hidden and proposed elements are read when you ask (`{ hidden: true, proposed: true }`). New types: `OwReveal`, `OwRevealed`, `OwRevealLeftOut`, `OwRevealOptions`. The Python package's `reveal` gives the same answers.
+
+### Changed
+
+- **`talksOf` answers `[]` for a message marked `letter`**, by the room profile as of serial 173: a message between members sent outside any room is a room element and no line, so it is in no talk. Before, one that named an Object or a Construct was in the talk on it. The word is compared as written.
+- The schema pin is serial 173, still canonical 00.34.01. No type and no field moved.
+
 ## [4.277.0] - 2026-12-24
 
 ### Changed
