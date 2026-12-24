@@ -2,7 +2,8 @@
  * Who is whose parent, who married whom and who their brothers and sisters are, read from a world's Relations by the
  * family ties convention (https://docs.onlyworlds.com/docs/schema/conventions#family-ties): supertype `Kinship`, subtype
  * `Parent` (`actor` the parent, `characters` the children) or `Marriage` (the two people). The answers are asked one
- * person at a time, so a tool opens a branch when it is wanted and no house is walked whole.
+ * person at a time, so a tool opens a branch when it is wanted and no house is walked whole. The rule and its cases are
+ * the family profile's (schema-dist profiles/family.md, serial 172).
  */
 import { byCodePoint } from './message';
 import { isHiddenMark } from './marks';

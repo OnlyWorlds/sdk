@@ -36,7 +36,7 @@ test('isRoomElement answers every case of the room fixture', (t) => {
   }
   t.diagnostic(`the room fixture: ${cases.length} cases run, ${wrong.length} disagreeing, from ${FIXTURE}`);
   assert.deepEqual(wrong, []);
-  assert.equal(cases.length, 48, `the fixture holds ${cases.length} cases, serial 131 has 48`);
+  assert.equal(cases.length, 49, `the fixture holds ${cases.length} cases, serial 172 has 49`);
 });
 
 test('isRoomElement: an element without a string type, supertype or mark is not in the room', () => {

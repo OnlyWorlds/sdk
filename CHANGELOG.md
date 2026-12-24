@@ -5,6 +5,13 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.277.0] - 2026-12-24
+
+### Changed
+
+- **`familyTree` tells half siblings by the [family profile](https://github.com/OnlyWorlds/schema-dist/blob/main/profiles/family.md), new in schema-dist serial 172.** Two people are half siblings when they share exactly one parent, named or not, each has another, and every parent that only one of the two has is named. Two answers move. Two who share only a parent nobody named, each with another who is named, are now half (`true`), where `half` was `null`. And where one of the two also has a parent nobody named, `half` is now `null`, where it was `true`: that parent may be the other's too. Whole siblings, and everything else in the answer, are as they were.
+- The schema pin is serial 172, still canonical 00.34.01. No type and no field moved. A message between members sent outside any room carries the word `letter` in `x_room_of`; `isRoomElement` answers true for it, as it already did.
+
 ## [4.276.0] - 2026-12-24
 
 ### Added

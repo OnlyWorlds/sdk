@@ -38,6 +38,34 @@ test('every shared case: the whole answer, key order included', () => {
   }
 });
 
+test('the family profile\'s own cases: every tie of every Character, as a set', () => {
+  const { cases } = JSON.parse(readFileSync(new URL('../codegen/schema-dist/profiles/family.fixture.json', import.meta.url), 'utf8'));
+  const set = (list) => [...new Set(list)].sort();
+  const wrong = [];
+  let asked = 0;
+  for (const c of cases) {
+    const tree = familyTree(c.elements);
+    for (const want of c.want) {
+      asked++;
+      const f = tree.of(want.character);
+      const sibs = (half) => set(f.siblings.filter((s) => s.half === half).map((s) => s.id));
+      const got = {
+        character: f.id,
+        parents: set(f.parents.filter((p) => p.id !== null).map((p) => p.id)),
+        unnamed_parents: f.parents.filter((p) => p.id === null).flatMap((p) => p.relations).length,
+        spouses: set(f.unions.filter((u) => u.marriages.length > 0).map((u) => u.partner)),
+        children: set(f.unions.flatMap((u) => ids(u.children))),
+        siblings: { whole: sibs(false), half: sibs(true), untold: sibs(null) },
+      };
+      const { siblings: s, ...rest } = want;
+      const said = { ...rest, parents: set(rest.parents), spouses: set(rest.spouses), children: set(rest.children), siblings: { whole: set(s.whole), half: set(s.half), untold: set(s.untold) } };
+      try { assert.deepEqual(got, said); } catch { wrong.push(`${c.name}: ${want.character}`); }
+    }
+  }
+  assert.deepEqual(wrong, []);
+  assert.deepEqual([cases.length, asked], [24, 88], 'serial 172 has 24 cases and asks 88 Characters');
+});
+
 test('one person, one step each way: parents, marriages in time order with the children of each, siblings whole and half', () => {
   const tree = familyTree(house());
   assert.deepEqual(tree.of('ada'), {
