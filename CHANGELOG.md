@@ -5,6 +5,8 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.276.0] - 2026-12-24
+
 ### Added
 
 - **`createAccountWorld` takes an `idempotencyKey`**, sent as the `Idempotency-Key` header: the same call sent again after a lost answer, or by a second press, makes no second world. For 24 hours it answers the world the first call made, without its write `key` (shown once), so `key` is optional in that answer's type; `mintWorldKey` gives the world another. Without an `idempotencyKey` nothing changes.
