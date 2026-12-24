@@ -24,13 +24,13 @@ const house = () => [
 ];
 
 const CASES = new URL('./fixtures/family-tree.cases.json', import.meta.url);
-const CASES_SHA256 = '6ccd9a0150313bb3f47c3b8bde11eafaee50b2aa8fdd3bf8bc3c4f9d4dd12c53';
+const CASES_SHA256 = '932088823c6bf9d820fd185708cbb759929467f743cc147ea3bec6c1e5323178';
 
 test('every shared case: the whole answer, key order included', () => {
   const bytes = readFileSync(CASES);
   assert.equal(createHash('sha256').update(bytes).digest('hex'), CASES_SHA256);
   const { cases } = JSON.parse(bytes.toString('utf8'));
-  assert.equal(cases.length, 19);
+  assert.equal(cases.length, 21);
   for (const { name, elements, hidden, proposed, want } of cases) {
     const tree = familyTree(elements, { hidden, proposed });
     for (const family of want.of) assert.equal(JSON.stringify(tree.of(family.id)), JSON.stringify(family), `${name}: ${family.id}`);
@@ -189,7 +189,8 @@ test('made families, loops and strangers among them: every answer agrees with a 
       assert.deepEqual(ids(got.siblings).sort(), sibs.sort());
       for (const s of got.siblings) {
         const both = [...parentsOf(s.id)].filter((p) => mine.has(p));
-        const want = both.length > 1 ? false : !both[0].startsWith('?') && named(id).length > 1 && named(s.id).length > 1 ? true : null;
+        const unsure = [...mine, ...parentsOf(s.id)].some((p) => p.startsWith('?') && !both.includes(p));
+        const want = both.length > 1 ? false : mine.size > 1 && parentsOf(s.id).size > 1 && !unsure ? true : null;
         assert.equal(s.half, want);
         if (want) halves++;
       }

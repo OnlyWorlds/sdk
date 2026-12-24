@@ -47,7 +47,7 @@ export interface OwFamilySibling {
   known: boolean;
   /** The parents the two share; null for one the world does not name. */
   shared: (string | null)[];
-  /** True: they share one parent and each has another who is named. False: they share two or more. Null: they share one, and the world names too few parents to tell. */
+  /** False: they share two or more parents, named or not. True: they share exactly one, each has another, and every parent that only one of the two has is named. Null: the world says too little to tell. */
   half: boolean | null;
 }
 
@@ -172,12 +172,16 @@ export function familyTree(elements: readonly unknown[], opts: OwFamilyTreeOptio
     const mine = tiesOf(id);
     const shared = new Map<string, (string | null)[]>();
     for (const t of mine) for (const c of childrenOf.get(t.key) ?? []) if (c.id !== id) push(shared, c.id, t.id);
-    const named = (ties: Tie[]) => ties.filter((t) => t.id !== null).length;
+    // A parent nobody named may be one the other's Relations do name, so only named ones are known not to be shared.
+    const apart = (ties: Tie[], other: Tie[]) => {
+      const own = ties.filter((t) => !other.some((o) => o.key === t.key));
+      return own.length > 0 && own.every((t) => t.id !== null);
+    };
     return [...shared].map(([sib, by]) => ({
       id: sib,
       known: people.has(sib),
       shared: by,
-      half: by.length > 1 ? false : by[0] !== null && named(mine) > 1 && named(tiesOf(sib)) > 1 ? true : null,
+      half: by.length > 1 ? false : apart(mine, tiesOf(sib)) && apart(tiesOf(sib), mine) ? true : null,
     }));
   };
 

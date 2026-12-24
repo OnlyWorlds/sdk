@@ -77,6 +77,28 @@ const cases = [
     },
   },
   {
+    name: 'half through a parent nobody named: the one shared parent is not named, and each has another who is',
+    elements: [...people('a', 'x', 'p', 'q'), parent('r1', null, ['a', 'x']), parent('r2', 'p', ['a']), parent('r3', 'q', ['x'])],
+    want: {
+      of: [
+        family('a', { parents: [row(null, ['r1'], false), row('p', ['r2'])], siblings: [sibling('x', [null], true)] }),
+        family('x', { parents: [row(null, ['r1'], false), row('q', ['r3'])], siblings: [sibling('a', [null], true)] }),
+      ],
+      unread: [],
+    },
+  },
+  {
+    name: 'half is null when one of them has a parent nobody named beside: it may be the other parent of the other',
+    elements: [...people('a', 'x', 'p', 'q', 's'), parent('r1', 'p', ['a', 'x']), parent('r2', 'q', ['a']), parent('r3', 's', ['x']), parent('r4', null, ['x'])],
+    want: {
+      of: [
+        family('a', { parents: [row('p', ['r1']), row('q', ['r2'])], siblings: [sibling('x', ['p'], null)] }),
+        family('x', { parents: [row('p', ['r1']), row('s', ['r3']), row(null, ['r4'], false)], siblings: [sibling('a', ['p'], null)] }),
+      ],
+      unread: [],
+    },
+  },
+  {
     name: 'a loop is shown by its shortest line; a descendant outside it has none',
     elements: [...people('a', 'b', 'c', 'd'), parent('r1', 'b', ['a']), parent('r2', 'a', ['b']), parent('r3', 'c', ['a']), parent('r4', 'b', ['c']), parent('r5', 'a', ['d'])],
     want: {
