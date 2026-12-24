@@ -41,6 +41,7 @@ const NAMED_NOT_EXPORTED = {
   Parent: { why: 'a Kinship subtype, a string on the wire', in: { 'AGENTS.md': 1 } },
   Marriage: { why: 'a Kinship subtype, a string on the wire', in: { 'AGENTS.md': 1 } },
   Blood: { why: 'a Kinship subtype, a string on the wire', in: { 'AGENTS.md': 1 } },
+  OnlyWorlds: { why: 'the global the plain script dist/world-file.global.js puts on a page', in: { 'AGENTS.md': 4, 'README.md': 0 } },
 };
 
 function readDist() {

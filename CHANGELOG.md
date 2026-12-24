@@ -5,6 +5,13 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.279.0] - 2026-12-24
+
+### Added
+
+- **`dist/world-file.global.js`: world files for a page with no build step.** One plain script of about 64 KB (26 KB compressed) that needs no other file: `<script src>` loads it from a CDN, or from a copy beside a page opened by a double click, where a browser refuses to import a module. It puts one name on the page, `OnlyWorlds`, with `worldFolderFiles`, `writeWorldFile`, `readWorldFile`, `OwWorldFileError` and `elementIdFor`, each the package's own. The page [Add an export to your tool](https://docs.onlyworlds.com/docs/development/add-an-export) has a whole example.
+- **`elementIdFor(worldId, key)`** in `@onlyworlds/sdk/folder`: an element's id made from a name of your own (`place:3,2`), the same every time, so a tool that exports twice names the same elements and stores only the world's id. A UUIDv5, as Python's `uuid.uuid5(uuid.UUID(world_id), key)` answers. A world id that is no UUID, or an empty key, is a `TypeError`.
+
 ## [4.278.0] - 2026-12-24
 
 ### Added

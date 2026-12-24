@@ -119,6 +119,11 @@ had beside its `V2ElementType` alias) is not in 4.x — it was removed at 4.0.0 
   knew; its last line counts only what the budget left out.
 - Photos (browser only, since 4.11.0): `preparePhoto(blob)` shrinks to 2048 px and converts to
   webp (where webp can't be encoded: JPEG, or PNG for a picture with transparency) before `uploadImage`.
+- A page with no build step that exports or imports a world loads one plain script (since 4.279.0),
+  `https://cdn.jsdelivr.net/npm/@onlyworlds/sdk@4/dist/world-file.global.js` or a copy beside the page,
+  and calls `OnlyWorlds.writeWorldFile(OnlyWorlds.worldFolderFiles(world, elements), 'my-map')` and
+  `OnlyWorlds.readWorldFile(bytes)`. Do not write a zip or a file name yourself. Make ids with
+  `OnlyWorlds.elementIdFor(worldId, 'place:3,2')`, so a second export names the same elements.
 - World files (no account needed; since 4.10.0): `readWorldFile(bytes)` opens a `.zip` holding one
   world folder and returns `{ worldId, name, world, files: [{ path, data }] }`;
   `writeWorldFile(files, topDir)` makes one. Refusals throw `OwWorldFileError` with a `reason`.

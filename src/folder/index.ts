@@ -105,6 +105,7 @@ export function elementFileNameFullId(id: string, name?: string | null): string 
   return elementFilenameFullId(id, needName('elementFileNameFullId', name));
 }
 export type { OwFolderReadReport, OwFolderServed, OwFolderSkip, OwFolderSkipReason, OwFolderWorldFault } from './read';
+export { elementIdFor } from './element-id';
 export type { OwWorldFileEntry };
 /** The 22 element type slugs, as a served file's `type` names one (the main entry's `ElementType`). */
 export type { ElementType } from '../v2/types.generated';
