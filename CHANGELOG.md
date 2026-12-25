@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.279.2] - 2026-12-25
+
+### Fixed
+
+- **The licences of what others made in this package go out with it.** `THIRD-PARTY-NOTICES.txt`, new in the package, holds them whole: Unicode's, for the case folding and normalisation tables; the WHATWG's, for the HTML character names `@onlyworlds/sdk/convert` reads; and fflate's. The code is still MIT. Before, the tables were in the build with no word of whose they are, and `dist/world-file.global.js`, a file a page takes alone, named fflate's licence without its text. That script now opens with the two notices it needs (66 KB, 28 KB compressed), and each built file that holds one of the tables says so in one line, in a `/*!` comment, which esbuild and terser keep by default. If your tool shows a list of licences, take the file into it.
+
 ## [4.279.1] - 2026-12-24
 
 ### Fixed

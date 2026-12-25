@@ -7,6 +7,7 @@
  * the schema dist's `fixtures/owworld/CaseFolding-15.1.0.txt` (vendored under
  * `codegen/schema-dist/`); the test walks every row of that file.
  */
+/*! Data from the Unicode Character Database 15.1, (c) Unicode, Inc., Unicode License v3: THIRD-PARTY-NOTICES.txt in @onlyworlds/sdk */
 const FOLD_RUNS =
   '1t.q..w,51...lj,5c.n..w,60.7..w,74.o.2.1,8i.3.2.1,8p.8.2.1,96.n.2.1,ag...-3d,ah.3.2.1,an...-7g,ap...5u,' +
   'aq.2.2.1,au...5q,av...1,ax.2..5p,az...1,b2...27,b3...5m,b4...5n,b5...1,b7...5p,b8...5r,ba...5v,bb...5t,' +
