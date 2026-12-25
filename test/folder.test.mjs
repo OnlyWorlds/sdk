@@ -4,8 +4,9 @@
  * answer, a 501 `not_in_a_folder`.
  *
  * Three parts. The reader conformance fixture (Atlas's `tests/fixtures/folder-conformance/`, v1.2.2),
- * fetched at test time from the public Atlas repository at a pinned commit, every file held to its
- * sha256: a file that cannot be fetched, or whose hash differs, FAILS the test, never skips it. Then
+ * kept in `fixtures/folder-conformance/` byte for byte from the public Atlas repository at a pinned
+ * commit, every file held to its sha256: a file that is missing, or whose hash differs, FAILS the
+ * test, never skips it, and nothing is fetched. Then
  * each rule on a small folder built here, through the raw fetch. Then the client itself, through
  * `OwV2Client`'s own list, listAll, get, getWorld, search and health, with no key.
  * Runs against the compiled public bundle (dist), same as the other tests.
@@ -13,7 +14,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { OwV2Client, OwApiError } from '../dist/index.js';
@@ -76,9 +77,10 @@ function harbour(extra = []) {
   ];
 }
 
-// --- (a) the conformance fixture, fetched at the pinned commit ----------------------------------------
+// --- (a) the conformance fixture, kept here from the pinned commit -------------------------------------
 
-const ATLAS = 'https://raw.githubusercontent.com/OnlyWorlds/atlas/b000d23921c41a6e1b672783e76bc710432d77f5/tests/fixtures/folder-conformance/';
+// From https://github.com/OnlyWorlds/atlas/tree/b000d23921c41a6e1b672783e76bc710432d77f5/tests/fixtures/folder-conformance
+const HELD = new URL('./fixtures/folder-conformance/', import.meta.url);
 const FIXTURE = [
   ['expected.json', 'e42060234597b0bff1a1aeb30b4fd540d46656c7d08d0a3ad0608eb339912f77'],
   ['world/elements/character/11111111-2222-4333-8444-555555555509.json', 'bc250479ae100f9ebca77b4c7cc09457b7bcbaa900705d61310e8185271d1446'],
@@ -96,67 +98,17 @@ const FIXTURE = [
   ['world/world.json', 'b303008ad2dfa867a9f4eb4568e881297c410fc78d45f35c1ec5cecba22f7fa9'],
 ];
 
-/**
- * One file from the host, asked up to three times: a thrown fetch, a 429 or a 5xx is the host's bad minute and is
- * asked again after `waitMs`; any other answer is returned as it came. The bytes are held to a pinned hash by the
- * caller, so asking again can only bring the same file or none.
- */
-async function fetchHeld(url, { fetchImpl = fetch, waitMs = 1500 } = {}) {
-  let last;
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, waitMs));
-    try {
-      const res = await fetchImpl(url);
-      if (res.status !== 429 && res.status < 500) return res;
-      last = res;
-    } catch (cause) {
-      last = cause;
-    }
-  }
-  if (last instanceof Error) throw last;
-  return last;
-}
-
-test('the fixture\'s fetch asks again on a 503, a 429 and a thrown fetch, three times at most, and never on a 404', async () => {
-  const host = (answers) => { let calls = 0; return { fetchImpl: async () => { const a = answers[calls++]; if (a instanceof Error) throw a; return { status: a }; }, calls: () => calls, waitMs: 0 }; };
-  let h = host([503, 429, 200]);
-  assert.equal((await fetchHeld('x', h)).status, 200);
-  assert.equal(h.calls(), 3);
-  h = host([new Error('reset'), 200]);
-  assert.equal((await fetchHeld('x', h)).status, 200);
-  assert.equal(h.calls(), 2);
-  h = host([503, 503, 503, 200]);
-  assert.equal((await fetchHeld('x', h)).status, 503, 'the third bad answer is the answer');
-  assert.equal(h.calls(), 3);
-  h = host([new Error('one'), new Error('two'), new Error('three'), 200]);
-  await assert.rejects(fetchHeld('x', h), /three/);
-  assert.equal(h.calls(), 3);
-  h = host([404, 200]);
-  assert.equal((await fetchHeld('x', h)).status, 404, 'a missing file is not asked for again');
-  assert.equal(h.calls(), 1);
-  h = host([200, 503]);
-  assert.equal((await fetchHeld('x', h)).status, 200);
-  assert.equal(h.calls(), 1);
-});
-
-/** Every fixture file, fetched and held to its hash; any failure throws, so the test fails. */
-async function fetchFixture() {
-  return Promise.all(FIXTURE.map(async ([path, sha]) => {
-    let res;
-    try {
-      res = await fetchHeld(ATLAS + path);
-    } catch (cause) {
-      throw new Error(`the conformance fixture could not be fetched (${path}): ${cause}`);
-    }
-    assert.equal(res.status, 200, `fetching ${path}`);
-    const data = new Uint8Array(await res.arrayBuffer());
+/** Every fixture file, read and held to its hash; any failure throws, so the test fails. */
+function readFixture() {
+  return FIXTURE.map(([path, sha]) => {
+    const data = new Uint8Array(readFileSync(new URL(path, HELD)));
     assert.equal(createHash('sha256').update(data).digest('hex'), sha, `${path}: the bytes are not the pinned fixture's`);
     return { path, data };
-  }));
+  });
 }
 
 test('Atlas\'s reader conformance fixture (v1.2.2): every element found, the body\'s type, the broken files skipped and counted', async () => {
-  const files = await fetchFixture();
+  const files = readFixture();
   const expected = JSON.parse(new TextDecoder().decode(files.find((f) => f.path === 'expected.json').data));
   assert.equal(expected.fixture_version, '1.2.2');
   const entries = files.filter((f) => f.path.startsWith('world/')).map((f) => ({ path: f.path.slice('world/'.length), data: f.data }));

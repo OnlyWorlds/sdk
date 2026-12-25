@@ -40,3 +40,5 @@ test/fixtures/family-tree.cases.json -text
 test/fixtures/most-linked.fixture.json -text
 # The world folder writer's shared case: the files the Python package's write_folder wrote, held byte for byte (generate-world-folder-files.py checks them).
 test/fixtures/world-folder-files.json -text
+# The folder readers' conformance fixture, the public Atlas repository's bytes at a pinned commit (test/folder.test.mjs holds each file's sha256).
+test/fixtures/folder-conformance/** -text
