@@ -2339,6 +2339,8 @@ const UNION_OWN = {
   'type OwGraphCutReason': 'the graph reader\'s cut reasons',
   'type OwLensCutReason': 'the lens profile\'s reader',
   'OwLensReader.rung': 'the lens profile\'s reader rungs',
+  'OwLocationTie.kind': 'the location ties profile\'s three words, folded as its reader compares them (src/location-ties.ts), held by test/location-ties.test.mjs on the profile\'s own cases',
+  'OwLocationTie.by': 'the two fields that can name a tie\'s first side in the location ties profile (src/location-ties.ts), held by test/location-ties.test.mjs',
   'type OwLandingGapKind': 'the landing profile\'s reader',
   'type OwLandingMode': 'the landing profile\'s reader',
   'type OwReportParentKind': 'the report profile\'s reader (rule 9, report.fixture.json\'s parents)',

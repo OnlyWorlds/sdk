@@ -263,6 +263,9 @@ had beside its `V2ElementType` alias) is not in 4.x — it was removed at 4.0.0 
   It reads Relations with supertype `Kinship` and subtype `Parent` or `Marriage`, and only those: never
   guess a parent from a `Blood` tie or a name. `known: false` is a person this reader is not served.
   A sibling's `half` is null where the world says too little: draw them as a sibling, not as a full one.
+- To show who lives at a Location, who holds it or works there, make `const ties = locationTies(world, elements)`
+  once, then ask `ties.atHome(id)`, `ties.holdersOf(id)`, `ties.staffOf(id)`, and for a Character `ties.homeOf(id)`.
+  `null` is a home the world does not say: never fill it in from `location`, which is where they are now.
 - To show a book's world to somebody partway through it, make `const book = reveal(elements)` once,
   then `book.at(id)` with the last Narrative they FINISHED, never the one they are reading. Draw its
   `elements` as they are: links to what is still to come are already out. Show `taken_back` ids as

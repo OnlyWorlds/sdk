@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.281.0] - 2026-12-25
+
+### Added
+
+- **`locationTies(world, elements)`: who lives at a Location, who holds it and who works there** ([the location ties profile](https://github.com/OnlyWorlds/schema-dist/blob/main/profiles/location-ties.md)). It reads the `Home`, `Holding` and `Staff` Relations that count at the world's now, once, and answers `homeOf(character)`, `basesOf(institution)`, `atHome(location)`, `holdersOf(location)` and `staffOf(location)`, and from the other side `holdingsOf(who)` and `worksAt(who)`. A home the world does not say is `null`; a Character's `location` is never read as one.
+
 ## [4.280.0] - 2026-12-25
 
 ### Added

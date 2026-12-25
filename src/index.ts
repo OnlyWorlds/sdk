@@ -102,6 +102,9 @@ export type { OwFamily, OwFamilyParent, OwFamilyPerson, OwFamilySibling, OwFamil
 // What a reader partway through a book has met, by the reveal profile, asked one place at a time.
 export { reveal } from './reveal';
 export type { OwReveal, OwRevealed, OwRevealLeftOut, OwRevealOptions } from './reveal';
+// Who lives at a Location, who holds it and who works there, by the location ties profile, at the world's now.
+export { locationTies } from './location-ties';
+export type { OwLocationTie, OwLocationTiePair, OwLocationTies, OwLocationTiesOptions } from './location-ties';
 
 // A layout method: a world laid out along a route on a ground map, as a Map frame and its Pins (read back by mapSpace).
 export { trailByPlace, TRAIL_TIERS, roundHalfEven } from './layout-trail';
