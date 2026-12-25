@@ -14,6 +14,7 @@ import { isHiddenMark } from './marks';
 import { byCodePoint, compareKeys, isMessage, readMarkOf, timeKey, unreadFor } from './message';
 import type { OwMessageMember } from './message';
 import { refuseUnknownOptions } from './options';
+import { worldNow } from './calendar/index';
 
 /** A reader of a lens: the rung decides what of the world it sees. */
 export interface OwLensReader {
@@ -54,7 +55,7 @@ export interface OwLensWorld {
 
 /** `resolveLens`'s options. */
 export interface OwLensOptions {
-  /** The reading's date, a whole number in the world's time unit; absent: the world's now (`now`, else `time_current`, else `time_range_current`); none at all: no fence, and the window cuts nothing. */
+  /** The reading's date, a whole number in the world's time unit; absent: the world's now (`now`, else the World's own, as `worldNow` reads it: 0 is none); none at all: no fence, and the window cuts nothing. */
   asOf?: number | null;
   /** The reading's wall-clock time, a date-time, for the mail rule's thirty days and `changed_within`; absent: the machine's time. Never the world's now. */
   clock?: string | null;
@@ -879,8 +880,8 @@ export function resolveLens(world: OwLensWorld, lens: object | string, reader: O
 
 /**
  * The reading's date and wall-clock time from the options, each refused when it is not one (module-internal):
- * `asOf`, else the world's now (the fixture's `now`, else the World's `time_current` as a folder spells it, else
- * `time_range_current` as the API serves it). With none of them there
+ * `asOf`, else the world's now (`now` when the caller gives one, else the World's own, as `worldNow` reads it: a 0 says
+ * nothing in any of them, while an `asOf` of 0 is a date somebody asked for). With none of them there
  * is no fence, and the window cuts nothing.
  */
 export function readingDate(fn: string, world: Body, opts: Body): { asOf: number | null; clock: unknown } {
@@ -888,7 +889,7 @@ export function readingDate(fn: string, world: Body, opts: Body): { asOf: number
   if (asOfV !== null && whole(asOfV) === null) throw new TypeError(`${fn}: asOf is a whole number; got ${JSON.stringify(asOfV)}.`);
   const clockV = valueOf(opts, 'clock');
   if (clockV !== null && timeKey(clockV) === null) throw new TypeError(`${fn}: clock is a date-time; got ${JSON.stringify(clockV)}.`);
-  const asOf = asOfV !== null ? (asOfV as number) : (whole((world as Body).now) ?? whole((world as Body).time_current) ?? whole((world as Body).time_range_current));
+  const asOf = asOfV !== null ? (asOfV as number) : (worldNow({ time_current: valueOf(world, 'now') }) ?? worldNow(world));
   return { asOf, clock: clockV };
 }
 

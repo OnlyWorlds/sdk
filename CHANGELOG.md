@@ -5,6 +5,20 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.280.0] - 2026-12-25
+
+### Added
+
+- **`worldNow(world)`: when it is in a world, or `null` where the world does not say** (the calendar profile's "The world's now", serial 174), in the main entry and `@onlyworlds/sdk/calendar`. It takes a folder's `world.json` (`time_current`) and the body of `GET /world` (`time_range_current`) alike. A 0 says nothing: it is what a world holds that nobody ever set.
+
+### Fixed
+
+- **A lens in a world whose now was never set no longer cuts what is dated after 0.** `resolveLens` and `worldGraph` took the default 0 for a date, and an Event of the year 1205 was left out as lying in the future. An `asOf` of 0 is still the date you asked for.
+
+### Changed
+
+- **The schema pin is `v0.34.1-dist.174`.** No type and no field moved. The distribution now holds the Location ties profile, the written rule for who lives at a Location, who holds it and who works there; the package does not read it yet.
+
 ## [4.279.2] - 2026-12-25
 
 ### Fixed

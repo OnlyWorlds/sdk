@@ -131,6 +131,28 @@ export function speakingCalendar(
 }
 
 /**
+ * The world's now, a whole number of steps, or null where the world does not say when it is (the
+ * calendar profile, "The world's now"). `world` is the World's keys: `world.json` in a folder says
+ * `time_current`, the body `GET /world` returns says `time_range_current`, and either is taken,
+ * `time_current` first.
+ *
+ * A 0 says nothing, since it is what a world holds that nobody ever set, and neither does a key left
+ * out, `null` or anything that is no whole number: the other key is read then. So a world whose years
+ * run through 0 has no now at that one step. A date somebody asks for (`asOf`) is another matter: 0
+ * is a date there. A `world` that is not an object is a TypeError.
+ */
+export function worldNow(world: object): number | null {
+  if (world === null || typeof world !== 'object' || Array.isArray(world)) {
+    throw new TypeError('worldNow: world must be the World\'s keys, an object');
+  }
+  for (const key of ['time_current', 'time_range_current']) {
+    const now = Object.prototype.hasOwnProperty.call(world, key) ? (world as Readonly<Record<string, unknown>>)[key] : null;
+    if (typeof now === 'number' && Number.isInteger(now) && now !== 0) return now;
+  }
+  return null;
+}
+
+/**
  * The old name of {@link resolveCalendar}, with the same answers: "lens" now names a cut of a
  * world, not a chosen calendar.
  *
