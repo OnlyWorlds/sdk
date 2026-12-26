@@ -91,7 +91,7 @@ export type { OwMapSpace, OwMapSpaceMap, OwMapSpaceOutline, OwMapSpaceOutReason,
 // Its layout reading (rules 8 to 10): one Map's layout method, the ground it stands on, and the Pins placed by hand.
 export { layoutOf } from './layout-of';
 export type { OwLayoutOf } from './layout-of';
-export { carryOf } from './carry-of';
+export { carryOf, downOf } from './carry-of';
 export type { OwCarryOf, OwCarryPoint, OwCarryStop, OwCarryLint } from './carry-of';
 // Which of a map's Pins one reader knows, from the elements that reader was served (a rule of this package and the Python package).
 export { pinsKnownTo } from './pins-known-to';

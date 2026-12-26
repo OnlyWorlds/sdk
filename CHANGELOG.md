@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.285.0] - 2026-12-26
+
+### Added
+
+- **`downOf(map, from, point, maps)`: a point on a Map, said in the pixels of a Map below it** (rule 15 of the [map-space profile](https://github.com/OnlyWorlds/schema-dist/blob/main/profiles/map-space.md)). The other way from `carryOf`: a tap on a region that lands in a town, or a road drawn on the wide Map that a closer one shows. The answer has the same four keys, with the point on each Map on the way; where there is no way down, `stop` says why and the point stays where it was.
+
 ## [4.284.1] - 2026-12-26
 
 ### Changed

@@ -1,7 +1,8 @@
 /**
- * The map-space profile's frame reading (schema-dist profiles/map-space.md, rules 13 and 14): where a point on a child
- * Map lies on its parent, and on each Map above it. A child Map says where it lies on the Map its `parent_map` names
- * with `x_parent_frame`, a box `[x0, y0, x1, y1]` in the parent's pixels. The profile's `frame_cases` are the test.
+ * The map-space profile's frame reading and its reading down (schema-dist profiles/map-space.md, rules 13 to 15): where
+ * a point on a child Map lies on its parent and on each Map above it (`carryOf`), and where a point on a Map lies on a
+ * Map below it (`downOf`). A child Map says where it lies on the Map its `parent_map` names with `x_parent_frame`, a
+ * box `[x0, y0, x1, y1]` in the parent's pixels. The profile's `frame_cases` and `down_cases` are the test.
  * The map-space reading (`mapSpace`) and the layout reading (`layoutOf`) do not read the key.
  */
 
@@ -23,9 +24,9 @@ export interface OwCarryOf {
   parent_frame: number[] | null;
   /** `no_parent`, `not_four_numbers` or `not_a_box` when this Map's own key is one, else null. */
   lint: OwCarryLint | null;
-  /** The point on this Map as given, then the point on each Map it is carried to, up the `parent_map` chain. */
+  /** The point as given, then the point on each Map it is carried to: up the `parent_map` chain (`carryOf`) or down it (`downOf`). */
   points: OwCarryPoint[];
-  /** Why the last point is carried no further; null only for a row that is no Map. */
+  /** `carryOf`: why the last point is carried no further; null only for a row that is no Map. `downOf`: null when there is a way down, else why there is none. */
   stop: OwCarryStop | null;
 }
 
@@ -58,6 +59,50 @@ function frameOf(map: Row): { frame: number[] | null; lint: OwCarryLint | null }
   return { frame: key as number[], lint: null };
 }
 
+/** One step of the walk: a Map, its own frame and written size, and the id of the parent they carry a point onto. */
+interface Level { id: string; frame: number[]; width: number; height: number; parent: string }
+
+/** Rule 14's walk up `parent_map` from `map`: the levels a point can be carried through, and why it ends. It depends on no point. */
+function walkUp(map: Row, id: string, maps: readonly unknown[]): { frame: number[] | null; lint: OwCarryLint | null; levels: Level[]; stop: OwCarryStop } {
+  const served = new Map<string, Row>();
+  for (const m of maps) {
+    const mid = mapId(m);
+    if (mid !== null) served.set(mid, m as Row);
+  }
+  const own = frameOf(map);
+  const levels: Level[] = [];
+  const reached = new Set<string>([id]);
+  let at: Row = map;
+  let here = id;
+  let frame = own.frame;
+  let stop: OwCarryStop;
+  for (;;) {
+    const parentId = idOf(at.parent_map);
+    if (parentId === null) { stop = 'top'; break; }
+    const parent = served.get(parentId);
+    if (parent === undefined) { stop = 'dangling'; break; }
+    if (reached.has(parentId)) { stop = 'cycle'; break; }
+    if (frame === null) { stop = 'no_frame'; break; }
+    const { width, height } = at;
+    if (!isCarrySize(width) || !isCarrySize(height)) { stop = 'no_carry'; break; }
+    levels.push({ id: here, frame, width, height, parent: parentId });
+    reached.add(parentId);
+    at = parent;
+    here = parentId;
+    frame = frameOf(parent).frame;
+  }
+  return { ...own, levels, stop };
+}
+
+/** The refusals both readings share, `who` the name of the one called. */
+function checkInput(who: string, map: unknown, point: unknown, maps: unknown): asserts map is Row {
+  if (!isRow(map)) throw new TypeError(`${who}: map is one Map element.`);
+  if (!Array.isArray(point) || point.length !== 2 || !point.every(isNumber)) {
+    throw new TypeError(`${who}: point is [x, y], two finite numbers; got ${JSON.stringify(point) ?? String(point)}.`);
+  }
+  if (!Array.isArray(maps)) throw new TypeError(`${who}: maps is a list of Map elements.`);
+}
+
 /**
  * One Map's frame reading: `{parent_frame, lint, points, stop}`, every key always present.
  *
@@ -74,44 +119,50 @@ function frameOf(map: Row): { frame: number[] | null; lint: OwCarryLint | null }
  * the child is carried as written; `z` is not carried. Pure.
  */
 export function carryOf(map: unknown, point: readonly [number, number] | readonly number[], maps: readonly unknown[]): OwCarryOf {
-  if (!isRow(map)) throw new TypeError('carryOf: map is one Map element.');
-  if (!Array.isArray(point) || point.length !== 2 || !point.every(isNumber)) {
-    throw new TypeError(`carryOf: point is [x, y], two finite numbers; got ${JSON.stringify(point) ?? String(point)}.`);
-  }
-  if (!Array.isArray(maps)) throw new TypeError('carryOf: maps is a list of Map elements.');
+  checkInput('carryOf', map, point, maps);
   const id = mapId(map);
   if (id === null) return { parent_frame: null, lint: null, points: [], stop: null };
-
-  const served = new Map<string, Row>();
-  for (const m of maps) {
-    const mid = mapId(m);
-    if (mid !== null) served.set(mid, m as Row);
-  }
-
-  const own = frameOf(map);
-  let x = point[0];
-  let y = point[1];
+  const { frame, lint, levels, stop } = walkUp(map, id, maps);
+  let [x, y] = point;
   const points: OwCarryPoint[] = [{ map: id, x, y }];
-  const reached = new Set<string>([id]);
-  let at: Row = map;
-  let frame = own.frame;
-  let stop: OwCarryStop;
-  for (;;) {
-    const parentId = idOf(at.parent_map);
-    if (parentId === null) { stop = 'top'; break; }
-    const parent = served.get(parentId);
-    if (parent === undefined) { stop = 'dangling'; break; }
-    if (reached.has(parentId)) { stop = 'cycle'; break; }
-    if (frame === null) { stop = 'no_frame'; break; }
-    const { width, height } = at;
-    if (!isCarrySize(width) || !isCarrySize(height)) { stop = 'no_carry'; break; }
-    const [x0, y0, x1, y1] = frame;
+  for (const { frame: [x0, y0, x1, y1], width, height, parent } of levels) {
     x = x0 + ((x * (x1 - x0)) / width);
     y = y0 + ((y * (y1 - y0)) / height);
-    points.push({ map: parentId, x, y });
-    reached.add(parentId);
-    at = parent;
-    frame = frameOf(parent).frame;
+    points.push({ map: parent, x, y });
   }
-  return { parent_frame: own.frame, lint: own.lint, points, stop };
+  return { parent_frame: frame, lint, points, stop };
+}
+
+/**
+ * The reading down: a point on a Map, said in the pixels of a Map below it. The other way from `carryOf`, for a tap on
+ * a region that lands in a town, or a road drawn on the wide Map that a closer one shows.
+ *
+ * `map` is the Map the point lands on, `from` the id of the Map it is given on, `point` is `[x, y]` on `from`, and
+ * `maps` the Maps the reader is served, each row read as `carryOf` reads one. The answer has `carryOf`'s four keys:
+ * `parent_frame` and `lint` are `map`'s own; `points` is the point on `from` as given, then the point on each Map down
+ * the chain, the last on `map`; `stop` is null when there is a way down.
+ *
+ * The way is `carryOf`'s walk up from `map`, followed until it reaches `from` and then reversed, one level at a time, as
+ * `((X - x0) * width) / (x1 - x0)` and `((Y - y0) * height) / (y1 - y0)` in that order. When the walk ends without
+ * reaching `from` there is no way down: `stop` is the word it ended on and the point on `from` stands alone, never
+ * brought part of the way. When `from` is `map` the point stands alone too, with `stop` null. A `map` that is no Map
+ * answers `points: []`. A point outside the frame is brought down as written, never clipped, and one carried up and
+ * brought down again is not on every point the same to the last bit. `z` is not brought down. Pure.
+ */
+export function downOf(map: unknown, from: string, point: readonly [number, number] | readonly number[], maps: readonly unknown[]): OwCarryOf {
+  checkInput('downOf', map, point, maps);
+  const id = mapId(map);
+  if (id === null) return { parent_frame: null, lint: null, points: [], stop: null };
+  const { frame, lint, levels, stop } = walkUp(map, id, maps);
+  let [x, y] = point;
+  const points: OwCarryPoint[] = [{ map: from, x, y }];
+  // How many levels lie between; 0 also when `from` is `map`, which is nobody's parent on a walk that never returns.
+  const below = levels.findIndex((l) => l.parent === from) + 1;
+  if (below === 0 && from !== id) return { parent_frame: frame, lint, points, stop };
+  for (const { id: child, frame: [x0, y0, x1, y1], width, height } of levels.slice(0, below).reverse()) {
+    x = ((x - x0) * width) / (x1 - x0);
+    y = ((y - y0) * height) / (y1 - y0);
+    points.push({ map: child, x, y });
+  }
+  return { parent_frame: frame, lint, points, stop: null };
 }
