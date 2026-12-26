@@ -1465,8 +1465,12 @@ export interface OwDraughtLens {
   room_left_out?: number;
   /** With a mail rule: unread and read ids, rows, cut by reason, totals. */
   mail?: Record<string, unknown>;
-  /** A chosen lens not read: retired, a template, or one the caller can no longer see (deleted or hidden since). It stays chosen. */
-  skipped?: 'retired' | 'template' | 'not_found';
+  /**
+   * A chosen lens not read: retired, a template, or one the caller can no longer see (deleted or hidden since); or, since
+   * 2026-12-26, one that with the lenses linked under it is more than one reading takes (`too_many_lenses`), or one the
+   * request had too few lens reads left for (`not_read_here`: ask for it alone, with `lens`). It stays chosen.
+   */
+  skipped?: 'retired' | 'template' | 'not_found' | 'too_many_lenses' | 'not_read_here';
   /** The `x_lens` key holding a value outside the profile's table: nothing is read. */
   unreadable?: string;
 }
@@ -1518,12 +1522,12 @@ export interface OwWorldLens {
   chosen_by?: Array<string | null>;
   /** The owner only: the seats that start with it through a Title, apart from `chosen_by`: each live membership that chose no lenses and whose Character holds a Title it names, with those Titles, in the members' order. */
   title_seats?: Array<{ member: string; titles: string[] }>;
-  /** The owner only: `empty` (it resolves to nothing for the owner), `over_budget` (the owner's reading cuts by budget), `retired_assigned` (retired and still chosen by a seat). */
-  health?: { empty: boolean; over_budget: boolean; retired_assigned: boolean };
+  /** The owner only: `empty` (it resolves to nothing for the owner), `over_budget` (the owner's reading cuts by budget), `retired_assigned` (retired and still chosen by a seat). A key left out was not checked: `empty` and `over_budget` are absent when the lens was not read, and `stopped` says why, in the words of `skipped` (since 2026-12-26). */
+  health?: { empty?: boolean; over_budget?: boolean; retired_assigned?: boolean; stopped?: 'too_many_lenses' | 'not_read_here' };
   /** With `resolve`: the reading of the lens for this caller (or the reader `readAs` names); null when it is `skipped`. */
   reading?: OwWorldLensReading | null;
-  /** With `resolve` and `readAs`: `not_found` when the reader read as cannot see this lens (deleted or hidden from it), so it is not read and `reading` is null; the draught's word for a chosen lens it skips. */
-  skipped?: 'not_found';
+  /** With `resolve` and `readAs`: `not_found` when the reader read as cannot see this lens (deleted or hidden from it), so it is not read and `reading` is null; the draught's word for a chosen lens it skips. With `resolve`, since 2026-12-26: `too_many_lenses` (it and the lenses linked under it are more than one reading takes) and `not_read_here` (one request reads only so many lenses, the oldest first; ask for this one alone, with `lens` on a draught). */
+  skipped?: 'not_found' | 'too_many_lenses' | 'not_read_here';
 }
 
 /** A lens's reading on worldLenses with `resolve`: what it keeps and what it cut, with why. */

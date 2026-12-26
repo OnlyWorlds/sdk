@@ -5,6 +5,16 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.283.0] - 2026-12-26
+
+### Added
+
+- **Two words for a lens the server did not read.** One reading takes at most 5 lenses (the lens asked for and those linked under it) and one request 40. `OwDraughtLens.skipped` and `OwWorldLens.skipped` can now be `too_many_lenses` or `not_read_here`, and the owner's `health` on `worldLenses` says the same in `stopped`. A `draught` that names a lens past the first limit is refused with the code `too_many_lenses`. An app that prints an unknown word as it stands needs nothing.
+
+### Changed
+
+- **`OwWorldLens.health`'s three flags are optional.** The server leaves out what it did not check (`empty` and `over_budget`, when the lens was not read). If your code assigns one to a `boolean`, say what a missing flag means there; `if (lens.health?.empty)` works as before.
+
 ## [4.282.0] - 2026-12-26
 
 ### Added

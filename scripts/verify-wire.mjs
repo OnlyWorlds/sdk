@@ -2278,6 +2278,8 @@ const UNION_ROWS = {
   'OwWorldLink.reader': { at: ['GET /account/worlds/{world_id}/links 200: data[].reader'] },
   'OwWorldLink.lands_on': { at: ['GET /account/worlds/{world_id}/links 200: data[].lands_on'] },
   'OwWorldLink.status': { at: ['GET /account/worlds/{world_id}/links 200: data[].status'] },
+  'OwWorldLens.health.stopped': { at: ['GET /world/{world_id}/lenses 200: data[].health.stopped'] },
+  'OwWorldLens.skipped': { at: ['GET /world/{world_id}/lenses 200: data[].skipped'] },
   'OwWorldLens.x_lens.mail': { at: ['GET /world/{world_id}/lenses 200: data[].x_lens.mail'] },
   'OwWorldLens.x_lens.show': { at: ['GET /world/{world_id}/lenses 200: data[].x_lens.show'] },
   'OwWorldLens.x_lens.undated': { at: ['GET /world/{world_id}/lenses 200: data[].x_lens.undated'] },
