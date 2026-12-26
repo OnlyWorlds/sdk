@@ -48,7 +48,7 @@ export type { OwCharterWorld, OwDesignPart } from './charter';
 // The strand profile (schema-dist profiles/strand.md): a world in miniature, its story, one happening, the place
 // then, the hero and the place now, as one reader sees them
 export { STRAND_FIELD, strandOf } from './strand';
-export type { OwStrand, OwStrandSlot, OwStrandWorld } from './strand';
+export type { OwStrand, OwStrandSlot, OwStrandTie, OwStrandWorld } from './strand';
 // The record profile (schema-dist profiles/record.md): a game's run kept in its Characters' world, an Event with
 // the x_record mark; recordsOf reads one Character's records and their stories.
 export { RECORD_FIELD, recordMarkOf, recordsOf } from './record';

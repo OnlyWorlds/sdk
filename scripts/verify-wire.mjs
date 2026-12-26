@@ -1185,6 +1185,7 @@ const SCHEMA_PAIRS = [
   { sdk: 'OwServedReadingAids', at: ['get', '/api/v2/me', '200'], path: ['reading_aids'], route: 'GET /me: reading_aids', clientOnly: [], needs: 'me' },
   { sdk: 'OwStrand', at: ['get', '/api/v2/me', '200'], path: ['reading_aids', 'strand'], route: 'GET /me: reading_aids.strand', clientOnly: [], needs: 'me' },
   ...STRAND_SLOTS.map((s) => ({ sdk: 'OwStrandSlot', at: ['get', '/api/v2/me', '200'], path: ['reading_aids', 'strand', s], route: `GET /me: reading_aids.strand.${s}`, clientOnly: [], needs: 'me' })),
+  { sdk: 'OwStrandTie', at: ['get', '/api/v2/me', '200'], path: ['reading_aids', 'strand', 'ties', '[]'], route: 'GET /me: reading_aids.strand.ties', clientOnly: [], needs: 'me' }, // 4.284.0, serial 175
   { sdk: 'OwReadingAidsCharter', at: ['get', '/api/v2/me', '200'], path: ['reading_aids', 'charter'], route: 'GET /me: reading_aids.charter', clientOnly: [], needs: 'me' },
   { sdk: 'OwReadingAidsGuide', at: ['get', '/api/v2/me', '200'], path: ['reading_aids', 'guide'], route: 'GET /me: reading_aids.guide', clientOnly: [], needs: 'me' },
   { sdk: 'OwReadingAidsDomain', at: ['get', '/api/v2/me', '200'], path: ['reading_aids', 'domains', '[]'], route: 'GET /me: reading_aids.domains', clientOnly: [], needs: 'me' },
@@ -1192,6 +1193,7 @@ const SCHEMA_PAIRS = [
   { sdk: 'OwServedReadingAids', at: ['post', '/api/v2/join', '201'], path: ['<kind=agent>', 'reading_aids'], route: 'POST /join (agent): reading_aids', clientOnly: [], needs: 'redeemJoin' },
   { sdk: 'OwStrand', at: ['post', '/api/v2/join', '201'], path: ['<kind=agent>', 'reading_aids', 'strand'], route: 'POST /join (agent): reading_aids.strand', clientOnly: [], needs: 'redeemJoin' },
   ...STRAND_SLOTS.map((s) => ({ sdk: 'OwStrandSlot', at: ['post', '/api/v2/join', '201'], path: ['<kind=agent>', 'reading_aids', 'strand', s], route: `POST /join (agent): reading_aids.strand.${s}`, clientOnly: [], needs: 'redeemJoin' })),
+  { sdk: 'OwStrandTie', at: ['post', '/api/v2/join', '201'], path: ['<kind=agent>', 'reading_aids', 'strand', 'ties', '[]'], route: 'POST /join (agent): reading_aids.strand.ties', clientOnly: [], needs: 'redeemJoin' }, // 4.284.0, serial 175
   { sdk: 'OwReadingAidsCharter', at: ['post', '/api/v2/join', '201'], path: ['<kind=agent>', 'reading_aids', 'charter'], route: 'POST /join (agent): reading_aids.charter', clientOnly: [], needs: 'redeemJoin' },
   { sdk: 'OwReadingAidsGuide', at: ['post', '/api/v2/join', '201'], path: ['<kind=agent>', 'reading_aids', 'guide'], route: 'POST /join (agent): reading_aids.guide', clientOnly: [], needs: 'redeemJoin' },
   { sdk: 'OwReadingAidsDomain', at: ['post', '/api/v2/join', '201'], path: ['<kind=agent>', 'reading_aids', 'domains', '[]'], route: 'POST /join (agent): reading_aids.domains', clientOnly: [], needs: 'redeemJoin' },
@@ -2310,6 +2312,7 @@ const UNION_ROWS = {
   'OwV2Client.mintWorldKey.scope': { at: ['POST /account/worlds/{world_id}/keys body: scope'], rule: 'within' },
 };
 const UNION_OWN = {
+  'OwStrandTie.field': 'the link fields of the strand profile\'s table of ties (profiles/strand.md), which the document serves as any text; test/strand.test.mjs holds them to the fixture\'s own `ties` list',
   'OwCardField.kind': 'cardFields\' own four words for what a card row holds (src/card-fields.ts): text lines, a value, links, or nothing served for a trimmed field, held by test/card-fields.test.mjs',
   'OwLinkField.kind': 'the two link kinds of the field table the SDK generates from the schema (FIELD_SCHEMA in src/v2/types.generated.ts), as linkFields reads them (src/link-fields.ts)',
   'OwLinkPhrase.side': 'the two ends of a link a phrase reads from, as the distribution\'s phrases.json names them (its `side`), baked as LINK_PHRASES in src/v2/types.generated.ts and read by linkPhrase (src/link-phrase.ts)',

@@ -5,6 +5,17 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.284.0] - 2026-12-26
+
+### Added
+
+- **`strandOf` reads a strand of three** ([the strand profile](https://github.com/OnlyWorlds/schema-dist/blob/main/profiles/strand.md)): a story or an Event, a Character and a Location, each what a person chose. The World's `x_strand` is one when it has the member `character`, null included. Its slots ask for no link, so a chosen Character stands there whoever the story's `protagonist` is, and a world may begin with any one of the three. **New beside the slots: `ties`**, how the filled ones belong together, a list of `{from, field, to}` read off the links the elements have (`OwStrandTie`), empty when nothing ties them yet. The front door's `reading_aids.strand` carries the same.
+- A mark without `character` is read exactly as before and its answer has no `ties`, so check for the key before you read it.
+
+### Changed
+
+- The schema pin is `v0.34.1-dist.175`. No type and no field moved.
+
 ## [4.283.0] - 2026-12-26
 
 ### Added

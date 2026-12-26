@@ -951,7 +951,7 @@ export interface OwReadingAids {
  * `strandOf(world, reader)` reads the same `strand` from a world snapshot.
  */
 export interface OwServedReadingAids extends OwReadingAids {
-  /** The story this world is about, as this key reads the world: six null slots when the world has no strand or its story is out of this key's view. */
+  /** What this world is about, as this key reads the world, with `ties` for a strand of three: six null slots when the world has no strand or none of it is in this key's view. */
   strand: OwStrand;
 }
 
@@ -1174,7 +1174,7 @@ export interface OwJoinGlimpseLink {
  * visitor with no account would read the world if it were public (nothing hidden, nothing proposed). It names no id.
  */
 export interface OwJoinGlimpse {
-  /** How the things were chosen. `strand`: the world's chosen story, its happening, where it happened, its hero and where the hero is now. `links`: the most linked thing and the most linked of its neighbours. */
+  /** How the things were chosen. `strand`: what the world's strand names, a story or something that happened, a Character and a Location, and where that Character is now. `links`: the most linked thing and the most linked of its neighbours. */
   picked_by: 'strand' | 'links' | (string & {});
   /** At most five, in the order `picked_by` gives. */
   things: OwJoinGlimpseThing[];

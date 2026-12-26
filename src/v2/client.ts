@@ -1108,7 +1108,8 @@ export class OwV2Client {
   /**
    * POST /account/join -- accept an invite link's code as the account this client's
    * `ow_a_` token belongs to: 201 with the new membership. Refusals: 404 `not_found`
-   * (every bad code, and a code made for an AI agent) and 409 `already_member`
+   * (every bad code, a code made for an AI agent, and a link made before this account's last
+   * membership of its world ended: ask for a new one) and 409 `already_member`
    * (`err.isAlreadyMember`). Accepting needs no account PIN, for any role; a write key for the membership waits for one (`pin_required`). A refusal
    * never spends the code. A world key here is a TypeError before anything is sent.
    */

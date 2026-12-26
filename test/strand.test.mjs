@@ -1,5 +1,5 @@
 /**
- * The strand profile (schema-dist profiles/strand.md, serial 98): every case of
+ * The strand profile (schema-dist profiles/strand.md): every case of
  * codegen/schema-dist/profiles/strand.fixture.json, vendored with the distribution, as its own test: strandOf on
  * each strand case. Runs against the compiled public bundle (dist), same as the other tests.
  */
@@ -17,7 +17,10 @@ test('the fixture is the strand profile\'s, its mark the field strandOf reads', 
   assert.equal(doc.profile, 'strand');
   assert.equal(doc.mark.field, STRAND_FIELD);
   assert.deepEqual(doc.mark.members, ['narrative', 'event', 'location']);
-  assert.equal(doc.cases.length, 42, `the fixture holds ${doc.cases.length} cases, serial 134 has 42`);
+  assert.equal(doc.mark_of_three.field, STRAND_FIELD);
+  assert.equal(doc.mark_of_three.told_by, 'character');
+  assert.deepEqual(doc.mark_of_three.members, ['narrative', 'event', 'character', 'location']);
+  assert.equal(doc.cases.length, 87, `the fixture holds ${doc.cases.length} cases, serial 175 has 87`);
 });
 
 /** A case's world: one of the fixture's named worlds, or the case's own. */
@@ -70,5 +73,41 @@ test('a mark with no story, or an event or place that is neither an id nor unset
   for (const bad of bads) {
     const got = strandOf({ ...world, x_strand: bad }, { rung: 'owner' });
     assert.equal(got.narrative, null, JSON.stringify(bad));
+  }
+});
+
+test('a strand of three stands on what was chosen, and its ties are read off the links in the profile\'s order', () => {
+  const [n, c, l] = ['1', '2', '3'].map((k) => `019a7f00-0000-7000-8000-00000000000${k}`);
+  const elements = [
+    { id: n, type: 'narrative', name: 'The Long Watch', protagonist: null, locations: [l] },
+    { id: c, type: 'character', name: 'Ilse', location: l, birthplace: l },
+    { id: l, type: 'location', name: 'The Lighthouse', founders: [c] },
+  ];
+  const mark = { narrative: n, character: c, location: l };
+  const got = strandOf({ elements, x_strand: mark }, { rung: 'owner' });
+  assert.equal(got.character.id, c, 'the story names no protagonist, and the chosen Character still stands');
+  assert.equal(got.same, true);
+  assert.deepEqual(got.ties, [
+    { from: c, field: 'location', to: l }, { from: c, field: 'birthplace', to: l },
+    { from: l, field: 'founders', to: c }, { from: n, field: 'locations', to: l },
+  ]);
+  assert.deepEqual(strandOf({ elements, x_strand: { character: c } }, { rung: 'owner' }).ties, []);
+  const { character: _c, ...five } = mark;
+  assert.equal('ties' in strandOf({ elements, x_strand: five }, { rung: 'owner' }), false, 'a strand of five has no ties');
+});
+
+test('the ties are every row of the profile\'s table, by the fixture\'s own list', () => {
+  const ids = { narrative: 'n', event: 'e', character: 'c', location: 'l' };
+  const many = new Set(['characters', 'founders', 'locations']);
+  for (const opener of ['narrative', 'event']) {
+    const rows = doc.ties.filter((t) => ![t.from, t.to].includes(opener === 'narrative' ? 'event' : 'narrative'));
+    const kinds = [opener, 'character', 'location'];
+    const elements = kinds.map((k) => ({ id: ids[k], type: k, name: k }));
+    for (const { from, field, to } of rows) {
+      elements.find((e) => e.type === from)[field] = many.has(field) ? [ids[to]] : ids[to];
+    }
+    const mark = Object.fromEntries(kinds.map((k) => [k, ids[k]]));
+    const got = strandOf({ elements, x_strand: mark }, { rung: 'owner' });
+    assert.deepEqual(got.ties, rows.map((t) => ({ from: ids[t.from], field: t.field, to: ids[t.to] })), opener);
   }
 });
