@@ -4,6 +4,7 @@
  * package's `write_folder`'s.
  */
 
+import { refuseUnknownOptions } from '../options';
 import { ELEMENT_TYPES } from '../v2/types.generated';
 import { folderFiles, unsafeIdText, unsafeIdWhy, type OwFolderFile } from './folder';
 import { PyFloat, type PyDict, type PyValue } from './py';
@@ -69,10 +70,20 @@ function toPy(v: unknown, path: string, open: Set<object>): PyValue {
  * `format_version` added when absent. `elements` maps an element type to a list of element bodies,
  * each with a non-empty string `id`, written whole and untouched; a stub (`known_of: true`) is
  * written without its unset fields. Within a type a repeated id keeps its last body; the same id
- * under two types is refused. Files come in code point order of their paths.
+ * under two types is refused. Files come in code point order of their paths. The two halves of a
+ * world's download, its `world` and its `elements`, can be handed over as they are.
  *
- * Throws a TypeError, before any file is made, for a world or a body that is not a plain object, a
- * missing `id` or `name`, an element type that is not one of the 22, a list that is not an array, an
+ * With `onLeftOut`, a group whose key is not one of the 22 types is left out whole and the rest is
+ * written: its bodies are never read as another type, whatever their own `type` says. `onLeftOut` is
+ * called once for each such group, in the order of `elements`, when the files are made and before
+ * they are returned: `type` is the key as it stands and `count` how many bodies it held, 0 when its
+ * value is no list. Without `onLeftOut` there is no way to say what was left out, so such a key is
+ * refused.
+ *
+ * Throws a TypeError for an unknown option, or an `onLeftOut` that is not a function, before anything
+ * else; and, before any file is made, for a world or a body that is not a plain object, a missing
+ * `id` or `name`, `elements` that is not a plain object (a list, a number, null, or none given), an
+ * element type that is not one of the 22 when there is no `onLeftOut`, a list that is not an array, an
  * id under two types, an element id that cannot name a file (one that is empty, holds `/`, `\`, `:`
  * or a control character, or is `.` or `..`: as `<id>.json` it would leave its folder or name a hidden
  * file, so it is refused whatever the name; the world's id names no path), two elements of one type
@@ -89,7 +100,11 @@ function toPy(v: unknown, path: string, open: Set<object>): PyValue {
 export function worldFolderFiles(
   world: { readonly id: string; readonly name: string; readonly [key: string]: unknown },
   elements: { readonly [type: string]: readonly { readonly id: string; readonly [field: string]: unknown }[] },
+  options: { onLeftOut?: (group: { type: string; count: number }) => void } = {},
 ): OwFolderFile[] {
+  refuseUnknownOptions(FN, options, ['onLeftOut']);
+  const { onLeftOut } = options;
+  if (onLeftOut !== undefined && typeof onLeftOut !== 'function') throw new TypeError(`${FN}: onLeftOut is a function`);
   if (!isPlainObject(world)) {
     throw new TypeError(`${FN}: the world is an object with an id and a name, such as { id: '…', name: 'Harbour' }; got ${kind(world)}.`);
   }
@@ -104,11 +119,16 @@ export function worldFolderFiles(
   }
   const byType = new Map<string, PyDict[]>();
   const owner = new Map<string, string>();
+  const leftOut: { type: string; count: number }[] = [];
   for (const type of Object.keys(elements)) {
-    if (!(ELEMENT_TYPES as string[]).includes(type)) {
-      throw new TypeError(`${FN}: unknown element type ${JSON.stringify(type)}. The types are ${ELEMENT_TYPES.join(', ')}.`);
-    }
     const list: unknown = elements[type];
+    if (!(ELEMENT_TYPES as string[]).includes(type)) {
+      if (!onLeftOut) {
+        throw new TypeError(`${FN}: unknown element type ${JSON.stringify(type)}. The types are ${ELEMENT_TYPES.join(', ')}. Pass onLeftOut to leave such a group out and write the rest.`);
+      }
+      leftOut.push({ type, count: Array.isArray(list) ? list.length : 0 });
+      continue;
+    }
     const where = at('elements', type);
     if (!Array.isArray(list)) throw new TypeError(`${FN}: ${where} is a list of element bodies; got ${kind(list)}.`);
     const bodies: PyDict[] = [];
@@ -126,5 +146,7 @@ export function worldFolderFiles(
     });
     byType.set(type, bodies);
   }
-  return folderFiles(toPy(world, 'world', new Set()) as PyDict, byType);
+  const files = folderFiles(toPy(world, 'world', new Set()) as PyDict, byType);
+  if (onLeftOut) for (const group of leftOut) onLeftOut(group);
+  return files;
 }

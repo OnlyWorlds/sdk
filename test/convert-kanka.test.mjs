@@ -115,6 +115,7 @@ test('bytes that are not a zip, and a zip with no campaign, are refused with the
     (e) => e instanceof OwConvertError && e.reason === 'not_an_export' && e.message === "b.zip: no campaign.json with an id (is it Kanka's JSON export?)");
 });
 
+// worldFolderFiles' fence is held in world-folder-files.test.mjs.
 test('the convert entry\'s object parameters: the options fenced, the report and the HTML tree data', () => {
-  assert.deepEqual(objectParameters('../src/convert/index.ts'), ['convertKanka#1', 'htmlTreeToMarkdown#0', 'kankaReportText#0']);
+  assert.deepEqual(objectParameters('../src/convert/index.ts'), ['convertKanka#1', 'htmlTreeToMarkdown#0', 'kankaReportText#0', 'worldFolderFiles#2']);
 });

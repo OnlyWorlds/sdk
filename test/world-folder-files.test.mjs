@@ -2,8 +2,9 @@
  * `worldFolderFiles` (`@onlyworlds/sdk/convert`) against the Python package's `write_folder`: the same paths and
  * the same bytes for one shared case, test/fixtures/world-folder-files.json (world, elements, and the files the
  * Python writer wrote, made by test/fixtures/generate-world-folder-files.py with the released package). Then the
- * rules on their own (a repeated id, an id under two types, a stub), the refusals, and a round trip through the
- * package's own readers (folderFetch, and a .owworld file). Runs against the built package (dist).
+ * rules on their own (a repeated id, an id under two types, a stub), the refusals, a world's download with a group
+ * under no element type (the Python package's tests/test_world_download.py holds the same rules), and a round trip
+ * through the package's own readers (folderFetch, and a .owworld file). Runs against the built package (dist).
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +12,7 @@ import { readFileSync } from 'node:fs';
 
 import { worldFolderFiles } from '../dist/convert.js';
 import { folderFetch } from '../dist/folder.js';
-import { OwV2Client, readWorldFile, writeWorldFile } from '../dist/index.js';
+import { ELEMENT_TYPES, OwV2Client, readWorldFile, writeWorldFile } from '../dist/index.js';
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/world-folder-files.json', import.meta.url), 'utf8'));
 const enc = new TextEncoder();
@@ -82,6 +83,10 @@ test('the refusals: a TypeError naming what is wrong, before any file is made', 
   refuses({ id: 'w' }, {}, "the world's name is a string");
   refuses(W, undefined, 'elements is an object from an element type to a list');
   refuses(W, new Map(), 'elements is an object from an element type to a list');
+  for (const [value, came] of [[[], 'a list'], [7, 'the number 7'], [null, 'null'], [undefined, 'undefined']]) {
+    refuses(W, value, `elements is an object from an element type to a list of element bodies, such as { character: [{ id: '…', name: 'Ada' }] }; got ${came}.`);
+    assert.throws(() => worldFolderFiles(W, value, { onLeftOut: () => assert.fail('nothing is left out') }), TypeError);
+  }
   refuses(W, { characters: [] }, 'unknown element type "characters". The types are ability, character,');
   refuses(W, { Character: [] }, 'unknown element type "Character"');
   refuses(W, { character: { id: 'c' } }, 'elements.character is a list of element bodies; got an object');
@@ -100,6 +105,42 @@ test('the refusals: a TypeError naming what is wrong, before any file is made', 
   // The same object twice, not inside itself, is no loop.
   const shared = { a: 1 };
   assert.equal(worldFolderFiles(W, { character: [{ id: 'c', p: shared, q: [shared] }] }).length, 2);
+});
+
+const download = () => JSON.parse(readFileSync(new URL('../codegen/schema-dist/example/world-export.json', import.meta.url), 'utf8'));
+const asText = (files) => files.map((f) => [f.path, text(f)]);
+
+test('a group under no element type: refused without onLeftOut, left out whole and named with it', () => {
+  const { world, elements } = download();
+  const plain = worldFolderFiles(world, elements);
+  assert.equal(plain.length, 6);
+  // The body says character and has a good id: it is still never read as one. Nor is what holds no list looked into.
+  const ship = { type: 'character', id: '01999999-0000-7000-8000-0000000000a1', name: 'Rocinante', x: undefined };
+  const odd = { starship: [ship, 'no body'], ...elements, Character: [ship], note: 'three', none: null };
+  const before = structuredClone(odd);
+  assert.throws(() => worldFolderFiles(world, odd), (e) => e instanceof TypeError && e.message
+    === `worldFolderFiles: unknown element type "starship". The types are ${ELEMENT_TYPES.join(', ')}. Pass onLeftOut to leave such a group out and write the rest.`);
+  const left = [];
+  const files = worldFolderFiles(world, odd, { onLeftOut: (group) => left.push(group) });
+  assert.deepEqual(left, [{ type: 'starship', count: 2 }, { type: 'Character', count: 1 }, { type: 'note', count: 0 }, { type: 'none', count: 0 }]);
+  assert.deepEqual(asText(files), asText(plain), 'the rest, byte for byte');
+  assert.deepEqual(odd, before, 'the input is as it was');
+});
+
+test('onLeftOut is not called when nothing is left out, or when the rest is refused', () => {
+  const { world, elements } = download();
+  const never = { onLeftOut: () => assert.fail('nothing is left out') };
+  assert.deepEqual(asText(worldFolderFiles(world, elements, never)), asText(worldFolderFiles(world, elements)));
+  assert.deepEqual(asText(worldFolderFiles(world, elements, {})), asText(worldFolderFiles(world, elements)));
+  assert.throws(() => worldFolderFiles(W, { starship: [], character: [{ name: 'A' }] }, never), /elements\.character\[0\]'s id is a non-empty string/);
+  assert.throws(() => worldFolderFiles(W, { starship: [], character: [{ id: 'Ab1' }, { id: 'ab1' }] }, never), TypeError);
+});
+
+test('an unknown option, or an onLeftOut that is no function, is refused before anything else', () => {
+  assert.throws(() => worldFolderFiles(null, null, { __unknown__: 1 }),
+    (e) => e instanceof TypeError && e.message === "worldFolderFiles: unknown option '__unknown__'. The keys are onLeftOut.");
+  assert.throws(() => worldFolderFiles(null, null, { onLeftOut: true }),
+    (e) => e instanceof TypeError && e.message === 'worldFolderFiles: onLeftOut is a function');
 });
 
 test('the files round-trip through the package\'s folder reader and a .owworld file', async () => {

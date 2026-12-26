@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Added
+
+- **`worldFolderFiles(world, elements, { onLeftOut })` writes a world's download that holds a type this version does not know.** A group whose key is not one of the 22 element types is left out whole, `onLeftOut` is called once for it with `{ type, count }`, and the rest is written; its bodies are never read as another type. Without `onLeftOut` such a key is refused as before, and the message now says how to go on. `elements` that is a list, a number, null or missing is still refused either way. The page script's `OnlyWorlds.worldFolderFiles` takes it too, and the Python package's `write_folder` leaves out the same groups.
+
 ## [4.281.0] - 2026-12-25
 
 ### Added

@@ -58,6 +58,20 @@ test("it writes the package's bytes, and reads them back", () => {
   assert.equal(vm.runInContext("try { OnlyWorlds.readWorldFile(new Uint8Array(3)) } catch (e) { e instanceof OnlyWorlds.OwWorldFileError && e.reason }", box), 'not_openable');
 });
 
+test('worldFolderFiles on the page leaves a group under no element type out, and says so, as the package does', () => {
+  const { box } = page();
+  box.world = JSON.stringify(WORLD); box.elements = JSON.stringify({ starship: [{ id: 's-1' }, { id: 's-2' }], ...ELEMENTS });
+  const run = (options) => vm.runInContext(`(() => { const left = []; try {
+    const files = OnlyWorlds.worldFolderFiles(JSON.parse(world), JSON.parse(elements), ${options});
+    return { left: JSON.stringify(left), bytes: OnlyWorlds.writeWorldFile(files, 'teld') };
+  } catch (e) { return { refused: e instanceof TypeError && e.message }; } })()`, box);
+  const { left, bytes } = run('{ onLeftOut: (group) => left.push(group) }');
+  assert.equal(left, '[{"type":"starship","count":2}]');
+  assert.deepEqual(Buffer.from(bytes), Buffer.from(writeWorldFile(worldFolderFiles(WORLD, ELEMENTS), 'teld')));
+  assert.match(run('undefined').refused, /^worldFolderFiles: unknown element type "starship"\..* Pass onLeftOut to leave such a group out and write the rest\.$/);
+  assert.equal(run('{ onLeftout: () => {} }').refused, "worldFolderFiles: unknown option 'onLeftout'. The keys are onLeftOut.");
+});
+
 test('elementIdFor: one key, one id, the one Python makes', () => {
   // RFC 9562's own example, and uuid.uuid5(uuid.UUID(world), key) in Python 3.13.
   assert.equal(elementIdFor('6ba7b810-9dad-11d1-80b4-00c04fd430c8', 'www.example.com'), '2ed6657d-e927-568b-95e1-2665a8aea6a2');
