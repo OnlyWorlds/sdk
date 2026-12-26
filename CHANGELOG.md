@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.284.1] - 2026-12-26
+
+### Changed
+
+- The schema pin is `v0.34.1-dist.176`. No type and no field moved, and no answer of this package. The profile pages it carries now say that a house a Character owns or holds beside their home is a `Holding`, never a second `Home`, and that a message between members sent outside any room (`x_room_of` the word `letter`) is no line in the room.
+
 ## [4.284.0] - 2026-12-26
 
 ### Added
