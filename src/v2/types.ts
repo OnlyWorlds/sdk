@@ -1199,6 +1199,8 @@ export interface OwJoinPreview {
   note: string | null;
   /** A person's link only: the name of the Character the person would play once they join, when the link names one and joining now would set it. Null when the link names none, or when that Character has since been deleted, hidden or taken by someone else: joining then goes on as if the link named none. Read it again at every preview; show it as text, never as HTML. Absent on an AI's or a player's link. */
   character_name?: string | null;
+  /** An AI's link only: the name the link's maker gave the AI, to send back as redeemJoin's `agentName`. Null when they gave none: the AI then picks its own. Absent on a person's or a player's link. */
+  agent_name?: string | null;
   /** A glimpse of the world for a link whose role reads it (contributor or co-builder). Null for a guest's link, and so for every player's, and when no two things a visitor could see are linked. */
   glimpse: OwJoinGlimpse | null;
   /** A table only (a player link that works 2 to 50 times): how many times it works. Absent on a link for one. */
@@ -1221,7 +1223,7 @@ export interface OwWorldLink {
   /** `person`: accepted signed in, with acceptJoin. `agent`: redeemed by an AI agent at POST /join. `player`: redeemed with no account at POST /join, for a read key. */
   reader: 'person' | 'agent' | 'player';
   role: OwMemberRole;
-  /** The name the owner gave an AI link on the website, or empty. */
+  /** The name the link's maker gave the AI, or empty: previewJoin answers it as `agent_name`. */
   label: string;
   /** The name the link is signed with, or empty (the invite line then reads "Someone"). */
   inviter_name: string;

@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Added
+
+- **`previewJoin` answers `agent_name` on an AI's link**: the name the link's maker gave the AI, for it to join under (`redeemJoin(code, { agentName })`). It is `null` when they gave none, and absent on a person's or a player's link.
+
 ## [4.285.0] - 2026-12-26
 
 ### Added

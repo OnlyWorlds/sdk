@@ -944,7 +944,7 @@ export class OwV2Client {
    * Both are shown once, and the code is spent: a lost answer cannot be replayed (the owner
    * sees the row never used, and makes a new link). `name` (a player's, optional: the
    * Character's name or "Player" when left out) and `agentName` (an agent's, required for an
-   * agent code). Every bad code is the same 404 `not_found`; a person's code is redeemed with
+   * agent code: the preview's `agent_name` when the link gives one). Every bad code is the same 404 `not_found`; a person's code is redeemed with
    * acceptJoin instead.
    *
    * A table (a player code whose preview carries `max_uses`) seats one player
