@@ -8,6 +8,7 @@ earlier history lives in git log only.
 ### Added
 
 - **`previewJoin` answers `agent_name` on an AI's link**: the name the link's maker gave the AI, for it to join under (`redeemJoin(code, { agentName })`). It is `null` when they gave none, and absent on a person's or a player's link.
+- **`createWorldLink` takes `label`** (an AI's link): the AI's name, at most 80 characters, shown in the list of links and answered by `previewJoin`.
 
 ## [4.285.0] - 2026-12-26
 

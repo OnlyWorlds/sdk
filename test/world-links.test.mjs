@@ -82,6 +82,17 @@ test('createWorldLink: visit goes as visit, only when set', async () => {
   assert.equal(f.calls.length, 3, 'nothing sent for the refused call');
 });
 
+test('createWorldLink: label goes as label, only when set', async () => {
+  const f = fake(201, CREATED);
+  const c = new OwV2Client({ apiKey: 'ow_a_acct', fetch: f.fetch });
+  await c.createWorldLink('w1', { reader: 'agent', label: 'Wren the archivist' });
+  assert.deepEqual(JSON.parse(f.calls[0].init.body), { reader: 'agent', label: 'Wren the archivist' });
+  await c.createWorldLink('w1', { reader: 'agent' });
+  assert.deepEqual(JSON.parse(f.calls[1].init.body), { reader: 'agent' }, 'left out: no label key');
+  await assert.rejects(() => c.createWorldLink('w1', { reader: 'agent', agentName: 'x' }), /agentName/, 'redeemJoin\'s word is refused by name, never dropped');
+  assert.equal(f.calls.length, 2, 'nothing sent for the refused call');
+});
+
 test('createWorldLink: a table sends max_uses and characters in keel\'s spelling, the list in the order given', async () => {
   const f = fake(201, CREATED);
   const c = new OwV2Client({ apiKey: 'ow_a_acct', fetch: f.fetch });

@@ -1153,7 +1153,8 @@ export class OwV2Client {
    * characters, a tab included, and the characters that override or isolate text direction:
    * 422, param the field. `visit` (an AI link, since 4.230.0) to false: true makes the link a visit, a
    * seat that ends by itself 7 days after the AI joins (its key stops working then); a visit is a guest or
-   * a contributor, so with role `co_builder` it is refused. 201 with the code, shown in this answer only. Owner only: anyone else, and a world that doesn't exist, gets 404
+   * a contributor, so with role `co_builder` it is refused. `label` (an AI link, since 4.286.0): the AI's name, at most 80
+   * characters, shown in the list of links and to the AI, which joins under it (the preview's `agent_name`). 201 with the code, shown in this answer only. Owner only: anyone else, and a world that doesn't exist, gets 404
    * `not_found` (`err.isNotFound`). A world key is a TypeError before anything is sent.
    */
   async createWorldLink(
@@ -1171,9 +1172,10 @@ export class OwV2Client {
       landsOn?: 'site' | 'dashboard';
       note?: string;
       visit?: boolean;
+      label?: string;
     },
   ): Promise<OwCreatedWorldLink> {
-    only('createWorldLink', opts, ['reader', 'role', 'days', 'inviterName', 'withCharacter', 'character', 'preview', 'maxUses', 'characters', 'landsOn', 'note', 'visit']);
+    only('createWorldLink', opts, ['reader', 'role', 'days', 'inviterName', 'withCharacter', 'character', 'preview', 'maxUses', 'characters', 'landsOn', 'note', 'visit', 'label']);
     if (this.keyKind !== 'account') {
       throw new TypeError('createWorldLink needs an account token (ow_a_): only the world\'s owner makes links');
     }
@@ -1189,6 +1191,7 @@ export class OwV2Client {
     if (opts.landsOn !== undefined) body.lands_on = opts.landsOn;
     if (opts.note !== undefined) body.note = opts.note;
     if (opts.visit !== undefined) body.visit = opts.visit;
+    if (opts.label !== undefined) body.label = opts.label;
     return this.request('POST', `/account/worlds/${seg('worldId', worldId)}/links`, { body }) as Promise<OwCreatedWorldLink>;
   }
 
