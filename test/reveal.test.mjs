@@ -70,7 +70,7 @@ test('later names: from where the book tells them, each id its own list, and a n
   const named = (id, parent, name, more = {}) => tale(id, parent, null, { name, supertype: ' NAMED ', characters: ['stranger'], ...more });
   const rows = [
     tale('book', null, null), tale('c1', 'book', 1, { characters: ['stranger'] }), tale('c2', 'book', 2), tale('c3', 'book', 3),
-    named('n1', 'c2', 'Wren'), named('n2', 'c3', 'Captain Ashe', { protagonist: 'maid' }), named('n3', 'c3', 'Wren'),
+    named('n1', 'c2', 'Wren'), named('n2', 'c3', 'Marshal Ashe', { protagonist: 'maid' }), named('n3', 'c3', 'Wren'),
     named('n4', 'c2', '  '), named('n5', 'c2', 7), named('n6', 'c2', 'Two', { objects: ['ring'] }), named('n7', 'c2', 'None', { characters: [] }),
     named('n8', 'c3', 'The Gull', { characters: [], objects: ['__proto__'] }), person('stranger'), person('maid'),
   ];
@@ -78,9 +78,9 @@ test('later names: from where the book tells them, each id its own list, and a n
   assert.deepEqual(read.at('c1').called, {});
   assert.deepEqual(read.at('c2').called, { stranger: ['Wren'] });
   const last = read.at('c3').called;
-  assert.deepEqual(Object.entries(last), [['__proto__', ['The Gull']], ['stranger', ['Captain Ashe', 'Wren']]]);
+  assert.deepEqual(Object.entries(last), [['__proto__', ['The Gull']], ['stranger', ['Marshal Ashe', 'Wren']]]);
   last.stranger.push('x');
-  assert.deepEqual(read.at('c3').called.stranger, ['Captain Ashe', 'Wren']); // an answer is the caller's own
+  assert.deepEqual(read.at('c3').called.stranger, ['Marshal Ashe', 'Wren']); // an answer is the caller's own
   assert.deepEqual(reveal(rows.map((e) => (e.id === 'n1' ? { ...e, hidden: true } : e))).at('c2').called, {}); // one that is hidden tells nothing
 });
 
