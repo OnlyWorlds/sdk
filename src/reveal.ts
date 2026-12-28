@@ -37,6 +37,11 @@ export interface OwRevealed {
    * An id in a group may be nobody here. Each group is in code point order, and so are the groups, by their first id. Which name to show is the tool's own choice.
    */
   one: string[][];
+  /**
+   * What the book has called an element by now beside its own `name`: for each id with such a name, its later names, told by the Narratives with supertype `Named` that the reader stands at or has passed. An id without one is not a key.
+   * An id may be nobody here, and an element's own name is among them where a later telling gives it again. Ids and names are in code point order. Which name to show is the tool's own choice.
+   */
+  called: Record<string, string[]>;
   /** The links left out of `elements`, by from, field and to in code point order. */
   left_out: OwRevealLeftOut[];
   /** The met elements that are here, in the order given, each a copy, its lists of links too, without the links in `left_out`. The words in their fields are as written: a description is not cut. */
@@ -160,10 +165,18 @@ export function reveal(elements: readonly unknown[], opts: OwRevealOptions = {})
 
       const met = new Set(passed);
       const back = new Set<string>();
+      const names = new Map<string, Set<string>>();
       for (const n of passed) {
         const e = row(n);
         for (const [field] of LINK_FIELDS.get('narrative') ?? []) if (field !== 'parent_narrative') for (const to of idsIn(e[field])) met.add(to);
         if (typeof e.supertype === 'string' && fold(e.supertype) === 'taken back') for (const field of BACK_FIELDS) for (const to of idsIn(e[field])) back.add(to);
+        if (typeof e.supertype === 'string' && fold(e.supertype) === 'named' && typeof e.name === 'string' && fold(e.name) !== '') {
+          // the one element it names is the only id in its lists; a field that holds one (who tells it) names nobody
+          const named = new Set<string>();
+          for (const [field, many] of LINK_FIELDS.get('narrative') ?? []) if (many) for (const to of idsIn(e[field])) named.add(to);
+          const [to] = named;
+          if (to !== undefined && named.size === 1) names.set(to, (names.get(to) ?? new Set()).add(e.name));
+        }
       }
       for (const tie of [...met]) if (typeOf.get(tie) === 'relation' && held.has(tie)) for (const field of TIE_FIELDS) for (const to of idsIn(row(tie)[field])) met.add(to);
 
@@ -183,7 +196,7 @@ export function reveal(elements: readonly unknown[], opts: OwRevealOptions = {})
         cut.push(copy);
       }
       left.sort((a, b) => byCodePoint(a.from, b.from) || byCodePoint(a.field, b.field) || byCodePoint(a.to, b.to));
-      return { at: id, met: [...met].sort(byCodePoint), taken_back: [...back].sort(byCodePoint), one: joined(met, back), left_out: left, elements: cut };
+      return { at: id, met: [...met].sort(byCodePoint), taken_back: [...back].sort(byCodePoint), one: joined(met, back), called: Object.fromEntries([...names].sort(([a], [b]) => byCodePoint(a, b)).map(([to, all]) => [to, [...all].sort(byCodePoint)])), left_out: left, elements: cut };
     },
   };
 }

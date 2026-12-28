@@ -23,7 +23,7 @@ const book = () => [
   { type: 'relation', id: 'tie', name: 'A debt', actor: 'dan', characters: ['ada'], events: ['fire'] },
 ];
 
-test('the reveal profile\'s own cases: met, taken back, one person and left out at every place, as sets', () => {
+test('the reveal profile\'s own cases: met, taken back, one person, later names and left out at every place, as sets', () => {
   const { cases } = JSON.parse(readFileSync(new URL('../codegen/schema-dist/profiles/reveal.fixture.json', import.meta.url), 'utf8'));
   const set = (list) => [...new Set(list)].sort();
   const links = (list = []) => set(list.map(({ from, field, to }) => JSON.stringify([from, field, to])));
@@ -40,6 +40,8 @@ test('the reveal profile\'s own cases: met, taken back, one person and left out 
         assert.deepEqual(got.met, set(got.met));
         assert.deepEqual([got.met, got.taken_back, links(got.left_out)], [set(want.met), set(want.taken_back), links(want.left_out)]);
         assert.deepEqual(set(got.one.map((g) => JSON.stringify(g))), set((want.one ?? []).map((g) => JSON.stringify(set(g)))));
+        const names = (o = {}) => set(Object.entries(o).map(([id, l]) => JSON.stringify([id, set(l)])));
+        assert.deepEqual(names(got.called), names(want.called));
         // and the cut itself holds what it says: the met elements that are here, and no link that was left out
         assert.deepEqual(set(got.elements.map((e) => e.id)), set(c.elements.map((e) => e.id).filter((i) => want.met.includes(i))));
         for (const { from, field, to } of want.left_out ?? []) assert.ok(![got.elements.find((e) => e.id === from)[field]].flat().includes(to));
@@ -47,7 +49,7 @@ test('the reveal profile\'s own cases: met, taken back, one person and left out 
     }
   }
   assert.deepEqual(wrong, []);
-  assert.deepEqual([cases.length, asked, silent], [73, 328, 8]);
+  assert.deepEqual([cases.length, asked, silent], [89, 394, 8]);
 });
 
 test('the elements at a chapter: in the order given, a list without the links left out, a single one null, the rest as written', () => {
@@ -62,6 +64,24 @@ test('the elements at a chapter: in the order given, a list without the links le
   assert.deepEqual(next.elements.map((e) => e.id), ['c1', 'c2', 'ada', 'bo', 'tie']);
   assert.deepEqual(next.elements[2].friends, ['bo']);
   assert.deepEqual(next.elements[4].events, []);
+});
+
+test('later names: from where the book tells them, each id its own list, and a name or a list that is no name gives none', () => {
+  const named = (id, parent, name, more = {}) => tale(id, parent, null, { name, supertype: ' NAMED ', characters: ['stranger'], ...more });
+  const rows = [
+    tale('book', null, null), tale('c1', 'book', 1, { characters: ['stranger'] }), tale('c2', 'book', 2), tale('c3', 'book', 3),
+    named('n1', 'c2', 'Wren'), named('n2', 'c3', 'Captain Ashe', { protagonist: 'maid' }), named('n3', 'c3', 'Wren'),
+    named('n4', 'c2', '  '), named('n5', 'c2', 7), named('n6', 'c2', 'Two', { objects: ['ring'] }), named('n7', 'c2', 'None', { characters: [] }),
+    named('n8', 'c3', 'The Gull', { characters: [], objects: ['__proto__'] }), person('stranger'), person('maid'),
+  ];
+  const read = reveal(rows);
+  assert.deepEqual(read.at('c1').called, {});
+  assert.deepEqual(read.at('c2').called, { stranger: ['Wren'] });
+  const last = read.at('c3').called;
+  assert.deepEqual(Object.entries(last), [['__proto__', ['The Gull']], ['stranger', ['Captain Ashe', 'Wren']]]);
+  last.stranger.push('x');
+  assert.deepEqual(read.at('c3').called.stranger, ['Captain Ashe', 'Wren']); // an answer is the caller's own
+  assert.deepEqual(reveal(rows.map((e) => (e.id === 'n1' ? { ...e, hidden: true } : e))).at('c2').called, {}); // one that is hidden tells nothing
 });
 
 test('one person under several names: from the chapter that joins them, one with the other, until the joining is taken back', () => {
