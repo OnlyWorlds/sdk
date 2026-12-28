@@ -23,7 +23,7 @@ const book = () => [
   { type: 'relation', id: 'tie', name: 'A debt', actor: 'dan', characters: ['ada'], events: ['fire'] },
 ];
 
-test('the reveal profile\'s own cases: met, taken back and left out at every place, as sets', () => {
+test('the reveal profile\'s own cases: met, taken back, one person and left out at every place, as sets', () => {
   const { cases } = JSON.parse(readFileSync(new URL('../codegen/schema-dist/profiles/reveal.fixture.json', import.meta.url), 'utf8'));
   const set = (list) => [...new Set(list)].sort();
   const links = (list = []) => set(list.map(({ from, field, to }) => JSON.stringify([from, field, to])));
@@ -39,6 +39,7 @@ test('the reveal profile\'s own cases: met, taken back and left out at every pla
         assert.equal(got.at, want.at);
         assert.deepEqual(got.met, set(got.met));
         assert.deepEqual([got.met, got.taken_back, links(got.left_out)], [set(want.met), set(want.taken_back), links(want.left_out)]);
+        assert.deepEqual(set(got.one.map((g) => JSON.stringify(g))), set((want.one ?? []).map((g) => JSON.stringify(set(g)))));
         // and the cut itself holds what it says: the met elements that are here, and no link that was left out
         assert.deepEqual(set(got.elements.map((e) => e.id)), set(c.elements.map((e) => e.id).filter((i) => want.met.includes(i))));
         for (const { from, field, to } of want.left_out ?? []) assert.ok(![got.elements.find((e) => e.id === from)[field]].flat().includes(to));
@@ -61,6 +62,23 @@ test('the elements at a chapter: in the order given, a list without the links le
   assert.deepEqual(next.elements.map((e) => e.id), ['c1', 'c2', 'ada', 'bo', 'tie']);
   assert.deepEqual(next.elements[2].friends, ['bo']);
   assert.deepEqual(next.elements[4].events, []);
+});
+
+test('one person under several names: from the chapter that joins them, one with the other, until the joining is taken back', () => {
+  const same = (id, actor, characters, more = {}) => ({ type: 'relation', id, name: id, supertype: 'Same person', actor, characters, ...more });
+  const rows = [
+    tale('book', null, null), tale('c1', 'book', 1, { characters: ['priest', 'lord', 'maid'] }),
+    tale('c2', 'book', 2, { relations: ['r1'] }), tale('c3', 'book', 3, { relations: ['r2', 'r3'] }), tale('c4', 'book', 4, { relations: ['r4', 'r5'] }),
+    tale('back', 'c4', null, { supertype: 'Taken back', relations: ['r3'] }),
+    person('priest'), person('lord'), person('count'), person('maid'), person('spy'),
+    same('r1', 'abbot', ['priest']), // the abbot is nobody here, and is one with the priest
+    same('r2', 'count', ['abbot', 'lord', 'count']), same('r3', 'spy', ['maid']), same('r4', null, 'maid'), same('r5', 'maid', ['cook'], { supertype: 'Sisters' }),
+  ];
+  const read = reveal(rows);
+  assert.deepEqual(['c1', 'c2', 'c3', 'c4'].map((id) => read.at(id).one), [
+    [], [['abbot', 'priest']], [['abbot', 'count', 'lord', 'priest'], ['maid', 'spy']], [['abbot', 'count', 'lord', 'priest']],
+  ]);
+  assert.deepEqual(reveal(rows.map((r) => (r.id === 'r2' ? { ...r, hidden: true } : r))).at('c3').one, [['abbot', 'priest'], ['maid', 'spy']]); // met, and not here to be read
 });
 
 test('what carries the hidden mark or is still proposed is read when asked for, a room element never', () => {
