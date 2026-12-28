@@ -34,7 +34,7 @@ export interface OwRevealed {
   taken_back: string[];
   /**
    * Who is one person by now under several names: groups of two or more ids, joined by the Relations with supertype `Same person` that are met, here and not taken back. Empty where nobody is.
-   * An id in a group may be nobody here. Each group is in code point order, and so are the groups, by their first id. The Relation's `actor`, where there is one, is the one the book goes on with.
+   * An id in a group may be nobody here. Each group is in code point order, and so are the groups, by their first id. Which name to show is the tool's own choice.
    */
   one: string[][];
   /** The links left out of `elements`, by from, field and to in code point order. */

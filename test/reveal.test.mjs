@@ -78,6 +78,9 @@ test('one person under several names: from the chapter that joins them, one with
   assert.deepEqual(['c1', 'c2', 'c3', 'c4'].map((id) => read.at(id).one), [
     [], [['abbot', 'priest']], [['abbot', 'count', 'lord', 'priest'], ['maid', 'spy']], [['abbot', 'count', 'lord', 'priest']],
   ]);
+  // an empty actor names nobody, so two joinings that leave it empty do not meet in it
+  assert.deepEqual(reveal(rows.map((r) => (r.id === 'r1' || r.id === 'r3' ? { ...r, actor: '', characters: [...r.characters, `${r.id}-other`] } : r))).at('c3').one,
+    [['abbot', 'count', 'lord'], ['maid', 'r3-other'], ['priest', 'r1-other']]);
   assert.deepEqual(reveal(rows.map((r) => (r.id === 'r2' ? { ...r, hidden: true } : r))).at('c3').one, [['abbot', 'priest'], ['maid', 'spy']]); // met, and not here to be read
 });
 
