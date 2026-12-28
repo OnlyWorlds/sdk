@@ -116,12 +116,12 @@ export function narrativeFieldFor(type: string): string | undefined {
 
 // --- names and keys -----------------------------------------------------------------
 
-const CAMEL = /(?<=[a-z0-9])(?=[A-Z])/g;
+const CAMEL = /([a-z0-9])(?=[A-Z])/g;
 const SEPARATORS = new RegExp(`[${PY_SPACE}-]+`, 'g');
 
 /** A key lowercased, camelCase and whitespace runs as underscores: the name a field is compared to. */
 export function normKey(name: string): string {
-  return strip(name).replace(CAMEL, '_').toLowerCase().replace(SEPARATORS, '_');
+  return strip(name).replace(CAMEL, '$1_').toLowerCase().replace(SEPARATORS, '_');
 }
 
 /** A value with nothing in it: null, `""`, `[]`, `{}`. */

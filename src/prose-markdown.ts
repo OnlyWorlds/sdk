@@ -487,11 +487,11 @@ function unescapePunct(label: string): string {
   return out;
 }
 
-/** Emphasis at a word's edge: no letter, digit or underscore on the outer side of either run. */
-const UNDER_STRONG_RE = /(?<![\p{L}\p{N}_])__([^_]+?)__(?![\p{L}\p{N}_])/gu;
-const UNDER_EM_RE = /(?<![\p{L}\p{N}_])_([^_\n]+?)_(?![\p{L}\p{N}_])/gu;
+/** Emphasis at a word's edge: no letter, digit or underscore on the outer side of either run. The first group is the character before, put back as it was: Safari before 16.4 can't read a lookbehind. */
+const UNDER_STRONG_RE = /(^|[^\p{L}\p{N}_])__([^_]+?)__(?![\p{L}\p{N}_])/gu;
+const UNDER_EM_RE = /(^|[^\p{L}\p{N}_])_([^_\n]+?)_(?![\p{L}\p{N}_])/gu;
 const STAR_STRONG_RE = /\*\*([^*]+?)\*\*/g;
-const STAR_EM_RE = /(?<!\*)\*([^*\n]+?)\*(?!\*)/g;
+const STAR_EM_RE = /(^|[^*])\*([^*\n]+?)\*(?!\*)/g;
 const STRIKE_RE = /~~([^~]+?)~~/g;
 
 /**
@@ -528,9 +528,9 @@ function renderInline(text: string, opts: MarkdownDrawOptions, breaks: boolean):
   s += scanText(text.slice(last), hold, breaks);
 
   s = s.replace(STAR_STRONG_RE, '<strong>$1</strong>');
-  s = s.replace(UNDER_STRONG_RE, '<strong>$1</strong>');
-  s = s.replace(STAR_EM_RE, '<em>$1</em>');
-  s = s.replace(UNDER_EM_RE, '<em>$1</em>');
+  s = s.replace(UNDER_STRONG_RE, '$1<strong>$2</strong>');
+  s = s.replace(STAR_EM_RE, '$1<em>$2</em>');
+  s = s.replace(UNDER_EM_RE, '$1<em>$2</em>');
   s = s.replace(STAR_STRONG_RE, '<strong>$1</strong>');
   s = s.replace(STRIKE_RE, '<del>$1</del>');
 

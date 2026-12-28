@@ -9,6 +9,10 @@ earlier history lives in git log only.
 
 - **`reveal(...).at(id)` says what the book has called an element by now** (the [reveal profile](https://github.com/OnlyWorlds/schema-dist/blob/main/profiles/reveal.md)). A Narrative with supertype `Named`, inside the chapter that tells it, gives a later name to the one element its lists link. The answer's `called` holds the later names by id, an empty object where there are none; an element's own `name` stays as it is, and which one you show is yours to choose.
 
+### Fixed
+
+- **What a page loads holds no lookbehind any more**, the plain script `dist/world-file.global.js` included. Safari before 16.4 can't read that kind of pattern, and it then loads nothing of the file that holds one. The four are written another way, with the same answers. `./convert` still has two.
+
 ## [4.287.0] - 2026-12-28
 
 ### Added

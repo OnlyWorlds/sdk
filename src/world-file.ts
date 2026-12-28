@@ -164,7 +164,7 @@ const BAD_CHAR = /[<>:"|?*\p{Cc}]/u;
 
 // Half of a surrogate pair, alone: a name that is not well-formed Unicode, which no archive name (UTF-8) can carry;
 // written out it would become another name (U+FFFD). Not `isWellFormed`, which Node 18 lacks.
-const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
 /**
  * OW-22 for one segment: why it would not land on every disk, or null. The words name no segment, so the

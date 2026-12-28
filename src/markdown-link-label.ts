@@ -54,7 +54,7 @@ export interface MarkdownLink {
  * so "John (the younger)" is written as it always was, for every reader of a story.
  */
 export function escapeLinkLabel(label: string): string {
-  return label.replace(/[\\[\]<]|(?<=\])\(/g, '\\$&');
+  return label.replace(/\]\(|[\\[\]<]/g, (m) => (m === '](' ? '\\]\\(' : `\\${m}`));
 }
 
 /** A label as a reader draws it: `\[`, `\]`, `\(`, `\)`, `\<` and `\\` read as the character; every other backslash stays. */
