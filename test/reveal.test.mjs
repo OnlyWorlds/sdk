@@ -47,7 +47,7 @@ test('the reveal profile\'s own cases: met, taken back, one person and left out 
     }
   }
   assert.deepEqual(wrong, []);
-  assert.deepEqual([cases.length, asked, silent], [58, 275, 8]);
+  assert.deepEqual([cases.length, asked, silent], [73, 328, 8]);
 });
 
 test('the elements at a chapter: in the order given, a list without the links left out, a single one null, the rest as written', () => {
