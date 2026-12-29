@@ -365,6 +365,9 @@ async function main() {
   await tool('get_me', 'get_me', {});
   await tool('get_me world=<its id>', 'get_me', { world: practice.world_id.toUpperCase() });
   await tool('get_me world=<another>', 'get_me', { world: OTHER_WORLD }, { expectError: true });
+  await tool('get_world', 'get_world', {});
+  await tool('get_world world=<its id>', 'get_world', { world: practice.world_id });
+  await tool('get_world world=<another>', 'get_world', { world: OTHER_WORLD }, { expectError: true });
   const type = busiest;
   await tool(`list_elements ${type}`, 'list_elements', { type });
   for (const t of ELEMENT_TYPES.filter((t) => t !== type && all[t].length)) await tool(`list_elements ${t}`, 'list_elements', { type: t });

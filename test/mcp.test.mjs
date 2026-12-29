@@ -71,7 +71,7 @@ const names = (page) => page.data.map((e) => e.name);
 
 test('tools/list, resources and templates: the door\'s read tools, with one sentence each and no word of public worlds', () => {
   const mcp = folderMcpTools([{ entries: harbour() }]);
-  assert.deepEqual(mcp.tools.map((t) => t.name), ['list_element_types', 'get_element_schema', 'search_schema', 'list_worlds', 'get_me', 'list_elements', 'count_elements', 'get_element', 'search_elements']);
+  assert.deepEqual(mcp.tools.map((t) => t.name), ['list_element_types', 'get_element_schema', 'search_schema', 'list_worlds', 'get_me', 'get_world', 'list_elements', 'count_elements', 'get_element', 'search_elements']);
   for (const t of mcp.tools) {
     const served = door.tools.find((d) => d.name === t.name);
     assert.deepEqual(Object.keys(t), ['name', 'description', 'inputSchema', 'outputSchema', 'annotations']);
@@ -126,7 +126,7 @@ test('tool descriptions: each fits the 4,096 characters a client keeps, or is na
 
 test('a tool the folder does not answer is a tool the door does not have', async () => {
   const mcp = folderMcpTools([{ entries: harbour() }]);
-  for (const name of ['get_changes', 'get_draught', 'list_files', 'read_file', 'create_element', 'nope']) {
+  for (const name of ['get_changes', 'get_draught', 'list_members', 'list_proposals', 'withdraw_proposal', 'list_files', 'read_file', 'create_element', 'nope']) {
     assert.equal(await refused(mcp, name, {}), `Unknown tool: '${name}'`);
   }
 });
@@ -444,6 +444,47 @@ test('search_elements: the platform\'s search less the room, the aids and the pr
   assert.equal(await refused(mcp, 'search_elements', { query: '  ' }), envelope('query is required: 2 to 200 characters.', 'query'));
   assert.equal(await refused(mcp, 'search_elements', { query: '--' }), envelope('query must hold at least one word (letters or digits).', 'query'));
   assert.match(await refused(mcp, 'search_elements', { query: 'ab', type: 'bogus' }), /^\{"error": \{"message": "Unknown type 'bogus'\. Types: ability, collective, character, /);
+});
+
+test('a hidden element says so in a search and in the world index, as it does in its own body', async () => {
+  const mcp = folderMcpTools([{ entries: [
+    ...harbour(),
+    file('elements/character/quill.json', { id: id(90), type: 'character', name: 'Quill Copper', hidden: true, created_at: '2026-01-06T00:00:00+00:00' }),
+    file('elements/character/rook.json', { id: id(91), type: 'character', name: 'Rook Copper', hidden: true, x_review_proposed: { by: 'an AI seat' }, created_at: '2026-01-07T00:00:00+00:00' }),
+    file('elements/character/sile.json', { id: id(92), type: 'character', name: 'Sile Copper', hidden: 'yes', created_at: '2026-01-08T00:00:00+00:00' }),
+  ] }]);
+  const found = await ok(mcp, 'search_elements', { query: 'copper', type: 'character' });
+  // Only `true` is the mark, and only a hidden hit has the key.
+  assert.deepEqual(found.results.map((r) => [r.name, r.hidden]), [['Ada Copper', undefined], ['Quill Copper', true], ['Sile Copper', undefined]]);
+  assert.equal(found.results.filter((r) => 'hidden' in r).length, 1);
+  assert.equal(Object.keys(found.results[1]).at(-1), 'hidden');
+  const every = await ok(mcp, 'search_elements', { query: 'copper', type: 'character', include_proposed: true });
+  assert.deepEqual(Object.keys(every.results.find((r) => r.name === 'Rook Copper')).slice(-2), ['x_review_proposed', 'hidden']);
+  const index = JSON.parse((await mcp.readResource('onlyworlds://world')).contents[0].text);
+  const rows = index.types.character.elements;
+  assert.deepEqual(rows.find((r) => r.name === 'Quill Copper'), { id: id(90), name: 'Quill Copper', hidden: true });
+  assert.equal(rows.filter((r) => 'hidden' in r).length, 1);
+  assert.equal((await ok(mcp, 'get_element', { type: 'character', id: id(90) })).hidden, true);
+});
+
+test('get_world: the world as GET /world serves it, its counts with it', async () => {
+  const entries = [...harbour().slice(1), file('world.json', { id: W, name: 'Harbour', description: 'A small port.', time_current: 1200, time_basic_unit: 'Year', time_format_names: ['Year', 'Day'], time_format_equivalents: [1, 360], api: { key: 'never read' } })];
+  const mcp = folderMcpTools([{ entries }]);
+  const world = await ok(mcp, 'get_world', {});
+  const { counts, ...rest } = world;
+  assert.deepEqual(rest, { id: W, name: 'Harbour', description: 'A small port.', time_format_names: ['Year', 'Day'], time_format_equivalents: [1, 360], time_basic_unit: 'Year', time_range_current: 1200 });
+  assert.equal(counts.total, 13);
+  assert.equal(counts.types.character, 8);
+  assert.equal(Object.keys(counts.types).length, 22);
+  // Named by its id or its name; anything else is refused, and so is an argument it does not take.
+  assert.deepEqual(await ok(mcp, 'get_world', { world: W.toUpperCase() }), world);
+  assert.deepEqual(await ok(mcp, 'get_world', { world: 'harbour' }), world);
+  assert.match(await refused(mcp, 'get_world', { world: id(999) }), /No world served here is named/);
+  assert.match(await refused(mcp, 'get_world', { bogus: 1 }), /^1 validation error for call\[get_world\]\nbogus\n/);
+  // Two worlds served: a call that names none is refused with the rows to choose from.
+  const two = folderMcpTools([{ entries }, { entries: [file('world.json', { id: id(500), name: 'Elsewhere' })] }]);
+  assert.match(await refused(two, 'get_world', {}), /More than one world is served here: name one as world/);
+  assert.equal((await ok(two, 'get_world', { world: 'Elsewhere' })).name, 'Elsewhere');
 });
 
 test('room_left_out and proposed_left_out never hold the same element, and every tool that lists gives the same two numbers', async () => {

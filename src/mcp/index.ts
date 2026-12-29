@@ -16,7 +16,7 @@
  * ```
  *
  * The tools are the door's read tools a folder can answer, by the door's names, parameters and
- * answers: `list_element_types`, `get_element_schema`, `search_schema`, `list_worlds`, `get_me`,
+ * answers: `list_element_types`, `get_element_schema`, `search_schema`, `list_worlds`, `get_me`, `get_world`,
  * `list_elements`, `count_elements`, `get_element` and `search_elements`; the resources `onlyworlds://schema` and
  * `onlyworlds://world`, the templates `onlyworlds://schema/{type}` and
  * `onlyworlds://element/{type}/{id}`. What a folder cannot answer (`get_changes`, `get_draught`,
@@ -45,7 +45,7 @@ import {
 } from '../folder/serve';
 import { brokenCount, checkArgs } from './args';
 import { ADDRESS_MAX, cut } from '../folder/quoted';
-import { addDateLabels, namedCalendarId } from './date-labels';
+import { addDateLabels, addWorldLabels, namedCalendarId } from './date-labels';
 import { cutRepr, pyDumps, pyStrRepr } from './py';
 import doorJson from './door.json';
 
@@ -558,20 +558,32 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
    * World's `x_calendar` read through the client, then the element it names, in any of the 22 types.
    */
   const labelled = async (w: Held, items: ReadonlyArray<readonly [string, Body]>): Promise<void> => {
-    await addDateLabels(items.map(([type, b]) => [DOOR.element_schemas[type].integer, b] as const), async () => {
-      const named = namedCalendarId((await through(() => w.client.getWorld())) as unknown as Body);
-      if (named === null) return null;
-      for (const type of ['construct', ...TYPE_SLUGS.filter((t) => t !== 'construct')]) {
-        try {
-          return (await w.client.get(type, named)) as unknown as Body;
-        } catch (e) {
-          if (isApiError(e) && e.status === 404) continue;
-          if (isApiError(e)) throw new Refusal(refusalText(e.detail, e.retryAfter));
-          throw e;
-        }
+    await addDateLabels(items.map(([type, b]) => [DOOR.element_schemas[type].integer, b] as const),
+      async () => calendarNamedBy(w, (await through(() => w.client.getWorld())) as unknown as Body));
+  };
+
+  /** The element whose id a World's body names in `x_calendar`, in any of the 22 types; null when it names none, or none is there. */
+  const calendarNamedBy = async (w: Held, world: Body): Promise<Body | null> => {
+    const named = namedCalendarId(world);
+    if (named === null) return null;
+    for (const type of ['construct', ...TYPE_SLUGS.filter((t) => t !== 'construct')]) {
+      try {
+        return (await w.client.get(type, named)) as unknown as Body;
+      } catch (e) {
+        if (isApiError(e) && e.status === 404) continue;
+        if (isApiError(e)) throw new Refusal(refusalText(e.detail, e.retryAfter));
+        throw e;
       }
-      return null;
-    });
+    }
+    return null;
+  };
+
+  /** get_world (server change 852): GET /world's body, then the words of its own dates, as the door adds them after the route's. */
+  const getWorld = async (a: Record<string, unknown>): Promise<Body> => {
+    const w = await worldFor(a.world);
+    const body = { ...((await through(() => w.client.getWorld())) as unknown as Body) };
+    await addWorldLabels(body, () => calendarNamedBy(w, body));
+    return body;
   };
 
   /**
@@ -772,6 +784,8 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
       const row = searchRow(hit, ask);
       // The kept row says it is proposed (a stub shows no mark).
       if (hit.body.known_of !== true && handsOnAsProposed(hit.body)) row[PROPOSED_MARK] = hit.body[PROPOSED_MARK];
+      // And that it is hidden, last, as the door's search has said since server change 848.
+      if (hit.body.hidden === true) row.hidden = true;
       return row;
     });
     return { query: ask.text, results, count: results.length, truncated: hits.length > ask.limit, ...leftOut };
@@ -790,7 +804,7 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
       roomLeftOut += one.roomLeftOut;
       if (!rows.length) continue;
       rows.sort((x, y) => collator.compare(sortText(x.name), sortText(y.name)) || byCodePoint(sortText(x.name), sortText(y.name)) || byCodePoint(String(x.id), String(y.id)));
-      types[type] = { elements: rows.slice(0, INDEX_PER_TYPE).map((b) => ({ id: String(b.id), name: b.name })), has_more: rows.length > INDEX_PER_TYPE };
+      types[type] = { elements: rows.slice(0, INDEX_PER_TYPE).map((b) => ({ id: String(b.id), name: b.name, ...(b.hidden === true ? { hidden: true } : {}) })), has_more: rows.length > INDEX_PER_TYPE };
     }
     return { world: { id: w.id, name: w.name }, types, limit_per_type: INDEX_PER_TYPE, proposed_left_out: proposedLeftOut, room_left_out: roomLeftOut };
   };
@@ -801,6 +815,7 @@ export function folderMcpTools(worlds: readonly OwMcpWorld[], opts: OwMcpToolsOp
     search_schema: (a) => searchSchema(a.query as string),
     list_worlds: () => listWorlds(),
     get_me: getMe,
+    get_world: getWorld,
     list_elements: listElements,
     count_elements: countElements,
     get_element: getElement,

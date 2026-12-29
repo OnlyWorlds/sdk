@@ -1,11 +1,12 @@
 /**
  * A date with the world's calendar's words, as the hosted door gives it on `get_element` and
- * `list_elements` (the server's `mcp_server/date_labels.py`, live since 2026-11-26): `date_labels`, an object of
- * field name to words, the last key of a body that has one, only where the World names its calendar
- * in `x_calendar`.
+ * `list_elements` (the server's `mcp_server/date_labels.py`, live since 2026-11-26) and on `get_world` (since
+ * 2026-12-29): `date_labels`, an object of field name to words, the last key of a body that has one, only
+ * where the World names its calendar in `x_calendar`.
  *
  * - The fields: a whole-number field of the body's type named `date` or ending in `_date`, in the
- *   door's own order of its integer fields. A body with no label has no key.
+ *   door's own order of its integer fields. A body with no label has no key. The World's own body has
+ *   its three points in time (WORLD_DATES), a now of 0 left without words: it says that no moment is set.
  * - The calendar: the element whose id the World's `x_calendar` holds as an id is written
  *   (lowercase, hyphenated, whole), in any of the 22 types; none when it is not found, carries no
  *   calendar, is proposed and undecided, or is a Read mark (a reader's own fact, never the world's
@@ -44,22 +45,37 @@ export function dateFields(integerFields: readonly string[]): string[] {
   return integerFields.filter((f) => f === 'date' || f.endsWith('_date'));
 }
 
+/** The World's own points in time, in the door's order (the server's WORLD_DATES). */
+const WORLD_DATES = ['time_range_current', 'time_range_min', 'time_range_max'];
+
 /** The id the World's `x_calendar` names, when it is written as an id; else null. */
 export function namedCalendarId(world: Body): string | null {
   const v = Object.prototype.hasOwnProperty.call(world, 'x_calendar') ? world.x_calendar : undefined;
   return typeof v === 'string' && WRITTEN_ID.test(v) ? v : null;
 }
 
-/**
- * Give each body of `items` ((integer fields of its type, body) pairs) its `date_labels`, in place.
- * `calendarOf` is asked once, and only when the answer holds a date to label: it answers the element
- * the World names (or null). A raise from the calendar's reading leaves every body as it was.
- */
+/** Give each body of `items` ((integer fields of its type, body) pairs) its `date_labels`, in place, as `label` does. */
 export async function addDateLabels(
   items: ReadonlyArray<readonly [readonly string[], Body]>,
   calendarOf: () => Promise<Body | null>,
 ): Promise<void> {
-  const fields = items.map(([ints, body]) => [dateFields(ints), body] as const);
+  await label(items.map(([ints, body]) => [dateFields(ints), body] as const), calendarOf);
+}
+
+/** The same for the World's own body, as `GET /world` serves it. A now of 0 gets no words; 0 is a real step in the other two. */
+export async function addWorldLabels(world: Body, calendarOf: () => Promise<Body | null>): Promise<void> {
+  await label([[WORLD_DATES.filter((f) => f !== 'time_range_current' || world[f] !== 0), world]], calendarOf);
+}
+
+/**
+ * Give each body of `fields` ((its date fields, body) pairs) its `date_labels`, in place.
+ * `calendarOf` is asked once, and only when the answer holds a date to label: it answers the element
+ * the World names (or null). A raise from the calendar's reading leaves every body as it was.
+ */
+async function label(
+  fields: ReadonlyArray<readonly [readonly string[], Body]>,
+  calendarOf: () => Promise<Body | null>,
+): Promise<void> {
   const dates = new Set<number>();
   for (const [fs, body] of fields) for (const f of fs) if (whole(body[f])) dates.add(body[f] as number);
   if (dates.size === 0 || dates.size > DATES_MAX) return;

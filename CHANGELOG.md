@@ -5,6 +5,21 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.289.0] - 2026-12-29
+
+### Added
+
+- **The tools of `@onlyworlds/sdk/mcp` say what year it is in a world**: `get_world`, as the MCP server has it since the same day. It answers the world as `GET /world` does, with how many elements each type has, and where the World names its calendar in `x_calendar`, `date_labels` says its now and the two ends of its time in that calendar's words. The server's other three new tools (`list_members`, `list_proposals`, `withdraw_proposal`) ask about an account, which a folder doesn't hold, so they are not offered.
+
+### Changed
+
+- The other tools of `@onlyworlds/sdk/mcp` carry the server's words of the day: `get_me` points to `get_world` for the year, the calendar and the units.
+- The list of tools is the public one at 2f0a075: Draw joins it.
+
+### Fixed
+
+- **A hidden element says so in every answer of `@onlyworlds/sdk/mcp`.** `search_elements` and the resource `onlyworlds://world` gave it without `hidden: true`, which `list_elements` and `get_element` carry and the server's search says too. An AI that ran a game from a folder could read a secret there and not know that the players mustn't hear it.
+
 ## [4.288.0] - 2026-12-28
 
 ### Added

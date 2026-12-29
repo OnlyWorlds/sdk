@@ -113,3 +113,27 @@ test('search_elements and count_elements are not labelled', async () => {
   const found = await call(world(), 'search_elements', { query: 'Landing' });
   assert.equal(JSON.stringify(found).includes('date_labels'), false);
 });
+
+/** `world()` with these keys beside the World's own. */
+const dated = (extra, opts) => world(opts).map((f) => (f.path === 'world.json' ? file('world.json', { ...JSON.parse(new TextDecoder().decode(f.data)), ...extra }) : f));
+
+test('get_world: its three points in time in the calendar\'s words, the last key, a now of 0 left without', async () => {
+  const w = await call(dated({ time_current: 1, time_range_min: 0, time_range_max: 1 }), 'get_world', {});
+  assert.deepEqual(w.date_labels, { time_range_current: ONE, time_range_min: ZERO, time_range_max: ONE });
+  assert.deepEqual(Object.keys(w.date_labels), ['time_range_current', 'time_range_min', 'time_range_max']);
+  assert.equal(Object.keys(w).at(-1), 'date_labels');
+  assert.equal(w.time_range_current, 1, 'the number itself is served as it was');
+  // 0 says that no moment is set, while in the other two it is a step like any.
+  const unset = await call(dated({ time_current: 0, time_range_min: 0 }), 'get_world', {});
+  assert.deepEqual(unset.date_labels, { time_range_min: ZERO });
+  assert.equal('date_labels' in (await call(dated({ time_current: 0 }), 'get_world', {})), false);
+});
+
+test('get_world: no words with no date, no calendar named, or a calendar that may not speak', async () => {
+  const none = async (entries, why) => assert.equal('date_labels' in (await call(entries, 'get_world', {})), false, why);
+  await none(world(), 'the World holds no point in time');
+  await none(dated({ time_current: 1 }, { named: undefined }), 'the World names no calendar');
+  await none(dated({ time_current: 1 }, { named: id(99) }), 'the element it names is not there');
+  await none(dated({ time_current: 1.5 }), 'a date that is no whole number');
+  await none(dated({ time_current: 1 }, { calExtra: { x_review_proposed: { by: 'an AI seat' } } }), 'a proposed calendar');
+});
