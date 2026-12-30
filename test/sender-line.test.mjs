@@ -14,8 +14,8 @@ const { names, members, cases } = JSON.parse(bytes.toString('utf8'));
 const membersOf = (c) => ('members' in c ? c.members : members);
 
 test('the cases file is the pinned bytes, the ones the Python package runs', () => {
-  assert.equal(createHash('sha256').update(bytes).digest('hex'), 'd81d5235652319f78d628bf4ab35a28309e8f2a11a5fad3812a7bd878717c9ed');
-  assert.equal(cases.length, 84);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), 'db6bb13cc192fec5ceae17772960aa026e906bc54d5cf8db3959c461ee48b247');
+  assert.equal(cases.length, 91);
 });
 
 for (const c of cases) {

@@ -394,12 +394,14 @@ const TERMINAL_ESCAPE = /(?:\x1b\]|\x9d)[^\x07\x18\x1a\x1b\x80-\x9f]*(?:\x07|\x1
 const UNSHOWN = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 const LONE_SURROGATE = /[\ud800-\udfff]/gu;
 /** The double quotation marks the message profile takes out of a name that stands between two of them. */
-const QUOTATION_MARKS = /["\u201c\u201d\u201e\u201f\u2033\uff02\u301d\u301e]/g;
+const QUOTATION_MARKS = /["\u201c\u201d\u201e\u201f\u2033\uff02\u301d-\u301f]/g;
 
 /** A text cleaned for a line. Half a character (a lone surrogate) is shown as U+FFFD, first, so no two halves meet. */
 const cleaned = (text: string): string => text.replace(LONE_SURROGATE, '\ufffd').replace(TERMINAL_ESCAPE, '').replace(UNSHOWN, '');
-/** The text, or null when nothing but White_Space is left of it. */
-const unlessBlank = (text: string): string | null => (trimWhiteSpace(text) === '' ? null : text);
+/** The characters of no width that alone make no name; beside anything else they stay. */
+const NO_WIDTH = /[\u200b\u200c\u200d\u2060\ufeff]/g;
+/** The text, or null when a person would see nothing: only White_Space and characters of no width are left of it. */
+const unlessBlank = (text: string): string | null => (trimWhiteSpace(text.replace(NO_WIDTH, '')) === '' ? null : text);
 
 /**
  * Who a message is from, in words, as a list of pieces in reading order: what `senderStatus` answers, said the way
@@ -416,7 +418,8 @@ const unlessBlank = (text: string): string | null => (trimWhiteSpace(text) === '
  *
  * A name on the members list was typed by its maker, so it is a piece of its own (`name`), between quotation marks that
  * are ours. It is cleaned first: terminal escapes, control characters, line breaks, direction characters and the
- * double quotation marks it holds are gone, and a name with nothing left but spaces is shown as none. It is never cut.
+ * double quotation marks it holds are gone, and a name with nothing left but spaces and characters of no width is shown as none.
+ * It is never cut.
  *
  * ```ts
  * const line = senderLine(message, await client.members());
