@@ -220,7 +220,11 @@ had beside its `V2ElementType` alias) is not in 4.x — it was removed at 4.0.0 
   "to whom" with `isAddressedTo(msg, characterId)` (an empty `characters` is everyone unless
   `x_served_trimmed` names `characters`; with no credential, never assert everyone:
   `isToEveryone(msg, { keyless: true })`), "from" with `senderStatus(msg, members)` (`verified`,
-  `mismatch`, `unverifiable` or `unseen`; only `verified` is a proved sender), an edit with
+  `mismatch`, `unverifiable` or `unseen`; only `verified` is a proved sender; `reason` says why an
+  `unverifiable` one is not). Do not write the words yourself: `senderLine(msg, members)` gives them as
+  pieces (`text`, a `seat`'s name, a `character`'s id to draw your own way), and
+  `senderSentence(line, id => names.get(id))` as one sentence. A list that shows no Character for the
+  author may be hiding one, so never say the author has none. Read an edit with
   `editedBy(msg, members)`, and unread with `unreadFor(messages, me, readMarkOf(relations, me,
   members), members)` (read with no credential, `readMarkOf(..., { keyless: true })` is null: no mark
   counts there): on the wire only a verified sender makes a message your own, so without

@@ -127,8 +127,8 @@ test('the documented calls compile against the built types: bodies and member ro
     const dist = fileURLToPath(new URL('../dist/index.js', import.meta.url)).replace(/\\/g, '/');
     const file = join(dir, 'use.ts');
     writeFileSync(file, [
-      `import { OwV2Client, MESSAGE_PAIR, NOTE_PAIR, isMessage, isNote, recipientsOf, isAddressedTo, senderStatus, editedBy, readMarkOf, unreadFor, threadOf, noteOf,`,
-      `  type OwMember, type OwSender, type OwEdited, type OwElement } from '${dist}';`,
+      `import { OwV2Client, MESSAGE_PAIR, NOTE_PAIR, isMessage, isNote, recipientsOf, isAddressedTo, senderStatus, senderLine, senderSentence, editedBy, readMarkOf, unreadFor, threadOf, noteOf,`,
+      `  type OwMember, type OwSender, type OwSenderPiece, type OwSenderReason, type OwSenderRow, type OwEdited, type OwElement } from '${dist}';`,
       'declare const c: OwV2Client;',
       'export async function use(me: string): Promise<void> {',
       "  const messages: OwElement[] = (await c.list('narrative', { filter: { supertype: MESSAGE_PAIR.supertype } })).data.filter(isMessage);",
@@ -140,12 +140,17 @@ test('the documented calls compile against the built types: bodies and member ro
       '  const thread: OwElement[] = threadOf(messages, messages[0].id);',
       '  const from: OwSender = senderStatus(messages[0], members);',
       '  senderStatus(messages[0], null);',
+      '  const why: OwSenderReason | null = from.reason; const row: OwSenderRow | null = from.authorRow;',
+      '  const line: OwSenderPiece[] = senderLine(messages[0], members);',
+      '  const names = new Map<string, string>();',
+      '  const said: string = senderSentence(line, id => names.get(id));',
+      '  void why; void row; void said;',
       '  const to: string[] = recipientsOf(messages[0]);',
       '  const edit: OwEdited = editedBy(messages[0], members);',
       "  const notes: OwElement[] = (await c.list('narrative', { filter: { supertype: NOTE_PAIR.supertype } })).data.filter(isNote);",
-      '  const line: string | null = noteOf(notes, me, members);',
+      '  const mineLine: string | null = noteOf(notes, me, members);',
       '  const trimmed: string[] | undefined = messages[0].x_served_trimmed;',
-      '  void edit; void line; void trimmed;',
+      '  void edit; void mineLine; void trimmed;',
       "  const one = { id: 'm', type: 'narrative' as const, name: 'Hi', supertype: 'Message', narrator: me, characters: [] };",
       '  const mine: boolean = isAddressedTo(one, me) && isMessage(one);',
       "  readMarkOf([{ id: 'r', type: 'relation', supertype: 'Read', actor: me, narratives: [] }], me, [{ id: null, character: me }]);",
@@ -214,7 +219,7 @@ test('a list the server trimmed is never everyone, and says someone unseen is ad
     assert.equal(isToEveryone(m, { keyless: false }), true, JSON.stringify(m));
   }
   // the sender trimmed: unseen, never "from nobody"; a null narrator without the mark stays unverifiable
-  assert.deepEqual(senderStatus({ narrator: null, x_served_trimmed: ['narrator'] }, []), { status: 'unseen', claimed: null, writtenBy: null });
+  assert.deepEqual(senderStatus({ narrator: null, x_served_trimmed: ['narrator'] }, []), { status: 'unseen', claimed: null, writtenBy: null, reason: null, authorRow: null });
   assert.equal(senderStatus({ narrator: null, x_served_trimmed: ['characters'] }, []).status, 'unverifiable');
   assert.equal(senderStatus({ narrator: null }, []).status, 'unverifiable');
 });
@@ -390,7 +395,7 @@ test('a value that is no object is no element to any reader, and none throws', (
     assert.equal(hasUnseenRecipients(v), false, at);
     assert.equal(hasUnseenRecipients(v, { keyless: true }), false, at);
     assert.equal(isSentBy(v, A), false, at);
-    assert.deepEqual(senderStatus(v, null), { status: 'unverifiable', claimed: null, writtenBy: null }, at);
+    assert.deepEqual(senderStatus(v, null), { status: 'unverifiable', claimed: null, writtenBy: null, reason: null, authorRow: null }, at);
     assert.deepEqual(editedBy(v, null), { edited: false, by: null }, at);
     assert.equal(readMarkOf([v], A, null), null, at);
     assert.deepEqual(unreadFor([v], A, null), [], at);

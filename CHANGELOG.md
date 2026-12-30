@@ -5,6 +5,11 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Added
+
+- **`senderLine(message, members)` says who a message is from**, as a list of pieces (`OwSenderPiece`: `text`, the name of a `seat`, or a `character`'s id) that a tool draws its own way, and `senderSentence(line, nameOf)` makes one plain sentence of them. The words are "From Ravi", "Claims to be from Ravi, written by Mara's key", "From Ravi (not confirmed)", "From nobody" and "From someone you cannot see". Where the list shows no Character for the author, the line goes on with who wrote it: "From Ravi (not confirmed), written by the AI seat “Wren”". "Claims to be from" is now said of a `mismatch` alone. A seat's name is typed by its maker, so it is cleaned and stays inside its quotation marks. The Python package's `sender_line` and `sender_sentence` give the same.
+- **`senderStatus` says why a sender is not proved.** `reason` is `no_created_by`, `no_members_list`, `author_not_listed` or `character_not_shown` on an `unverifiable` answer with a claimed sender, null on every other. With the last, `authorRow` holds the author's `kind` and `name` from the members list. A row that shows no Character may be hiding one from this reader, so never write that the author has none. The four statuses and the fields that were there are unchanged; a test that compares the whole answer sees two more.
+
 ## [4.290.0] - 2026-12-30
 
 ### Changed

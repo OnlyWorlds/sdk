@@ -6,7 +6,7 @@
 // profiles/message.fixture.json, is this file's own test.
 
 import { MESSAGE_PAIR, MESSAGE_READ_MARK, NOTE_PAIR } from './v2/types.generated';
-import { fold } from './room';
+import { fold, trimWhiteSpace } from './room';
 import { proposedMarkOf } from './review';
 import { refuseUnknownOptions } from './options';
 
@@ -26,6 +26,26 @@ export interface OwAddressingOptions {
 }
 const ADDRESSING_KEYS = ['keyless'] as const;
 
+/**
+ * Why `senderStatus` cannot prove a claimed sender. `no_created_by`: the body names no hand (a folder, an export, a
+ * body read with no credential). `no_members_list`: there is no list to look the author up on. `author_not_listed`:
+ * the list has no row for the author. `character_not_shown`: the author's row is there and the list shows no
+ * Character on it, either because the member plays none or because it is hidden from this reader. The list does not
+ * say which, so never write that the author has no Character.
+ */
+export type OwSenderReason = 'no_created_by' | 'no_members_list' | 'author_not_listed' | 'character_not_shown';
+
+/** The author's row on the members list, where the list shows no Character on it. */
+export interface OwSenderRow {
+  /** The row's `kind`, or null when it gives none of the four; a row whose `id` is null and gives none is the owner's. */
+  kind: 'owner' | 'person' | 'agent' | 'player' | null;
+  /**
+   * The row's `name` as served, or null when it carries none or nothing in it can be shown. Free text typed by its
+   * maker: `senderLine` cleans it for showing. On a person's row it is their username, served to few readers.
+   */
+  name: string | null;
+}
+
 /** `senderStatus`'s answer. */
 export interface OwSender {
   status: OwSenderStatus;
@@ -33,6 +53,21 @@ export interface OwSender {
   claimed: string | null;
   /** On a mismatch, the Character of the membership that wrote it (from `created_by`); null otherwise. */
   writtenBy: string | null;
+  /** Why an `unverifiable` sender is not proved; null for every other status, and when the message claims no sender. */
+  reason: OwSenderReason | null;
+  /** The author's row, when `reason` is `character_not_shown`; null otherwise. */
+  authorRow: OwSenderRow | null;
+}
+
+/**
+ * One piece of `senderLine`. `text`: our own words, in `value`. `seat`: the name of an AI or player seat, in `value`,
+ * free text typed by its maker, cleaned to stand on one line (put it in as text, never as markup); the quotation marks
+ * around it are in the `text` pieces beside it. `character`: a Character's id, in `value`, for a tool to draw its own
+ * way (never print the id).
+ */
+export interface OwSenderPiece {
+  kind: 'text' | 'seat' | 'character';
+  value: string;
 }
 
 /** `editedBy`'s answer. */
@@ -43,12 +78,16 @@ export interface OwEdited {
   by: string | null;
 }
 
-/** One row of the world's members list (`client.members()` gives `OwMember` rows); only `id` and `character` are read. */
+/** One row of the world's members list (`client.members()` gives `OwMember` rows). Every reader reads `id` and `character`; `senderStatus` and `senderLine` read `kind` and `name` too. */
 export interface OwMessageMember {
   /** The membership id, what `created_by` holds; null for the owner, matching a `created_by` of null. */
   id?: string | null;
   /** The Character this member plays, or null (none, or hidden from the reader's key). */
   character?: string | null;
+  /** What the member is: `owner`, `person`, `agent` or `player`. */
+  kind?: string | null;
+  /** An AI's or a player's name, or a person's username where the reader is served it. */
+  name?: string | null;
 }
 
 type Body = Record<string, unknown>;
@@ -78,14 +117,17 @@ function keylessOf(fn: string, options: unknown): boolean {
   return keyless === true;
 }
 
+/** The row on the members list whose `id` is the membership (`null` is the owner's row). Undefined when there is no list or no such row. */
+function rowOf(membership: unknown, members: Members): Body | undefined {
+  return Array.isArray(members) ? members.find(m => isBody(m) && m.id === membership) : undefined;
+}
+
 /**
- * The Character a membership plays: the row on the members list whose `id` is the membership
- * (`null` is the owner's row). Undefined when there is no list, no such row, or the row names no
- * Character.
+ * The Character a membership plays, from its row on the members list. Undefined when there is no list, no such
+ * row, or the row names no Character.
  */
 function characterOf(membership: unknown, members: Members): string | undefined {
-  if (!Array.isArray(members)) return undefined;
-  const row = members.find(m => isBody(m) && m.id === membership);
+  const row = rowOf(membership, members);
   return row !== undefined && typeof row.character === 'string' && row.character !== '' ? row.character : undefined;
 }
 
@@ -307,26 +349,105 @@ export function isSentBy(message: object | null | undefined, characterId: string
  * a `created_by` of null). `verified`: the author's Character is the narrator (a removed member's
  * row still proves it, and a Character taken by a new member verifies that member's messages: the
  * proof names the membership that wrote each one). `mismatch`: the narrator is another Character
- * than the author's, named in `writtenBy`; show "claims to be from <claimed>, written by
- * <writtenBy>'s key", never the plain sender. `unverifiable`: no narrator (show "from nobody"), no
- * `created_by` key at all (a folder, an export), no members list (pass null), the author not on
- * it, or its row naming no Character; show "claims to be from <claimed>". `unseen`: the sender is
- * hidden from this reader (no narrator, and the server's `x_served_trimmed` names `narrator`);
- * show "from someone you cannot see", never "from nobody". A body read keyless carries no mark, so
- * its missing narrator stays `unverifiable`. Never give an unverified sender the verified look.
- * An edit never changes the answer: see `editedBy`.
+ * than the author's, named in `writtenBy`. `unverifiable`: no narrator, no `created_by` key at all
+ * (a folder, an export), no members list (pass null), the author not on it, or its row showing no
+ * Character; `reason` says which, and on the last `authorRow` holds that row's kind and name.
+ * `unseen`: the sender is hidden from this reader (no narrator, and the server's `x_served_trimmed`
+ * names `narrator`). A body read keyless carries no mark, so its missing narrator stays
+ * `unverifiable`. Never give an unverified sender the verified look. `senderLine` gives the words
+ * for each answer. An edit never changes the answer: see `editedBy`.
  */
 export function senderStatus(message: object | null | undefined, members: Members): OwSender {
   const narrator = isBody(message) ? message.narrator : undefined;
   const claimed = typeof narrator === 'string' && narrator !== '' ? narrator : null;
   const mark = isBody(message) ? message.x_served_trimmed : undefined;
-  if (claimed === null && Array.isArray(mark) && mark.includes('narrator')) return { status: 'unseen', claimed, writtenBy: null };
-  if (claimed === null || !isBody(message)) return { status: 'unverifiable', claimed, writtenBy: null };
+  const answer = (status: OwSenderStatus, more?: Partial<OwSender>): OwSender => ({ status, claimed, writtenBy: null, reason: null, authorRow: null, ...more });
+  if (claimed === null && Array.isArray(mark) && mark.includes('narrator')) return answer('unseen');
+  if (claimed === null || !isBody(message)) return answer('unverifiable');
   const hand = handOf(message, members);
-  if (hand === undefined) return { status: 'unverifiable', claimed, writtenBy: null };
-  return hand === claimed
-    ? { status: 'verified', claimed, writtenBy: null }
-    : { status: 'mismatch', claimed, writtenBy: hand };
+  if (hand !== undefined) return hand === claimed ? answer('verified') : answer('mismatch', { writtenBy: hand });
+  if (!carries(message, 'created_by')) return answer('unverifiable', { reason: 'no_created_by' });
+  if (!Array.isArray(members)) return answer('unverifiable', { reason: 'no_members_list' });
+  const row = rowOf(message.created_by, members);
+  if (row === undefined) return answer('unverifiable', { reason: 'author_not_listed' });
+  const kind = ROW_KINDS.find(k => k === row.kind) ?? (row.id === null ? 'owner' : null);
+  const name = typeof row.name === 'string' && shownName(row.name) !== '' ? row.name : null;
+  return answer('unverifiable', { reason: 'character_not_shown', authorRow: { kind, name } });
+}
+
+const ROW_KINDS = ['owner', 'person', 'agent', 'player'] as const;
+
+// A name on its way into a sentence. Code points are written out, never read from the runtime's Unicode, so the
+// Python package (message._shown_name) answers the same. Taken out: control characters that are no White_Space, the
+// characters that turn the direction of text, and those that show nothing (the soft hyphen, zero width spaces, byte
+// order mark, invisible operators, tag characters). The zero width joiners stay: Persian and emoji need them.
+const UNSEEN = /[\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb\u{e0000}-\u{e007f}]/gu;
+const LONE_SURROGATE = /[\ud800-\udfff]/gu;
+const WHITE_RUN = /[\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/g;
+const DOUBLE_QUOTES = /["\u00ab\u00bb\u201c-\u201f\u2033\u2036\u275d\u275e\u301d-\u301f\uff02\u{1f676}-\u{1f678}]/gu;
+
+/** A name on one line with nothing unseen in it: each run of White_Space one space, none at either end, half a character shown as U+FFFD. */
+const shownName = (name: string): string => trimWhiteSpace(name.replace(UNSEEN, '').replace(LONE_SURROGATE, '\ufffd').replace(WHITE_RUN, ' '));
+
+/** The most code points of a seat's name a line shows: the server's own limit for one, so only a name from elsewhere is ever cut. */
+const SEAT_NAME_MAX = 80;
+
+/** A seat's name for inside our quotation marks: none of its own double ones (each becomes `'`), and cut when too long. */
+function seatName(name: string): string {
+  const letters = Array.from(shownName(name).replace(DOUBLE_QUOTES, "'"));
+  return letters.length <= SEAT_NAME_MAX ? letters.join('') : `${trimWhiteSpace(letters.slice(0, SEAT_NAME_MAX - 1).join(''))}\u2026`;
+}
+
+/**
+ * Who a message is from, in words, as a list of pieces in reading order: what `senderStatus` answers, said the way
+ * the message profile has a reader say it. Draw each `character` piece your own way and write the others as they stand, or
+ * give the list to `senderSentence` for the whole line as text. With names filled in, the lines are:
+ *
+ * - `verified`: From Ravi
+ * - `mismatch`: Claims to be from Ravi, written by Mara's key
+ * - `unverifiable`: From Ravi (not confirmed). Where the author's row shows no Character, it goes on with who wrote it:
+ *   , written by the AI seat “Wren” (or the player seat “Wren”, an AI seat, a player seat, the world's owner,
+ *   another member)
+ * - no claimed sender: From nobody
+ * - `unseen`: From someone you cannot see
+ *
+ * A seat's name is typed by its maker, so it is a piece of its own (`seat`), between quotation marks that are ours. In it a line
+ * break or a run of White_Space is one space, control and direction characters are gone, a double quotation mark is
+ * a single one, and past 80 characters it is cut with an ellipsis.
+ *
+ * ```ts
+ * const line = senderLine(message, await client.members());
+ * // [{ kind: 'text', value: 'From ' }, { kind: 'character', value: '019a…' }, { kind: 'text', value: ' (not confirmed)' }]
+ * senderSentence(line, id => names.get(id)); // 'From Ravi (not confirmed)'
+ * ```
+ */
+export function senderLine(message: object | null | undefined, members: Members): OwSenderPiece[] {
+  const { status, claimed, writtenBy, authorRow } = senderStatus(message, members);
+  const text = (value: string): OwSenderPiece => ({ kind: 'text', value });
+  if (claimed === null) return [text(status === 'unseen' ? 'From someone you cannot see' : 'From nobody')];
+  const sender: OwSenderPiece = { kind: 'character', value: claimed };
+  if (writtenBy !== null) return [text('Claims to be from '), sender, text(', written by '), { kind: 'character', value: writtenBy }, text("'s key")];
+  if (status === 'verified') return [text('From '), sender];
+  if (authorRow === null) return [text('From '), sender, text(' (not confirmed)')];
+  const written = ' (not confirmed), written by ';
+  const { kind, name } = authorRow;
+  if (kind !== 'agent' && kind !== 'player') return [text('From '), sender, text(written + (kind === 'owner' ? "the world's owner" : 'another member'))];
+  const seat = kind === 'agent' ? 'AI seat' : 'player seat';
+  if (name === null) return [text('From '), sender, text(`${written}${kind === 'agent' ? 'an' : 'a'} ${seat}`)];
+  return [text('From '), sender, text(`${written}the ${seat} \u201c`), { kind: 'seat', value: seatName(name) }, text('\u201d')];
+}
+
+/**
+ * `senderLine`'s pieces as one plain sentence. `nameOf` gives a Character's name by its id. Where it gives none
+ * (undefined, null, a text with nothing to show, or the id itself) the sentence says "an unknown Character", never the id.
+ * A name is written on one line, without control or direction characters.
+ */
+export function senderSentence(line: readonly OwSenderPiece[], nameOf: (id: string) => string | null | undefined): string {
+  return line.map(({ kind, value }) => {
+    if (kind !== 'character') return value;
+    const name = nameOf(value);
+    return (typeof name === 'string' && name !== value && shownName(name)) || 'an unknown Character';
+  }).join('');
 }
 
 /**

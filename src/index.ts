@@ -58,8 +58,8 @@ export type { OwRecord, OwRecordMark, OwRecordStory } from './record';
 // thread, and a Character's Note, which is not a message (MESSAGE_PAIR and NOTE_PAIR generated from the
 // vendored dist)
 export type { OwAddressingOptions } from './message';
-export { MESSAGE_PAIR, NOTE_PAIR, isMessage, isNote, recipientsOf, isAddressedTo, isToEveryone, hasUnseenRecipients, isSentBy, senderStatus, editedBy, readMarkOf, unreadFor, threadOf, noteOf } from './message';
-export type { OwSender, OwSenderStatus, OwEdited, OwMessageMember } from './message';
+export { MESSAGE_PAIR, NOTE_PAIR, isMessage, isNote, recipientsOf, isAddressedTo, isToEveryone, hasUnseenRecipients, isSentBy, senderStatus, senderLine, senderSentence, editedBy, readMarkOf, unreadFor, threadOf, noteOf } from './message';
+export type { OwSender, OwSenderStatus, OwSenderReason, OwSenderRow, OwSenderPiece, OwEdited, OwMessageMember } from './message';
 export { instantOf, compareInstants } from './message';
 export type { OwInstant } from './message';
 // The report profile (schema-dist profiles/report.md, rule 9): reports grouped into threads by the parent they name;
