@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   MESSAGE_PAIR, NOTE_PAIR, ROOM_PAIRS, isMessage, isNote, recipientsOf, isAddressedTo, isToEveryone, hasUnseenRecipients, isSentBy,
-  senderStatus, editedBy, readMarkOf, unreadFor, threadOf, noteOf, isRoomElement, isCharterElement, readingAidOf, isKnownOf,
+  senderStatus, senderLine, senderSentence, editedBy, readMarkOf, unreadFor, threadOf, noteOf, isRoomElement, isCharterElement, readingAidOf, isKnownOf,
 } from '../dist/index.js';
 
 const FIXTURE = fileURLToPath(new URL('../codegen/schema-dist/profiles/message.fixture.json', import.meta.url));
@@ -45,6 +45,11 @@ function answer(c, doc) {
       if (s.writtenBy !== null) got.written_by = s.writtenBy;
       return got;
     }
+    // A kind the profile's page has from serial 180: the author's row on the list, and the words for the sender
+    case 'hand': {
+      const s = senderStatus(c.message, members);
+      return { status: s.status, hand: s.hand, line: senderSentence(senderLine(c.message, members), id => doc.characters[id]) };
+    }
     // A case without keyless has a credential, or is a folder.
     case 'mark': return { mark: readMarkOf(c.relations, c.reader, members, { keyless: c.keyless })?.id ?? null };
     case 'unread': return { unread: ids(unreadFor(c.messages, c.reader, c.read_mark, members)) };
@@ -65,6 +70,7 @@ const EXPECTED_KEYS = {
   mark: ['mark'], unread: ['unread'], thread: ['thread'], unseen: ['addressed', 'unseen_recipients'],
   everyone: ['to_everyone', 'unseen_recipients'], edited: ['edited', 'edited_by'], note: ['line'],
   recipients: ['recipients'], // since serial 128
+  hand: ['status', 'hand', 'line'], // from serial 180
 };
 
 test('MESSAGE_PAIR is the fixture\'s pair, and one of the room profile\'s pairs', () => {
@@ -128,7 +134,7 @@ test('the documented calls compile against the built types: bodies and member ro
     const file = join(dir, 'use.ts');
     writeFileSync(file, [
       `import { OwV2Client, MESSAGE_PAIR, NOTE_PAIR, isMessage, isNote, recipientsOf, isAddressedTo, senderStatus, senderLine, senderSentence, editedBy, readMarkOf, unreadFor, threadOf, noteOf,`,
-      `  type OwMember, type OwSender, type OwSenderPiece, type OwSenderReason, type OwSenderRow, type OwEdited, type OwElement } from '${dist}';`,
+      `  type OwMember, type OwSender, type OwSenderPiece, type OwSenderReason, type OwSenderHand, type OwEdited, type OwElement } from '${dist}';`,
       'declare const c: OwV2Client;',
       'export async function use(me: string): Promise<void> {',
       "  const messages: OwElement[] = (await c.list('narrative', { filter: { supertype: MESSAGE_PAIR.supertype } })).data.filter(isMessage);",
@@ -140,11 +146,11 @@ test('the documented calls compile against the built types: bodies and member ro
       '  const thread: OwElement[] = threadOf(messages, messages[0].id);',
       '  const from: OwSender = senderStatus(messages[0], members);',
       '  senderStatus(messages[0], null);',
-      '  const why: OwSenderReason | null = from.reason; const row: OwSenderRow | null = from.authorRow;',
+      '  const why: OwSenderReason | null = from.reason; const hand: OwSenderHand | null = from.hand;',
       '  const line: OwSenderPiece[] = senderLine(messages[0], members);',
       '  const names = new Map<string, string>();',
       '  const said: string = senderSentence(line, id => names.get(id));',
-      '  void why; void row; void said;',
+      '  void why; void hand; void said;',
       '  const to: string[] = recipientsOf(messages[0]);',
       '  const edit: OwEdited = editedBy(messages[0], members);',
       "  const notes: OwElement[] = (await c.list('narrative', { filter: { supertype: NOTE_PAIR.supertype } })).data.filter(isNote);",
@@ -219,7 +225,7 @@ test('a list the server trimmed is never everyone, and says someone unseen is ad
     assert.equal(isToEveryone(m, { keyless: false }), true, JSON.stringify(m));
   }
   // the sender trimmed: unseen, never "from nobody"; a null narrator without the mark stays unverifiable
-  assert.deepEqual(senderStatus({ narrator: null, x_served_trimmed: ['narrator'] }, []), { status: 'unseen', claimed: null, writtenBy: null, reason: null, authorRow: null });
+  assert.deepEqual(senderStatus({ narrator: null, x_served_trimmed: ['narrator'] }, []), { status: 'unseen', claimed: null, writtenBy: null, reason: null, hand: null });
   assert.equal(senderStatus({ narrator: null, x_served_trimmed: ['characters'] }, []).status, 'unverifiable');
   assert.equal(senderStatus({ narrator: null }, []).status, 'unverifiable');
 });
@@ -395,7 +401,7 @@ test('a value that is no object is no element to any reader, and none throws', (
     assert.equal(hasUnseenRecipients(v), false, at);
     assert.equal(hasUnseenRecipients(v, { keyless: true }), false, at);
     assert.equal(isSentBy(v, A), false, at);
-    assert.deepEqual(senderStatus(v, null), { status: 'unverifiable', claimed: null, writtenBy: null, reason: null, authorRow: null }, at);
+    assert.deepEqual(senderStatus(v, null), { status: 'unverifiable', claimed: null, writtenBy: null, reason: null, hand: null }, at);
     assert.deepEqual(editedBy(v, null), { edited: false, by: null }, at);
     assert.equal(readMarkOf([v], A, null), null, at);
     assert.deepEqual(unreadFor([v], A, null), [], at);

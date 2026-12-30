@@ -35,13 +35,14 @@ const ADDRESSING_KEYS = ['keyless'] as const;
  */
 export type OwSenderReason = 'no_created_by' | 'no_members_list' | 'author_not_listed' | 'character_not_shown';
 
-/** The author's row on the members list, where the list shows no Character on it. */
-export interface OwSenderRow {
-  /** The row's `kind`, or null when it gives none of the four; a row whose `id` is null and gives none is the owner's. */
-  kind: 'owner' | 'person' | 'agent' | 'player' | null;
+/** The hand of a message: the members list's row of whoever wrote it, by its kind and its name. */
+export interface OwSenderHand {
+  /** The row's `kind` as served: `owner`, `person`, `agent`, `player`, or a word a later server adds; null when it gives none. */
+  kind: string | null;
   /**
-   * The row's `name` as served, or null when it carries none or nothing in it can be shown. Free text typed by its
-   * maker: `senderLine` cleans it for showing. On a person's row it is their username, served to few readers.
+   * The row's `name` as served, or null when it holds none or an empty one. It proves nobody: whoever made a seat typed
+   * its name, a person chose theirs, and it can be the very name the message claims. `senderLine` cleans it for
+   * showing; this one is as it was typed. A person's is their username, served to few readers.
    */
   name: string | null;
 }
@@ -55,18 +56,22 @@ export interface OwSender {
   writtenBy: string | null;
   /** Why an `unverifiable` sender is not proved; null for every other status, and when the message claims no sender. */
   reason: OwSenderReason | null;
-  /** The author's row, when `reason` is `character_not_shown`; null otherwise. */
-  authorRow: OwSenderRow | null;
+  /**
+   * The hand that wrote the message, whatever the status: the members list's row whose `id` is its `created_by`, a removed
+   * member's too. Null when the body has no `created_by`, there is no list or no such row. Show it only where
+   * `senderLine` does: beside an `unseen` sender it could name whom the server left out.
+   */
+  hand: OwSenderHand | null;
 }
 
 /**
- * One piece of `senderLine`. `text`: our own words, in `value`. `seat`: the name of an AI or player seat, in `value`,
- * free text typed by its maker, cleaned to stand on one line (put it in as text, never as markup); the quotation marks
- * around it are in the `text` pieces beside it. `character`: a Character's id, in `value`, for a tool to draw its own
+ * One piece of `senderLine`. `text`: our own words, in `value`. `name`: the name of the hand that wrote it (a
+ * seat's or a member's), in `value`, free text typed by its maker, cleaned to stand on one line (put it in as text,
+ * never as markup); the quotation marks around it are in the `text` pieces beside it. `character`: a Character's id, in `value`, for a tool to draw its own
  * way (never print the id).
  */
 export interface OwSenderPiece {
-  kind: 'text' | 'seat' | 'character';
+  kind: 'text' | 'name' | 'character';
   value: string;
 }
 
@@ -351,7 +356,7 @@ export function isSentBy(message: object | null | undefined, characterId: string
  * proof names the membership that wrote each one). `mismatch`: the narrator is another Character
  * than the author's, named in `writtenBy`. `unverifiable`: no narrator, no `created_by` key at all
  * (a folder, an export), no members list (pass null), the author not on it, or its row showing no
- * Character; `reason` says which, and on the last `authorRow` holds that row's kind and name.
+ * Character; `reason` says which. `hand` holds the author's row, its kind and name, whatever the status.
  * `unseen`: the sender is hidden from this reader (no narrator, and the server's `x_served_trimmed`
  * names `narrator`). A body read keyless carries no mark, so its missing narrator stays
  * `unverifiable`. Never give an unverified sender the verified look. `senderLine` gives the words
@@ -361,92 +366,90 @@ export function senderStatus(message: object | null | undefined, members: Member
   const narrator = isBody(message) ? message.narrator : undefined;
   const claimed = typeof narrator === 'string' && narrator !== '' ? narrator : null;
   const mark = isBody(message) ? message.x_served_trimmed : undefined;
-  const answer = (status: OwSenderStatus, more?: Partial<OwSender>): OwSender => ({ status, claimed, writtenBy: null, reason: null, authorRow: null, ...more });
-  if (claimed === null && Array.isArray(mark) && mark.includes('narrator')) return answer('unseen');
-  if (claimed === null || !isBody(message)) return answer('unverifiable');
-  const hand = handOf(message, members);
-  if (hand !== undefined) return hand === claimed ? answer('verified') : answer('mismatch', { writtenBy: hand });
-  if (!carries(message, 'created_by')) return answer('unverifiable', { reason: 'no_created_by' });
-  if (!Array.isArray(members)) return answer('unverifiable', { reason: 'no_members_list' });
-  const row = rowOf(message.created_by, members);
-  if (row === undefined) return answer('unverifiable', { reason: 'author_not_listed' });
-  const kind = ROW_KINDS.find(k => k === row.kind) ?? (row.id === null ? 'owner' : null);
-  const name = typeof row.name === 'string' && shownName(row.name) !== '' ? row.name : null;
-  return answer('unverifiable', { reason: 'character_not_shown', authorRow: { kind, name } });
+  const row = isBody(message) && carries(message, 'created_by') ? rowOf(message.created_by, members) : undefined;
+  const hand = row === undefined ? null : { kind: textOf(row.kind), name: textOf(row.name) };
+  const answer = (status: OwSenderStatus, more?: Partial<OwSender>): OwSender => ({ status, claimed, writtenBy: null, reason: null, hand, ...more });
+  if (claimed === null) return answer(Array.isArray(mark) && mark.includes('narrator') ? 'unseen' : 'unverifiable');
+  const author = textOf(row?.character);
+  if (author !== null) return author === claimed ? answer('verified') : answer('mismatch', { writtenBy: author });
+  if (row !== undefined) return answer('unverifiable', { reason: 'character_not_shown' });
+  if (!carries(message as Body, 'created_by')) return answer('unverifiable', { reason: 'no_created_by' });
+  return answer('unverifiable', { reason: Array.isArray(members) ? 'author_not_listed' : 'no_members_list' });
 }
 
-const ROW_KINDS = ['owner', 'person', 'agent', 'player'] as const;
+const textOf = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
 
-// A name on its way into a sentence. Code points are written out, never read from the runtime's Unicode, so the
-// Python package (message._shown_name) answers the same. Taken out: control characters that are no White_Space, the
-// characters that turn the direction of text, and those that show nothing (the soft hyphen, zero width spaces, byte
-// order mark, invisible operators, tag characters). The zero width joiners stay: Persian and emoji need them.
-const UNSEEN = /[\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb\u{e0000}-\u{e007f}]/gu;
+// A name on its way into a line, cleaned as the message profile cleans a text before it is printed (its rule 5). The
+// Python package's message._cleaned takes out the same, in the same order.
+//
+// First each terminal escape as a whole, in its 7-bit form (ESC and a character) or its 8-bit one (U+0080 to U+009F):
+// - OSC (ESC ] or U+009D) with its string, to BEL or ST (ESC \ or U+009C);
+// - DCS, SOS, PM and APC (ESC P, X, ^, _ or U+0090, U+0098, U+009E, U+009F) with their string, to ST. A string that never
+//   ends, or that another escape, CAN or SUB breaks off, loses its opening alone and its text stays to be seen;
+// - CSI (ESC [ or U+009B) with its parameters, intermediates and final character, whatever of them is there;
+// - every other escape: ESC, any intermediates (U+0020 to U+002F), a final character (U+0030 to U+007E).
+const TERMINAL_ESCAPE = /(?:\x1b\]|\x9d)[^\x07\x18\x1a\x1b\x80-\x9f]*(?:\x07|\x1b\\|\x9c)|(?:\x1b[PX^_]|[\x90\x98\x9e\x9f])[^\x18\x1a\x1b\x80-\x9f]*(?:\x1b\\|\x9c)|(?:\x1b\[|\x9b)[0-?]*[ -\/]*[@-~]?|\x1b[ -\/]*[0-~]/g;
+// Then every control character (U+0000 to U+001F, U+007F to U+009F), the line and paragraph separators (U+2028,
+// U+2029: line breaks that are no control characters), and the marks, embeddings, overrides and isolates that turn the direction of text. Nothing takes their place.
+const UNSHOWN = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 const LONE_SURROGATE = /[\ud800-\udfff]/gu;
-const WHITE_RUN = /[\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/g;
-const DOUBLE_QUOTES = /["\u00ab\u00bb\u201c-\u201f\u2033\u2036\u275d\u275e\u301d-\u301f\uff02\u{1f676}-\u{1f678}]/gu;
+/** The double quotation marks the message profile takes out of a name that stands between two of them. */
+const QUOTATION_MARKS = /["\u201c\u201d\u201e\u201f\u2033\uff02\u301d\u301e]/g;
 
-/** A name on one line with nothing unseen in it: each run of White_Space one space, none at either end, half a character shown as U+FFFD. */
-const shownName = (name: string): string => trimWhiteSpace(name.replace(UNSEEN, '').replace(LONE_SURROGATE, '\ufffd').replace(WHITE_RUN, ' '));
-
-/** The most code points of a seat's name a line shows: the server's own limit for one, so only a name from elsewhere is ever cut. */
-const SEAT_NAME_MAX = 80;
-
-/** A seat's name for inside our quotation marks: none of its own double ones (each becomes `'`), and cut when too long. */
-function seatName(name: string): string {
-  const letters = Array.from(shownName(name).replace(DOUBLE_QUOTES, "'"));
-  return letters.length <= SEAT_NAME_MAX ? letters.join('') : `${trimWhiteSpace(letters.slice(0, SEAT_NAME_MAX - 1).join(''))}\u2026`;
-}
+/** A text cleaned for a line. Half a character (a lone surrogate) is shown as U+FFFD, first, so no two halves meet. */
+const cleaned = (text: string): string => text.replace(LONE_SURROGATE, '\ufffd').replace(TERMINAL_ESCAPE, '').replace(UNSHOWN, '');
+/** The text, or null when nothing but White_Space is left of it. */
+const unlessBlank = (text: string): string | null => (trimWhiteSpace(text) === '' ? null : text);
 
 /**
  * Who a message is from, in words, as a list of pieces in reading order: what `senderStatus` answers, said the way
  * the message profile has a reader say it. Draw each `character` piece your own way and write the others as they stand, or
  * give the list to `senderSentence` for the whole line as text. With names filled in, the lines are:
  *
- * - `verified`: From Ravi
- * - `mismatch`: Claims to be from Ravi, written by Mara's key
- * - `unverifiable`: From Ravi (not confirmed). Where the author's row shows no Character, it goes on with who wrote it:
- *   , written by the AI seat “Wren” (or the player seat “Wren”, an AI seat, a player seat, the world's owner,
- *   another member)
- * - no claimed sender: From nobody
- * - `unseen`: From someone you cannot see
+ * - `verified`: from Ravi
+ * - `mismatch`: claims to be from Ravi, written by Mara's key
+ * - `unverifiable`: from Ravi (not confirmed), and where the message has a hand, who wrote it: from Ravi (not
+ *   confirmed), written by the AI seat "Wren" (or the player seat "Wren", the member "Wren"; with no name an AI seat,
+ *   a player seat, a member; the world's owner)
+ * - no claimed sender: from nobody
+ * - `unseen`: from someone you cannot see
  *
- * A seat's name is typed by its maker, so it is a piece of its own (`seat`), between quotation marks that are ours. In it a line
- * break or a run of White_Space is one space, control and direction characters are gone, a double quotation mark is
- * a single one, and past 80 characters it is cut with an ellipsis.
+ * A name on the members list was typed by its maker, so it is a piece of its own (`name`), between quotation marks that
+ * are ours. It is cleaned first: terminal escapes, control characters, line breaks, direction characters and the
+ * double quotation marks it holds are gone, and a name with nothing left but spaces is shown as none. It is never cut.
  *
  * ```ts
  * const line = senderLine(message, await client.members());
- * // [{ kind: 'text', value: 'From ' }, { kind: 'character', value: '019a…' }, { kind: 'text', value: ' (not confirmed)' }]
- * senderSentence(line, id => names.get(id)); // 'From Ravi (not confirmed)'
+ * // [{ kind: 'text', value: 'from ' }, { kind: 'character', value: '019a...' }, { kind: 'text', value: ' (not confirmed)' }]
+ * senderSentence(line, id => names.get(id)); // 'from Ravi (not confirmed)'
  * ```
  */
 export function senderLine(message: object | null | undefined, members: Members): OwSenderPiece[] {
-  const { status, claimed, writtenBy, authorRow } = senderStatus(message, members);
+  const { status, claimed, writtenBy, hand } = senderStatus(message, members);
   const text = (value: string): OwSenderPiece => ({ kind: 'text', value });
-  if (claimed === null) return [text(status === 'unseen' ? 'From someone you cannot see' : 'From nobody')];
+  if (claimed === null) return [text(status === 'unseen' ? 'from someone you cannot see' : 'from nobody')];
   const sender: OwSenderPiece = { kind: 'character', value: claimed };
-  if (writtenBy !== null) return [text('Claims to be from '), sender, text(', written by '), { kind: 'character', value: writtenBy }, text("'s key")];
-  if (status === 'verified') return [text('From '), sender];
-  if (authorRow === null) return [text('From '), sender, text(' (not confirmed)')];
+  if (writtenBy !== null) return [text('claims to be from '), sender, text(', written by '), { kind: 'character', value: writtenBy }, text("'s key")];
+  if (status === 'verified') return [text('from '), sender];
+  if (hand === null) return [text('from '), sender, text(' (not confirmed)')];
   const written = ' (not confirmed), written by ';
-  const { kind, name } = authorRow;
-  if (kind !== 'agent' && kind !== 'player') return [text('From '), sender, text(written + (kind === 'owner' ? "the world's owner" : 'another member'))];
-  const seat = kind === 'agent' ? 'AI seat' : 'player seat';
-  if (name === null) return [text('From '), sender, text(`${written}${kind === 'agent' ? 'an' : 'a'} ${seat}`)];
-  return [text('From '), sender, text(`${written}the ${seat} \u201c`), { kind: 'seat', value: seatName(name) }, text('\u201d')];
+  if (hand.kind === 'owner') return [text('from '), sender, text(`${written}the world's owner`)];
+  const what = hand.kind === 'agent' ? 'AI seat' : hand.kind === 'player' ? 'player seat' : 'member';
+  const name = hand.name === null ? null : unlessBlank(cleaned(hand.name).replace(QUOTATION_MARKS, ''));
+  if (name === null) return [text('from '), sender, text(`${written}${hand.kind === 'agent' ? 'an' : 'a'} ${what}`)];
+  return [text('from '), sender, text(`${written}the ${what} "`), { kind: 'name', value: name }, text('"')];
 }
 
 /**
- * `senderLine`'s pieces as one plain sentence. `nameOf` gives a Character's name by its id. Where it gives none
- * (undefined, null, a text with nothing to show, or the id itself) the sentence says "an unknown Character", never the id.
- * A name is written on one line, without control or direction characters.
+ * `senderLine`'s pieces as one plain sentence, its first letter small as the message profile writes it. `nameOf` gives a
+ * Character's name by its id. Where it gives none (undefined, null, a text with nothing to show, or the id itself) the
+ * sentence says "an unknown Character", never the id. A Character's name is cleaned as a hand's is, but keeps its quotation marks.
  */
 export function senderSentence(line: readonly OwSenderPiece[], nameOf: (id: string) => string | null | undefined): string {
   return line.map(({ kind, value }) => {
     if (kind !== 'character') return value;
     const name = nameOf(value);
-    return (typeof name === 'string' && name !== value && shownName(name)) || 'an unknown Character';
+    return (typeof name === 'string' && name !== value ? unlessBlank(cleaned(name)) : null) ?? 'an unknown Character';
   }).join('');
 }
 

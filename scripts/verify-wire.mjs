@@ -2273,7 +2273,6 @@ const UNION_ROWS = {
   'OwFrontDoor.sponsor.kind': { at: ['GET /me 200: front_door.sponsor.kind'] },
   'OwMySeat.kind': { at: ['GET /me 200: front_door.my_seats[].kind'] },
   'OwMember.kind': { at: ['GET /members 200: data[].kind'] },
-  'OwSenderRow.kind': { at: ['GET /members 200: data[].kind'] },
   'OwMember.status': { at: ['GET /members 200: data[].status'] },
   'OwMember.lenses_from': { at: ['*: **.lenses_from'] },
   'OwJoinPreview.reader': { at: ['POST /join/preview 200: reader'] },
