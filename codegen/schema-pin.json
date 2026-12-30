@@ -3,15 +3,20 @@
   "_why_manifest_sha256": "Verifying a fetched tree against the MANIFEST.json that came with it only proves the tree is internally consistent. If the tag moved, the manifest moved with it and both agree perfectly about the wrong content — the sha256 would not be broken, it would be complicit (2026-07-28; CVE-2025-30066 is the same shape, 23,000 victims). Recording the hash we FIRST ACCEPTED is what makes a moved tag visible.",
   "_why_dist_serial_is_recorded_here": "Serial 3 shipped with `serial: 1` inside its own VERSION file — the builder's default, with --serial not passed (disclosed 2026-07-28). A consumer reading VERSION to answer 'what do I have?' got the wrong answer while holding a correct tree, and the currency gate cannot catch it: build with the same wrong serial and it agrees with itself. Self-consistent error, one layer over from the moved-tag case. Recording the serial HERE, from the publisher's own announcement rather than from the artifact, is a second witness to the same fact.",
   "repo": "https://github.com/OnlyWorlds/schema-dist",
-  "tag": "v0.34.2-dist.179",
-  "commit": "2621ad4c92cc4fa44a6d86ae0522435389fad0ee",
-  "manifest_sha256": "7b39d74b4e7cb059fd9fe19d60b13bef2a9d0953a08bbc842cfdb7d2857f1343",
+  "tag": "v0.34.2-dist.180",
+  "commit": "d73b46253a77a5d3b743c326e1340477a86b71ad",
+  "manifest_sha256": "a062f3d85655d5a1e8c38efd07e7d53cd47999acf98dfac8d650aa55fb82d581",
   "canonical_version": "00.34.02",
-  "dist_serial": 179,
+  "dist_serial": 180,
   "published": "2026-12-30",
   "pinned_at": "2026-12-30",
   "pinned_by": "The maintainer: tree from `git archive` of the tag in a schema-dist checkout (279 files: the 278 the MANIFEST lists, and MANIFEST.json itself); files re-hashed against MANIFEST.json by verify_dist.py; MANIFEST self-hash matched against the raw file GitHub serves at the tag, whose ref resolves to the commit above.",
   "previous_pins": [
+    {
+      "tag": "v0.34.2-dist.179",
+      "manifest_sha256": "7b39d74b4e7cb059fd9fe19d60b13bef2a9d0953a08bbc842cfdb7d2857f1343",
+      "note": "superseded by v0.34.2-dist.180 (the message profile: an unproven sender reads \"(not confirmed)\", the hand; 28 more cases in its fixture; no schema file moved)"
+    },
     {
       "tag": "v0.34.1-dist.178",
       "manifest_sha256": "79ede239fc64319dd856f51270ed367f38500657f6d450b8670f6d237d3ec99a",

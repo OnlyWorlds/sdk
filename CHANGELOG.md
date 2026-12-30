@@ -5,10 +5,17 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.291.0] - 2026-12-30
+
 ### Added
 
-- **`senderLine(message, members)` says who a message is from**, as a list of pieces (`OwSenderPiece`: `text`, the `name` of a seat or a member, or a `character`'s id) that a tool draws its own way, and `senderSentence(line, nameOf)` makes one plain sentence of them. The words are the message profile's: "from Ravi", "claims to be from Ravi, written by Mara's key", "from Ravi (not confirmed)", "from nobody" and "from someone you cannot see". Where the members list knows who wrote an unconfirmed one, the line goes on: `from Ravi (not confirmed), written by the AI seat "Wren"`. "claims to be from" is now said of a `mismatch` alone. Whoever made a seat typed its name, so it stands in quotation marks after its kind, cleaned of terminal escapes, control and direction characters, line breaks and quotation marks of its own. The Python package's `sender_line` and `sender_sentence` give the same.
-- **`senderStatus` says whose hand wrote the message, and why a sender is not proved.** `hand` is the author's row on the members list, its `kind` and `name` as served, whatever the status; `null` with no `created_by`, no list or no such row. A name there proves nobody. `reason` is `no_created_by`, `no_members_list`, `author_not_listed` or `character_not_shown` on an `unverifiable` answer with a claimed sender, `null` on every other. A row that shows no Character may be hiding one from this reader, so never write that the author has none. The four statuses and the fields that were there are unchanged; a test that compares the whole answer sees two more.
+- **A message whose sender nobody can confirm reads "from Ravi (not confirmed)".** Until now `senderStatus`'s own description had a tool write "claims to be from Ravi" there, and to most people that sounds like fraud. Mostly it is a world read from a folder, or an AI's seat that has not been given its Character yet. Where the members list says who wrote the message, the line says so too: `from Ravi (not confirmed), written by the AI seat "Wren"`. "claims to be from Ravi, written by Mara's key" stays for the one case where another member's key wrote it.
+- **`senderLine(message, members)` gives those words**, the [message profile](https://github.com/OnlyWorlds/schema-dist/blob/main/profiles/message.md)'s, as a list of pieces (`OwSenderPiece`: `text`, the `name` of a seat or a member, or a `character`'s id) that a tool draws its own way, and `senderSentence(line, nameOf)` makes one plain sentence of them. Whoever made a seat typed its name, so it stands in quotation marks after its kind, cleaned of terminal escapes, control and direction characters, line breaks and quotation marks of its own. The Python package's `sender_line` and `sender_sentence` give the same.
+- **`senderStatus`'s answer has two more fields.** `hand` (`OwSenderHand`) is the author's row on the members list, its `kind` and `name` as served, whatever the status; `null` with no `created_by`, no list or no such row. A name there proves nobody. `reason` says why a claimed sender is `unverifiable`: `no_created_by`, `no_members_list`, `author_not_listed` or `character_not_shown`. A row that shows no Character may be hiding one from this reader, so never write that the author has none. The four statuses and the fields that were there are unchanged; a test that compares the whole answer sees the new ones.
+
+### Changed
+
+- The schema pin is `v0.34.2-dist.180`. No type and no field moved. The message profile's page it carries, and that page's cases, now hold these words and the hand.
 
 ## [4.290.0] - 2026-12-30
 
