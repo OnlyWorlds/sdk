@@ -5,6 +5,14 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.290.0] - 2026-12-30
+
+### Changed
+
+- **Seventeen field descriptions say what their field is for** (schema-dist serial 179, version 00.34.02 of the standard). A Character's `reputation` was described as their current condition; it now reads "How the character is seen: what others say and think of them, by whom and where". An Event's two dates, a Construct's `end_date` and a Location's `founding_date` name their unit, the world's `time_basic_unit`. A tool that shows `FIELD_DESCRIPTIONS` shows the new ones. No field, type or link changed.
+- `ONLYWORLDS_VERSION` is `00.34.02`.
+- The list of tools is the public one at d2b08ff: it says what [Draw](https://draw.onlyworlds.com) is today.
+
 ## [4.289.0] - 2026-12-29
 
 ### Added

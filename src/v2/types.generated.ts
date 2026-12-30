@@ -1,9 +1,9 @@
 // GENERATED from OnlyWorlds canonical schema YAML -- do not hand-edit. Regenerate: python codegen/generate_types.py
 //
-// SOURCE: https://github.com/OnlyWorlds/schema-dist @ v0.34.1-dist.178
-//         commit          7b849c1ccc94e838fe5572f6a636f819e099e457
-//         MANIFEST sha256 79ede239fc64319dd856f51270ed367f38500657f6d450b8670f6d237d3ec99a
-//         canonical 00.34.01, dist serial 178, published 2026-12-28
+// SOURCE: https://github.com/OnlyWorlds/schema-dist @ v0.34.2-dist.179
+//         commit          2621ad4c92cc4fa44a6d86ae0522435389fad0ee
+//         MANIFEST sha256 7b39d74b4e7cb059fd9fe19d60b13bef2a9d0953a08bbc842cfdb7d2857f1343
+//         canonical 00.34.02, dist serial 179, published 2026-12-30
 //
 // The distribution is vendored at codegen/schema-dist/ and verified two ways by
 // codegen/verify_dist.py: every file against MANIFEST.json, and MANIFEST.json
@@ -81,7 +81,7 @@ export const STANDARD_TYPE_ORDER: readonly ElementType[] = ['ability', 'collecti
 
 /** Canonical OnlyWorlds schema version. Source: the `canonical:` value of the pinned
  *  distribution's VERSION file (see the provenance block at the top of this file). */
-export const ONLYWORLDS_VERSION = '00.34.01' as const;
+export const ONLYWORLDS_VERSION = '00.34.02' as const;
 
 /** The four colour groups, named by their colour. A visual aid for drawing the 22 types,
  *  not part of the standard: colour carries the group, ELEMENT_ICONS carries the type. */
@@ -924,12 +924,12 @@ export const FIELD_DESCRIPTIONS: {
       "challenges": "Describes specific difficulties or constraints that make the ability hard to master or use effectively",
       "talents": "Traits that naturally enhance or improve performance with this ability",
       "requisites": "Constructs that must be satisfied for the ability to be used, such as rituals, permissions, or required roles",
-      "prevalence": "How widely the ability is known or practiced, and potential clues to its origins and cultural diffusion",
-      "tradition": "A construct that expresses the conceptual, social, or institutional system this ability operates within",
+      "prevalence": "How widely the ability is known or practiced, among whom, and how it has spread",
+      "tradition": "The school, custom, or teaching, as a construct, in which this ability is practiced",
       "source": "The phenomenon that serves as the enabling force or condition that allows this ability to function",
       "locus": "Location where the ability is most strongly rooted, developed, or traditionally practiced",
       "instruments": "Objects or tools required to activate, channel, or perform the ability",
-      "systems": "Magic frameworks or structures that the ability associates with",
+      "systems": "Frameworks, magical or otherwise, that the ability is associated with",
     },
     collective: {
       "composition": "Internal structure or demographic makeup of the collective",
@@ -938,7 +938,7 @@ export const FIELD_DESCRIPTIONS: {
       "operator": "Institution that manages or directs the collective",
       "equipment": "Tools or gear in possession of and/or regularly used by the collective",
       "activity": "Primary behaviors or actions the collective engages in",
-      "disposition": "Emotional control or volatility expressed by the collective",
+      "disposition": "Usual temper and attitude of the collective, and how steady or volatile it is",
       "state": "Current condition or operational status of the collective",
       "abilities": "Abilities commonly shared among members of the collective, or abilities of that collective as a whole",
       "symbolism": "Cultural expressions, rituals, or symbols that unify or distinguish the collective",
@@ -960,7 +960,7 @@ export const FIELD_DESCRIPTIONS: {
       "birth_date": "Moment of birth, in the world's time unit (World time_basic_unit)",
       "birthplace": "Location where the character was born",
       "languages": "Languages the character can understand, speak, or use for communication",
-      "reputation": "Brief summary of the character's current condition, role, or predicament",
+      "reputation": "How the character is seen: what others say and think of them, by whom and where",
       "location": "The character's present physical location",
       "objects": "Key objects owned by or symbolically linked to the character",
       "institutions": "Institutions the character is affiliated with",
@@ -988,7 +988,7 @@ export const FIELD_DESCRIPTIONS: {
       "status": "The present condition or operational status of the construct",
       "reach": "The geographic, cultural, or political extent of the construct's influence",
       "start_date": "The point in time when the construct began or was first established, in the world's time unit (World time_basic_unit)",
-      "end_date": "The point in time when the construct ceased to function or lost its meaning",
+      "end_date": "The point in time when the construct ceased to function or lost its meaning, in the world's time unit (World time_basic_unit)",
       "founder": "Character who conceived or initiated the construct",
       "custodian": "Institution maintaining, enforcing, or exploiting the construct",
       "characters": "Characters relevant to the construct",
@@ -1020,7 +1020,7 @@ export const FIELD_DESCRIPTIONS: {
       "traits": "Traits that influence the creature's behavior, capabilities, or appearance",
       "abilities": "Innate or learned abilities the creature can perform or activate",
       "languages": "Languages the creature can understand, speak, or otherwise use to communicate",
-      "status": "Current situation or classification of the creature",
+      "status": "Current condition or situation of the creature",
       "birth_date": "The time of the creature's birth, in the world's time unit (World time_basic_unit)",
       "location": "Specific location where the creature is currently found or most associated with",
       "zone": "Larger area or region commonly inhabited or currently claimed by the creature",
@@ -1034,8 +1034,8 @@ export const FIELD_DESCRIPTIONS: {
       "history": "Historical context and background of the event",
       "challenges": "Adversity or difficulties faced during the event",
       "consequences": "Outcomes and impacts resulting from the event",
-      "start_date": "Date on which the event began",
-      "end_date": "Date on which the event concluded",
+      "start_date": "Date on which the event began, in the world's time unit (World time_basic_unit)",
+      "end_date": "Date on which the event concluded, in the world's time unit (World time_basic_unit)",
       "triggers": "Events that precipitated this event",
       "characters": "Characters who know about the event: they were present, aware of it, or involved in it",
       "objects": "Objects relevant to the event",
@@ -1052,7 +1052,7 @@ export const FIELD_DESCRIPTIONS: {
       "families": "Families relevant to the event",
       "relations": "Interpersonal or political relations relevant to the event",
       "titles": "Titles relevant to the event",
-      "constructs": "Concepts, systems or built entities relevant to the event",
+      "constructs": "Concepts, systems or other constructs relevant to the event",
     },
     family: {
       "spirit": "The core values or shared ethos that the family embodies",
@@ -1106,13 +1106,13 @@ export const FIELD_DESCRIPTIONS: {
     location: {
       "form": "Visual and environmental aspects of the location",
       "function": "Main use, role, or purpose of the location within the world",
-      "founding_date": "Date on which the location was founded, established, or designated",
+      "founding_date": "Date on which the location was founded, established, or designated, in the world's time unit (World time_basic_unit)",
       "parent_location": "Wider location that this location is part of",
       "vehicle": "The Object this place is the inside of: a ship, a train, an airship, a walking city, a station that moves. Set it when the place moves with the thing; a place inside another place uses parent_location instead",
       "populations": "Distinct collective groups or communities residing within the location",
       "political_climate": "Political structure, stability, and dynamics of the location",
       "primary_power": "Institution that has the highest degree of political control over the location",
-      "governing_title": "Governing figure assigned by the location's primary power",
+      "governing_title": "Title of the office that governs the location, assigned by its primary power",
       "secondary_powers": "Institutions with significant political control",
       "zone": "Zone of interest that is associated with the location",
       "rival": "Location with an active, traditional, or historical rivalry with this one",
@@ -1148,7 +1148,7 @@ export const FIELD_DESCRIPTIONS: {
     },
     marker: {
       "map": "Map this marker is placed on",
-      "zone": "Zone that is defined by this marker",
+      "zone": "Zone that this marker helps to define",
       "x": "x coordinate, from bottom left of the map",
       "y": "y coordinate, from bottom left of the map",
       "z": "z coordinate, in case of depth",
@@ -1225,7 +1225,7 @@ export const FIELD_DESCRIPTIONS: {
       "background": "History and origin of the relation",
       "start_date": "Date when the relation began, in the world's time unit (World time_basic_unit)",
       "end_date": "Date when the relation ended if any, in the world's time unit (World time_basic_unit)",
-      "intensity": "Significance of the relation, on a relative scale of 0 to 100",
+      "intensity": "Strength of the relation, on a relative scale of 0 to 100",
       "actor": "Primary character defining the relation",
       "events": "Events where the relation is involved or relevant",
       "characters": "Characters relevant to the relation",
@@ -1255,9 +1255,9 @@ export const FIELD_DESCRIPTIONS: {
       "instincts": "Innate behavioral drives and survival tendencies",
       "sociality": "Typical patterns of social behavior",
       "temperament": "Overall behavioral disposition",
-      "communication": "Typical methods and approaches of interaction",
+      "communication": "How members of the species typically communicate",
       "aggression": "General aggressiveness level, on relative scale of 0 to 100",
-      "traits": "Behavioral patterns associated with the species",
+      "traits": "Traits associated with the species",
       "role": "The species' ecological or cultural function in the world",
       "parent_species": "Species that the species is considered a subspecies of",
       "locations": "Locations associated with the species or its habitat",
@@ -1316,7 +1316,7 @@ export const FIELD_DESCRIPTIONS: {
       "context": "Historical and key knowledge about the zone",
       "populations": "Distinct collective groups or communities residing within the zone",
       "titles": "Titles assigned to represent, manage, or protect the zone",
-      "principles": "Influential mechanics acted within, upon, or by the zone",
+      "principles": "Constructs at work within the zone, upon it, or through it",
     },
   },
   world: {
@@ -2036,9 +2036,9 @@ export interface AbilityV2 extends OwElementBase {
   range: number | null;
   /** Describes specific difficulties or constraints that make the ability hard to master or use effectively */
   challenges?: string;
-  /** How widely the ability is known or practiced, and potential clues to its origins and cultural diffusion */
+  /** How widely the ability is known or practiced, among whom, and how it has spread */
   prevalence?: string;
-  /** A construct that expresses the conceptual, social, or institutional system this ability operates within */
+  /** The school, custom, or teaching, as a construct, in which this ability is practiced */
   tradition: string | null;  // -> construct
   /** The phenomenon that serves as the enabling force or condition that allows this ability to function */
   source: string | null;  // -> phenomenon
@@ -2052,7 +2052,7 @@ export interface AbilityV2 extends OwElementBase {
   requisites: string[];  // -> construct
   /** Objects or tools required to activate, channel, or perform the ability */
   instruments: string[];  // -> object
-  /** Magic frameworks or structures that the ability associates with */
+  /** Frameworks, magical or otherwise, that the ability is associated with */
   systems: string[];  // -> construct
 }
 
@@ -2066,7 +2066,7 @@ export interface CollectiveV2 extends OwElementBase {
   formation_date: number | null;
   /** Primary behaviors or actions the collective engages in */
   activity?: string;
-  /** Emotional control or volatility expressed by the collective */
+  /** Usual temper and attitude of the collective, and how steady or volatile it is */
   disposition?: string;
   /** Current condition or operational status of the collective */
   state?: string;
@@ -2104,7 +2104,7 @@ export interface CharacterV2 extends OwElementBase {
   motivations?: string;
   /** Moment of birth, in the world's time unit (World time_basic_unit) */
   birth_date: number | null;
-  /** Brief summary of the character's current condition, role, or predicament */
+  /** How the character is seen: what others say and think of them, by whom and where */
   reputation?: string;
   /** Ability to attract, inspire, and influence others */
   charisma: number | null;
@@ -2170,7 +2170,7 @@ export interface ConstructV2 extends OwElementBase {
   reach?: string;
   /** The point in time when the construct began or was first established, in the world's time unit (World time_basic_unit) */
   start_date: number | null;
-  /** The point in time when the construct ceased to function or lost its meaning */
+  /** The point in time when the construct ceased to function or lost its meaning, in the world's time unit (World time_basic_unit) */
   end_date: number | null;
   /** Character who conceived or initiated the construct */
   founder: string | null;  // -> character
@@ -2226,7 +2226,7 @@ export interface CreatureV2 extends OwElementBase {
   habits?: string;
   /** The emotional tone or attitude the creature conveys through posture, expression, or aggression */
   demeanor?: string;
-  /** Current situation or classification of the creature */
+  /** Current condition or situation of the creature */
   status?: string;
   /** The time of the creature's birth, in the world's time unit (World time_basic_unit) */
   birth_date: number | null;
@@ -2262,9 +2262,9 @@ export interface EventV2 extends OwElementBase {
   challenges?: string;
   /** Outcomes and impacts resulting from the event */
   consequences?: string;
-  /** Date on which the event began */
+  /** Date on which the event began, in the world's time unit (World time_basic_unit) */
   start_date: number | null;
-  /** Date on which the event concluded */
+  /** Date on which the event concluded, in the world's time unit (World time_basic_unit) */
   end_date: number | null;
   /** Events that precipitated this event */
   triggers: string[];  // -> event
@@ -2298,7 +2298,7 @@ export interface EventV2 extends OwElementBase {
   relations: string[];  // -> relation
   /** Titles relevant to the event */
   titles: string[];  // -> title
-  /** Concepts, systems or built entities relevant to the event */
+  /** Concepts, systems or other constructs relevant to the event */
   constructs: string[];  // -> construct
 }
 
@@ -2406,7 +2406,7 @@ export interface LocationV2 extends OwElementBase {
   form?: string;
   /** Main use, role, or purpose of the location within the world */
   function?: string;
-  /** Date on which the location was founded, established, or designated */
+  /** Date on which the location was founded, established, or designated, in the world's time unit (World time_basic_unit) */
   founding_date: number | null;
   /** Political structure, stability, and dynamics of the location */
   political_climate?: string;
@@ -2426,7 +2426,7 @@ export interface LocationV2 extends OwElementBase {
   vehicle: string | null;  // -> object
   /** Institution that has the highest degree of political control over the location */
   primary_power: string | null;  // -> institution
-  /** Governing figure assigned by the location's primary power */
+  /** Title of the office that governs the location, assigned by its primary power */
   governing_title: string | null;  // -> title
   /** Zone of interest that is associated with the location */
   zone: string | null;  // -> zone
@@ -2498,7 +2498,7 @@ export interface MarkerV2 extends OwElementBase {
   order: number | null;
   /** Map this marker is placed on */
   map: string | null;  // -> map
-  /** Zone that is defined by this marker */
+  /** Zone that this marker helps to define */
   zone: string | null;  // -> zone
 }
 
@@ -2642,7 +2642,7 @@ export interface RelationV2 extends OwElementBase {
   start_date: number | null;
   /** Date when the relation ended if any, in the world's time unit (World time_basic_unit) */
   end_date: number | null;
-  /** Significance of the relation, on a relative scale of 0 to 100 */
+  /** Strength of the relation, on a relative scale of 0 to 100 */
   intensity: number | null;
   /** Primary character defining the relation */
   actor: string | null;  // -> character
@@ -2696,7 +2696,7 @@ export interface SpeciesV2 extends OwElementBase {
   sociality?: string;
   /** Overall behavioral disposition */
   temperament?: string;
-  /** Typical methods and approaches of interaction */
+  /** How members of the species typically communicate */
   communication?: string;
   /** General aggressiveness level, on relative scale of 0 to 100 */
   aggression: number | null;
@@ -2710,7 +2710,7 @@ export interface SpeciesV2 extends OwElementBase {
   reproduction: string[];  // -> construct
   /** Special physiological or evolutionary abilities */
   adaptations: string[];  // -> ability
-  /** Behavioral patterns associated with the species */
+  /** Traits associated with the species */
   traits: string[];  // -> trait
   /** Locations associated with the species or its habitat */
   locations: string[];  // -> location
@@ -2824,6 +2824,6 @@ export interface ZoneV2 extends OwElementBase {
   populations: string[];  // -> collective
   /** Titles assigned to represent, manage, or protect the zone */
   titles: string[];  // -> title
-  /** Influential mechanics acted within, upon, or by the zone */
+  /** Constructs at work within the zone, upon it, or through it */
   principles: string[];  // -> construct
 }

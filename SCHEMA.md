@@ -1,6 +1,6 @@
 # OnlyWorlds Schema Reference
 
-**Source**: https://github.com/OnlyWorlds/schema-dist @ **v0.34.1-dist.178** — canonical schema **00.34.01**, published 2026-12-28.
+**Source**: https://github.com/OnlyWorlds/schema-dist @ **v0.34.2-dist.179** — canonical schema **00.34.02**, published 2026-12-30.
 
 GENERATED from the canonical schema YAML — do not hand-edit (regenerate: `python codegen/generate_types.py`).
 Written for both humans and AI agents reading this package locally.
@@ -35,12 +35,12 @@ the group, the icon carries the type): blue · green · pink · amber.
 
 ### World
 
-- `prevalence` (text) — How widely the ability is known or practiced, and potential clues to its origins and cultural diffusion
-- `tradition` (single link → construct) — A construct that expresses the conceptual, social, or institutional system this ability operates within
+- `prevalence` (text) — How widely the ability is known or practiced, among whom, and how it has spread
+- `tradition` (single link → construct) — The school, custom, or teaching, as a construct, in which this ability is practiced
 - `source` (single link → phenomenon) — The phenomenon that serves as the enabling force or condition that allows this ability to function
 - `locus` (single link → location) — Location where the ability is most strongly rooted, developed, or traditionally practiced
 - `instruments` (multi link → object) — Objects or tools required to activate, channel, or perform the ability
-- `systems` (multi link → construct) — Magic frameworks or structures that the ability associates with
+- `systems` (multi link → construct) — Frameworks, magical or otherwise, that the ability is associated with
 
 
 ## character  ·  colour: blue  ·  icon: person
@@ -66,7 +66,7 @@ the group, the icon carries the type): blue · green · pink · amber.
 
 ### World
 
-- `reputation` (text) — Brief summary of the character's current condition, role, or predicament
+- `reputation` (text) — How the character is seen: what others say and think of them, by whom and where
 - `location` (single link → location) — The character's present physical location
 - `objects` (multi link → object) — Key objects owned by or symbolically linked to the character
 - `institutions` (multi link → institution) — Institutions the character is affiliated with
@@ -112,7 +112,7 @@ the group, the icon carries the type): blue · green · pink · amber.
 ### Dynamics
 
 - `activity` (text) — Primary behaviors or actions the collective engages in
-- `disposition` (text) — Emotional control or volatility expressed by the collective
+- `disposition` (text) — Usual temper and attitude of the collective, and how steady or volatile it is
 - `state` (text) — Current condition or operational status of the collective
 - `abilities` (multi link → ability) — Abilities commonly shared among members of the collective, or abilities of that collective as a whole
 - `symbolism` (multi link → construct) — Cultural expressions, rituals, or symbols that unify or distinguish the collective
@@ -135,7 +135,7 @@ the group, the icon carries the type): blue · green · pink · amber.
 - `status` (text) — The present condition or operational status of the construct
 - `reach` (text) — The geographic, cultural, or political extent of the construct's influence
 - `start_date` (integer) — The point in time when the construct began or was first established, in the world's time unit (World time_basic_unit)
-- `end_date` (integer) — The point in time when the construct ceased to function or lost its meaning
+- `end_date` (integer) — The point in time when the construct ceased to function or lost its meaning, in the world's time unit (World time_basic_unit)
 - `founder` (single link → character) — Character who conceived or initiated the construct
 - `custodian` (single link → institution) — Institution maintaining, enforcing, or exploiting the construct
 
@@ -181,7 +181,7 @@ the group, the icon carries the type): blue · green · pink · amber.
 
 ### World
 
-- `status` (text) — Current situation or classification of the creature
+- `status` (text) — Current condition or situation of the creature
 - `birth_date` (integer) — The time of the creature's birth, in the world's time unit (World time_basic_unit)
 - `location` (single link → location) — Specific location where the creature is currently found or most associated with
 - `zone` (single link → zone) — Larger area or region commonly inhabited or currently claimed by the creature
@@ -203,8 +203,8 @@ the group, the icon carries the type): blue · green · pink · amber.
 - `history` (text) — Historical context and background of the event
 - `challenges` (text) — Adversity or difficulties faced during the event
 - `consequences` (text) — Outcomes and impacts resulting from the event
-- `start_date` (integer) — Date on which the event began
-- `end_date` (integer) — Date on which the event concluded
+- `start_date` (integer) — Date on which the event began, in the world's time unit (World time_basic_unit)
+- `end_date` (integer) — Date on which the event concluded, in the world's time unit (World time_basic_unit)
 - `triggers` (multi link → event) — Events that precipitated this event
 
 ### Involves
@@ -224,7 +224,7 @@ the group, the icon carries the type): blue · green · pink · amber.
 - `families` (multi link → family) — Families relevant to the event
 - `relations` (multi link → relation) — Interpersonal or political relations relevant to the event
 - `titles` (multi link → title) — Titles relevant to the event
-- `constructs` (multi link → construct) — Concepts, systems or built entities relevant to the event
+- `constructs` (multi link → construct) — Concepts, systems or other constructs relevant to the event
 
 
 ## family  ·  colour: blue  ·  icon: supervisor_account
@@ -318,7 +318,7 @@ the group, the icon carries the type): blue · green · pink · amber.
 
 - `form` (text) — Visual and environmental aspects of the location
 - `function` (text) — Main use, role, or purpose of the location within the world
-- `founding_date` (integer) — Date on which the location was founded, established, or designated
+- `founding_date` (integer) — Date on which the location was founded, established, or designated, in the world's time unit (World time_basic_unit)
 - `parent_location` (single link → location) — Wider location that this location is part of
 - `vehicle` (single link → object) — The Object this place is the inside of: a ship, a train, an airship, a walking city, a station that moves. Set it when the place moves with the thing; a place inside another place uses parent_location instead
 - `populations` (multi link → collective) — Distinct collective groups or communities residing within the location
@@ -327,7 +327,7 @@ the group, the icon carries the type): blue · green · pink · amber.
 
 - `political_climate` (text) — Political structure, stability, and dynamics of the location
 - `primary_power` (single link → institution) — Institution that has the highest degree of political control over the location
-- `governing_title` (single link → title) — Governing figure assigned by the location's primary power
+- `governing_title` (single link → title) — Title of the office that governs the location, assigned by its primary power
 - `secondary_powers` (multi link → institution) — Institutions with significant political control
 - `zone` (single link → zone) — Zone of interest that is associated with the location
 - `rival` (single link → location) — Location with an active, traditional, or historical rivalry with this one
@@ -388,7 +388,7 @@ the group, the icon carries the type): blue · green · pink · amber.
 ### Details
 
 - `map` (single link → map) — Map this marker is placed on
-- `zone` (single link → zone) — Zone that is defined by this marker
+- `zone` (single link → zone) — Zone that this marker helps to define
 - `x` (integer) — x coordinate, from bottom left of the map
 - `y` (integer) — y coordinate, from bottom left of the map
 - `z` (integer) — z coordinate, in case of depth
@@ -500,7 +500,7 @@ the group, the icon carries the type): blue · green · pink · amber.
 - `background` (text) — History and origin of the relation
 - `start_date` (integer) — Date when the relation began, in the world's time unit (World time_basic_unit)
 - `end_date` (integer) — Date when the relation ended if any, in the world's time unit (World time_basic_unit)
-- `intensity` (integer) — Significance of the relation, on a relative scale of 0 to 100
+- `intensity` (integer) — Strength of the relation, on a relative scale of 0 to 100
 - `actor` (single link → character) — Primary character defining the relation
 - `events` (multi link → event) — Events where the relation is involved or relevant
 
@@ -541,9 +541,9 @@ the group, the icon carries the type): blue · green · pink · amber.
 - `instincts` (text) — Innate behavioral drives and survival tendencies
 - `sociality` (text) — Typical patterns of social behavior
 - `temperament` (text) — Overall behavioral disposition
-- `communication` (text) — Typical methods and approaches of interaction
+- `communication` (text) — How members of the species typically communicate
 - `aggression` (integer) — General aggressiveness level, on relative scale of 0 to 100
-- `traits` (multi link → trait) — Behavioral patterns associated with the species
+- `traits` (multi link → trait) — Traits associated with the species
 
 ### World
 
@@ -632,5 +632,5 @@ the group, the icon carries the type): blue · green · pink · amber.
 - `context` (text) — Historical and key knowledge about the zone
 - `populations` (multi link → collective) — Distinct collective groups or communities residing within the zone
 - `titles` (multi link → title) — Titles assigned to represent, manage, or protect the zone
-- `principles` (multi link → construct) — Influential mechanics acted within, upon, or by the zone
+- `principles` (multi link → construct) — Constructs at work within the zone, upon it, or through it
 
