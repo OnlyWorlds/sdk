@@ -14,12 +14,11 @@
  * themselves: no line is dropped. Every pass is one walk over the lines or
  * over a line, and every regex here is one that cannot trade characters
  * between two unbounded runs, so a long or hostile text costs its length
- * (`tests/unit/prose-markdown.test.ts` times the large cases).
+ * (`test/prose-markdown.test.mjs` times the large cases).
  *
  * Not drawn, shown as text: setext headings, indented code (a description's
- * indentation keeps its meaning), HTML of any kind, nested quotes and lists
- * (a nested item is an item of the same list), link reference definitions,
- * footnotes, bare URLs.
+ * indentation keeps its meaning), HTML of any kind, nested quotes, a list
+ * inside a quote, link reference definitions, footnotes, bare URLs.
  */
 
 import { markdownLinkReading, type MarkdownLink } from './markdown-link-label';
@@ -139,11 +138,19 @@ function quoteContent(line: string): string | null {
   return rest[0] === ' ' || rest[0] === '\t' ? rest.slice(1) : rest;
 }
 
-interface ListItem { ordered: boolean; start: number; text: string }
+/** `at`: the column its marker stands in; `content`: the column its text begins in, from which on a line's item is inside it. */
+interface ListItem { ordered: boolean; start: number; text: string; at: number; content: number }
+
+/** One item as it is drawn: its lines, then the lists inside it. */
+interface DrawnItem { lines: string[]; lists: DrawnList[] }
+interface DrawnList { ordered: boolean; start: number; items: DrawnItem[] }
+
+/** The most lists inside one another; an item written deeper is an item of the deepest. */
+const MAX_LIST_DEPTH = 32;
 
 /** A list item's line: `-`, `*`, `+` or 1 to 9 digits and `.` or `)`, then a space or tab (or the line's end). */
 function listItem(line: string): ListItem | null {
-  const { at } = indentOf(line);
+  const { width, at } = indentOf(line);
   const c = line[at];
   let k = at;
   let ordered = false;
@@ -160,7 +167,13 @@ function listItem(line: string): ListItem | null {
   }
   const after = line[k];
   if (after !== undefined && after !== ' ' && after !== '\t') return null;
-  return { ordered, start, text: itemLine(line.slice(k)) };
+  // The text begins after the marker and one to four columns of space; after more, or with no text, one column after it (CommonMark 5.2).
+  const marker = width + (k - at);
+  let gap = 0;
+  let t = k;
+  while (gap < 5 && (line[t] === ' ' || line[t] === '\t')) { gap += line[t] === ' ' ? 1 : 4 - ((marker + gap) % 4); t++; }
+  const text = itemLine(line.slice(k));
+  return { ordered, start, text, at: width, content: marker + (text === '' || gap > 4 ? 1 : gap) };
 }
 
 /** A list item's line: trimmed, but for the two spaces at its end that make a hard break when another line follows. */
@@ -283,25 +296,66 @@ export function markdownToHtml(text: string, opts: MarkdownDrawOptions = {}): st
     // An item interrupts a paragraph only with text, and an ordered one only from 1 (a lone `-` is a line of the paragraph).
     if (item && (para.length === 0 || (item.text !== '' && (!item.ordered || item.start === 1)))) {
       flushPara();
-      const items: string[][] = [[item.text]];
+      const top: DrawnList = { ordered: item.ordered, start: item.start, items: [{ lines: [item.text], lists: [] }] };
+      // The lists open at this line, the innermost last, each with the column its last item's text begins in.
+      const open: { list: DrawnList; content: number }[] = [{ list: top, content: item.content }];
       i++;
       while (i < n) {
-        const l = lines[i];
-        if (isBlank(l) || isRule(l)) break;
+        let l = lines[i];
+        // A blank line ends the list, unless the next line that is not blank is an item inside it.
+        const blank = isBlank(l);
+        let to = i;
+        if (blank) {
+          while (to < n && isBlank(lines[to])) to++;
+          if (to === n) break;
+          l = lines[to];
+        }
+        if (isRule(l)) break;
         const next = listItem(l);
+        if (blank && !(next && next.at >= open[0].content)) break;
+        i = to;
         if (next) {
-          if (next.ordered !== item.ordered) break;
-          items.push([next.text]);
+          // The innermost open item that this one stands inside; every list deeper than it is over.
+          let inside = open.length - 1;
+          while (inside >= 0 && next.at < open[inside].content) inside--;
+          const last = open[open.length - 1].list.items;
+          // An item interrupts the text of the item it is in as it does a paragraph: with text, and an ordered one from 1.
+          const opens = inside === open.length - 1;
+          if (opens && !blank && last[last.length - 1].lines.some(x => x !== '') && (next.text === '' || (next.ordered && next.start !== 1))) {
+            last[last.length - 1].lines.push(itemLine(l));
+            i++;
+            continue;
+          }
+          const depth = Math.min(inside + 1, MAX_LIST_DEPTH - 1);
+          if (depth === 0 && next.ordered !== top.ordered) break;
+          const drawn: DrawnItem = { lines: [next.text], lists: [] };
+          const beside = open[depth]?.list;
+          if (beside && beside.ordered === next.ordered) {
+            beside.items.push(drawn);
+            open.length = depth + 1;
+            open[depth].content = next.content;
+          } else {
+            const list: DrawnList = { ordered: next.ordered, start: next.start, items: [drawn] };
+            const parent = open[depth - 1].list.items;
+            parent[parent.length - 1].lists.push(list);
+            open.length = depth;
+            open.push({ list, content: next.content });
+          }
           i++;
           continue;
         }
         if (fenceOpen(l) || heading(l) || quoteContent(l) !== null) break;
-        items[items.length - 1].push(itemLine(l));
+        const items = open[open.length - 1].list.items;
+        items[items.length - 1].lines.push(itemLine(l));
         i++;
       }
-      const tag = item.ordered ? 'ol' : 'ul';
-      const start = item.ordered && item.start !== 1 ? ` start="${item.start}"` : '';
-      out.push(`<${tag}${start}>${items.map(it => `<li>${inline(it.filter(x => x !== '').join('\n').trimEnd())}</li>`).join('')}</${tag}>`);
+      // At most MAX_LIST_DEPTH calls deep.
+      const drawList = (list: DrawnList): string => {
+        const tag = list.ordered ? 'ol' : 'ul';
+        const start = list.ordered && list.start !== 1 ? ` start="${list.start}"` : '';
+        return `<${tag}${start}>${list.items.map(it => `<li>${inline(it.lines.filter(x => x !== '').join('\n').trimEnd())}${it.lists.map(drawList).join('')}</li>`).join('')}</${tag}>`;
+      };
+      out.push(drawList(top));
       continue;
     }
 

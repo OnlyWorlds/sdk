@@ -5,6 +5,17 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.292.0] - 2026-12-31
+
+### Changed
+
+- **`markdownToHtml` draws a list inside a list.** Until now a nested item was drawn as one more item of the list around it, so five points under a first one all stood on one level. An item indented to where the text of the item above it begins is now a list of its own inside that item, a `<ul>` or `<ol>` in its `<li>`, as CommonMark reads the indent: two columns in under `- `, three under `1. `. A blank line before such an item no longer ends the list. The View card draws descriptions the same way.
+  - An item indented by less stays in the same list, and one indented by far more is still an item, since indented code is not drawn.
+  - A line inside an item that begins with a year ("1990. A good year") or holds a lone dash stays part of the item's text.
+  - Lists are drawn 32 deep at most; an item written deeper is an item of the deepest list, so no line is lost and a long or hostile text still costs its length.
+  - Two lists of the same kind with a blank line between them are still two lists.
+- The list of tools is the public one at 5053991: [Draw](https://draw.onlyworlds.com) has its client's name, and [Subs](https://subs.onlyworlds.com) opens a whole world from the Open with menu, where it took only a Character.
+
 ## [4.291.0] - 2026-12-30
 
 ### Added
