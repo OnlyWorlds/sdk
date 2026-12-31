@@ -105,6 +105,30 @@ test('an unknown option is refused by name before anything is read', () => {
   assert.throws(() => convertKanka('not bytes'), TypeError);
 });
 
+test('a mention becomes a link to its element, never from a visible text to a hidden one: the cases the Python package runs too', () => {
+  const raw = readFileSync(new URL('./fixtures/kanka-mentions.cases.json', import.meta.url));
+  assert.equal(sha(raw), '5bf1aea9529efce0cd9219536d31b6ef8c0a7ee134beb5d85205d4be3d1edf44');
+  const doc = JSON.parse(raw.toString('utf8'));
+  const zip = zipSync(Object.fromEntries(Object.entries(doc.files).map(([path, row]) => [path, new TextEncoder().encode(JSON.stringify(row))])));
+  const bodies = convertKanka(zip).files.filter((f) => f.path.startsWith('elements/')).map((f) => JSON.parse(new TextDecoder().decode(f.data)));
+  const at = Object.fromEntries(Object.entries(doc.elements).map(([key, id]) => [key, bodies.find((b) => b.x_kanka_entity_id === id && ['characters', 'locations'].includes(b.x_kanka_module))]));
+  const filled = (v) => {
+    if (Array.isArray(v)) return v.map(filled);
+    if (typeof v !== 'string') return v;
+    if (v.startsWith('@') && at[v.slice(1)]) return at[v.slice(1)].id;
+    return v.replace(/@(\w+)@/g, (_, key) => `ow://${at[key].type}/${at[key].id}`);
+  };
+  for (const [name, want] of Object.entries(doc.want)) {
+    const body = bodies.find((b) => b.name === name);
+    for (const [key, value] of Object.entries(want)) assert.deepEqual(body[key], filled(value), `${name}: ${key}`);
+  }
+  const hidden = new Set(bodies.filter((b) => b.hidden).map((b) => b.id));
+  assert.ok(hidden.size > 0);
+  for (const b of bodies.filter((x) => !x.hidden)) {
+    for (const [, id] of JSON.stringify(b).matchAll(/ow:\/\/[a-z]+\/([0-9a-f-]{36})/g)) assert.ok(!hidden.has(id), `${b.name} links a hidden element`);
+  }
+});
+
 test('bytes that are not a zip, and a zip with no campaign, are refused with the Python door\'s words', () => {
   assert.throws(() => convertKanka(new TextEncoder().encode('hello'), { source: 'a.zip' }),
     (e) => e instanceof OwConvertError && e.reason === 'not_a_zip' && e.message === 'a.zip: not a zip file (File is not a zip file)');

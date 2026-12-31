@@ -102,6 +102,9 @@
   display: block;
   padding-left: 20px;
 }
+.ow-waymark__card .ow-waymark__card-text li > :is(ul, ol) {
+  margin: 2px 0 0;
+}
 .ow-waymark__card .ow-waymark__card-text ul {
   list-style: disc;
 }

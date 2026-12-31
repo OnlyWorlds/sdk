@@ -7,7 +7,8 @@
  * account of what becomes what; in short:
  *
  * - each entity an element of its module's type (a module with no type a Narrative, supertype
- *   `Article`), its entry and visible posts the description (a Narrative's story), its parent,
+ *   `Article`), its entry and visible posts the description (a Narrative's story), a mention in it a
+ *   link to its element (never to a hidden one from a visible text), its parent,
  *   places, kin, kind and memberships links, an attribute named like a field that field when the
  *   value fits, every other key kept as `x_kanka_<key>` and reported;
  * - relationships as Relations (a two-way pair as one), a tag's Narrative linking what carries it;
@@ -18,6 +19,7 @@
  *   export twice gives the same folder.
  */
 
+import { isMarkdownField } from '../card-fields';
 import { refuseUnknownOptions } from '../options';
 import DATA from './kanka.json';
 import {
@@ -27,6 +29,7 @@ import {
   type OwConvertUnresolved, type OwFolderFile,
 } from './core';
 import { htmlToMarkdown } from './html';
+import { elementTarget, writeMentions, type Mention } from './mentions';
 import {
   among, digitsValue, eq, format, get, intOfDigits, isDict, isInt, isList, isStr, loads, PY_SPACE,
   PyFloat, PyJsonError, repr, rstrip, str, strip, stripChars, truthy, type PyDict, type PyValue,
@@ -440,19 +443,35 @@ class Reader {
     return this.core.fold(what, rows, r => contentKey(r, NOT_CONTENT), () => item.name, r => str(or(get(r, nameKey), '')));
   }
 
-  /** Entry HTML as Markdown, mentions as names (collected into `into`), unresolved ones as written. `shown`: on a visible element. */
+  /** Entry HTML as Markdown, mentions as links to their elements (`written`). */
   private text(item: Item, html: PyValue, into: string[] = item.mentions, shown = true): string {
+    return this.written(item, html, into, shown).linked;
+  }
+
+  /**
+   * Entry HTML as Markdown twice, mentions as names and as links (their elements collected into `into`), unresolved
+   * ones as written. `shown`: the text is the element's own; else it is for a hidden Narrative beside it, which may
+   * link the element and a hidden one.
+   */
+  private written(item: Item, html: PyValue, into: string[] = item.mentions, shown = true): { names: string; linked: string } {
     const md = htmlToMarkdown(isStr(html) ? html : null);
-    return md.replace(MENTION, (whole, digits: string, label: string | undefined) => {
-      const target = this.byEntity.get(digitsValue(digits));
+    const found: Mention[] = [];
+    for (const m of md.matchAll(MENTION)) {
+      const target = this.byEntity.get(digitsValue(m[1]));
       if (target === undefined) {
-        this.core.unresolved(item.name, WHERE.mention, digits, WHY.no_entity);
-        return whole;
+        this.core.unresolved(item.name, WHERE.mention, m[1], WHY.no_entity);
+        continue;
       }
       if (target !== item && !into.includes(target.id)) into.push(target.id);
-      if (shown && !item.hidden && target.hidden) this.core.note(format(NOTE.mentions_hidden, { element: item.name, target: target.name }));
-      return label ? label : target.name;
-    });
+      const secret = shown && !item.hidden && target.hidden;
+      if (secret) this.core.note(format(NOTE.mentions_hidden, { element: item.name, target: target.name }));
+      const linked = !secret && !(shown && target === item);
+      found.push({
+        start: m.index, end: m.index + m[0].length, words: m[2] ? m[2] : target.name,
+        target: linked ? elementTarget(target.type, target.id) : null,
+      });
+    }
+    return writeMentions(md, found);
   }
 
   private hide(item: Item, heading: string, line: string): void {
@@ -732,7 +751,8 @@ class Reader {
     const raw = get(a, 'value');
     if (empty(raw) || !key) return;
     const before = [...item.mentions];
-    const text: PyValue = isStr(raw) ? this.text(item, raw) : raw;
+    // Links only in a field a reader draws; kept as an extension, the value holds its mentions as names.
+    const { names, linked }: { names: PyValue; linked: PyValue } = isStr(raw) ? this.written(item, raw) : { names: raw, linked: raw };
     const field = fieldByLower(item.type, normKey(key));
     let why: string;
     if (field === undefined) why = format(WHY.no_field, { type: item.type, field: normKey(key) });
@@ -741,7 +761,7 @@ class Reader {
     } else {
       const kind = kindOf(item.type, field);
       if (kind === 'text') {
-        item.fields.set(field, str(text));
+        item.fields.set(field, str(isMarkdownField(item.type, field) ? linked : names));
         return;
       }
       if (kind === 'integer') {
@@ -771,15 +791,15 @@ class Reader {
         else if (hits.some(h => h === undefined || h.type !== target)) why = format(WHY.mention_not_found, { field, target });
         else if (kind === 'single_link' && distinct > 1) why = format(WHY.links_one, { field, n: distinct });
         else {
-          const linked = [...new Set(hits.map(h => h!.id))];
-          item.fields.set(field, kind === 'single_link' ? linked[0] : linked);
+          const targets = [...new Set(hits.map(h => h!.id))];
+          item.fields.set(field, kind === 'single_link' ? targets[0] : targets);
           item.mentions.length = 0;
           item.mentions.push(...before);
           return;
         }
       }
     }
-    this.core.keep(item, key, text, why);
+    this.core.keep(item, key, names, why);
   }
 
   /** Every key of the row and the entity not read above, kept as `x_kanka_<key>`. */

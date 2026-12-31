@@ -2,13 +2,13 @@
   "about": "The Python package's Kanka door (onlyworlds.kanka) on each export here, run as <name>.zip into folder: the sha256 of every file it wrote and of its report text. Recorded from its output; convert-kanka.test.mjs holds convertKanka to it.",
   "producer": {
     "tool": "onlyworlds",
-    "version": "0.179.0"
+    "version": "0.204.0"
   },
   "exports": {
     "quay-export-world_20261023_074706.zip": {
       "files": {
         "elements/character/ada-okafor--66dc47e1.json": "834f5d36600698b6c540f1128001c886396746cc26db9dd0f4267a56bf4d0e83",
-        "elements/character/allied-character-name--669a0f9a.json": "c44bac944dd1a4f12d5e3544af3b6cd22a240c1b6f0e54b416fd882fef457b78",
+        "elements/character/allied-character-name--669a0f9a.json": "d98fd731433db6b622463c548548cf38eb35e5a342b35b00b40fed5ffbcd993d",
         "elements/character/mara-voss--6fea8495.json": "6564ae0889c22699d67bcaffffd1752a67bcdd49a7a5ac03201a9cfd982f7a59",
         "elements/character/your-character-name--eacdfad5.json": "6323db4bd2170392d068f523588eca860dfc11cc740c39375ee6e203100a8500",
         "elements/institution/the-ferry-guild--f0024788.json": "32d3cc9dc07bcc33e6d1c1a56c87e2efe462aee971aa810d97143cde6fbf31d9",
@@ -21,14 +21,14 @@
         "elements/narrative/your-character-name-hidden-details--c143387d.json": "b4085bf2de5dc390b9c586ec6f6fa93a43d9fefd474966128e7d04e742b857b7",
         "elements/relation/friend--0aae5f8d.json": "ae5e44412a992b9a8489e584104715e512d59c6e8de1fed4ff2f0be6ae11b17d",
         "elements/relation/friend-mentor-rival--c8522c7c.json": "ae3b7708595fd0fe5aa16055450fbf6628fd265653141d08a2a194b21fbe430c",
-        "world.json": "38553b8712ae763ced6bd1b106cc6b2b61e113d06458ca0315c65999f67d92fb"
+        "world.json": "04fa6ed874b21b74f94f97d08ce6f8de78611d769c8be0025df12c0fd7eca2a3"
       },
       "report": "ee2f2026a44296d4510a5f379b0899857a6a47c1b058060ec7d2a05daa94ec51"
     },
     "quay-export-world_20261024_180340.zip": {
       "files": {
         "elements/character/ada-okafor--66dc47e1.json": "834f5d36600698b6c540f1128001c886396746cc26db9dd0f4267a56bf4d0e83",
-        "elements/character/allied-character-name--669a0f9a.json": "c44bac944dd1a4f12d5e3544af3b6cd22a240c1b6f0e54b416fd882fef457b78",
+        "elements/character/allied-character-name--669a0f9a.json": "d98fd731433db6b622463c548548cf38eb35e5a342b35b00b40fed5ffbcd993d",
         "elements/character/mara-voss--6fea8495.json": "6564ae0889c22699d67bcaffffd1752a67bcdd49a7a5ac03201a9cfd982f7a59",
         "elements/character/orla-pike--dad18be6.json": "3a75ec961e906a56d352019c40d6a008061082b62f98d3fbd835222091aa803f",
         "elements/character/your-character-name--eacdfad5.json": "6323db4bd2170392d068f523588eca860dfc11cc740c39375ee6e203100a8500",
@@ -43,14 +43,14 @@
         "elements/narrative/your-character-name-hidden-details--c143387d.json": "b4085bf2de5dc390b9c586ec6f6fa93a43d9fefd474966128e7d04e742b857b7",
         "elements/relation/friend--0aae5f8d.json": "ae5e44412a992b9a8489e584104715e512d59c6e8de1fed4ff2f0be6ae11b17d",
         "elements/relation/friend-mentor-rival--c8522c7c.json": "ae3b7708595fd0fe5aa16055450fbf6628fd265653141d08a2a194b21fbe430c",
-        "world.json": "38553b8712ae763ced6bd1b106cc6b2b61e113d06458ca0315c65999f67d92fb"
+        "world.json": "04fa6ed874b21b74f94f97d08ce6f8de78611d769c8be0025df12c0fd7eca2a3"
       },
       "report": "0ecde4ea2ee317bc183e7301b8b482f5af97e3cf138ab75e03a9228c29df4fc0"
     },
     "quay-export-world_20261025_011029.zip": {
       "files": {
         "elements/character/ada-okafor--66dc47e1.json": "834f5d36600698b6c540f1128001c886396746cc26db9dd0f4267a56bf4d0e83",
-        "elements/character/allied-character-name--669a0f9a.json": "c44bac944dd1a4f12d5e3544af3b6cd22a240c1b6f0e54b416fd882fef457b78",
+        "elements/character/allied-character-name--669a0f9a.json": "d98fd731433db6b622463c548548cf38eb35e5a342b35b00b40fed5ffbcd993d",
         "elements/character/mara-voss--6fea8495.json": "6564ae0889c22699d67bcaffffd1752a67bcdd49a7a5ac03201a9cfd982f7a59",
         "elements/character/orla-pike--dad18be6.json": "3a75ec961e906a56d352019c40d6a008061082b62f98d3fbd835222091aa803f",
         "elements/character/perrin-shaw--f88ee27e.json": "5849c577584e2e1d0535198e77669a8b7d48217da19788b4fd2cb55cd2436341",
@@ -69,14 +69,14 @@
         "elements/narrative/your-character-name-hidden-details--c143387d.json": "b4085bf2de5dc390b9c586ec6f6fa93a43d9fefd474966128e7d04e742b857b7",
         "elements/relation/friend--0aae5f8d.json": "ae5e44412a992b9a8489e584104715e512d59c6e8de1fed4ff2f0be6ae11b17d",
         "elements/relation/friend-mentor-rival--c8522c7c.json": "ae3b7708595fd0fe5aa16055450fbf6628fd265653141d08a2a194b21fbe430c",
-        "world.json": "38553b8712ae763ced6bd1b106cc6b2b61e113d06458ca0315c65999f67d92fb"
+        "world.json": "04fa6ed874b21b74f94f97d08ce6f8de78611d769c8be0025df12c0fd7eca2a3"
       },
       "report": "4e966b7fc90aeb8b699bfb650d7d8fa92406dba3fc25b9b4571550798b2ca461"
     },
     "kanka-4-made.zip": {
       "files": {
         "elements/character/ada-okafor--66dc47e1.json": "834f5d36600698b6c540f1128001c886396746cc26db9dd0f4267a56bf4d0e83",
-        "elements/character/allied-character-name--669a0f9a.json": "c44bac944dd1a4f12d5e3544af3b6cd22a240c1b6f0e54b416fd882fef457b78",
+        "elements/character/allied-character-name--669a0f9a.json": "d98fd731433db6b622463c548548cf38eb35e5a342b35b00b40fed5ffbcd993d",
         "elements/character/mara-voss--6fea8495.json": "d2cf1ba6bee312205153fba4a1ba35766cf556265daae35e07f0f8cab1efba2a",
         "elements/character/your-character-name--eacdfad5.json": "6323db4bd2170392d068f523588eca860dfc11cc740c39375ee6e203100a8500",
         "elements/family/the-voss-line--4c2370ff.json": "1c7581eccec5d08d2cbc37e4804e5642b1cf9f79ad57ad8a7357a9cdc18d0617",
@@ -90,7 +90,7 @@
         "elements/narrative/your-character-name-hidden-details--c143387d.json": "b4085bf2de5dc390b9c586ec6f6fa93a43d9fefd474966128e7d04e742b857b7",
         "elements/relation/friend--0aae5f8d.json": "ae5e44412a992b9a8489e584104715e512d59c6e8de1fed4ff2f0be6ae11b17d",
         "elements/relation/friend-mentor-rival--c8522c7c.json": "ae3b7708595fd0fe5aa16055450fbf6628fd265653141d08a2a194b21fbe430c",
-        "world.json": "38553b8712ae763ced6bd1b106cc6b2b61e113d06458ca0315c65999f67d92fb"
+        "world.json": "04fa6ed874b21b74f94f97d08ce6f8de78611d769c8be0025df12c0fd7eca2a3"
       },
       "report": "063d14521bc6c0ef914ce7a9757c8f86c995e3aa5dd8b95e5aedab87acac596d"
     }

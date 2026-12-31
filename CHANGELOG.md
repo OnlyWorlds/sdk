@@ -5,6 +5,17 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.293.0] - 2026-12-31
+
+### Added
+
+- **`recogniseExport(bytes)` says which app's export a file is**, from `@onlyworlds/sdk/convert`: Kanka, World Anvil, LegendKeeper, Campfire, Notion or CartoVox, by what is in it and never by its name. It also tells an app's other formats, with the one to choose instead (`wrong-format`: LegendKeeper's Markdown, choose `lk`), somebody's own notes (`text`, `word` or `pdf`), a world, an empty file and a damaged zip. A file it doesn't know is `unknown`, which says nothing against the file. `recogniseExportText(text)` does the same for a pasted text. The Python package's `onlyworlds.bring.recognise` answers alike, held by one list of cases. New types: `OwExportReading`, `OwExportApp`.
+
+### Changed
+
+- **`convertKanka` writes a mention as a link in the text.** A mention in a Kanka entry became a bare name; it is now `[Rose](ow://character/<id>)`, in a field a reader draws as Markdown (`isMarkdownField`), so a text can say which Rose it means. **A visible text never links something hidden**: it keeps the name alone, as before. A mention in code, inside another link, in a value kept as an `x_kanka_` key or of the entry itself stays its name. Nothing else in a text changes. The folder is byte for byte the one onlyworlds 0.204.0 writes.
+- In the View card, a list inside a list sits closer to its item.
+
 ## [4.292.0] - 2026-12-31
 
 ### Changed

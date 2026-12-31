@@ -8,6 +8,9 @@
  */
 
 export { worldFolderFiles } from './world-folder';
+// Which app's export a file is, before anything opens it.
+export { recogniseExport, recogniseExportText } from './recognise';
+export type { OwExportApp, OwExportReading } from './recognise';
 export { convertKanka, kankaReportText, KANKA_MADE_NAMES, OwConvertError } from './kanka';
 export type {
   OwConvertErrorReason, OwConvertKankaOptions, OwKankaConversion, OwKankaHidden, OwKankaModule, OwKankaPicture,
