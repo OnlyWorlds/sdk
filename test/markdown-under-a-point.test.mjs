@@ -47,6 +47,8 @@ test('what is indented by less than the item\'s text ends the list, as before', 
 ]));
 
 test('blocks under many items cost their length', () => {
-  const best = (t) => Math.min(...[0, 1, 2].map(() => { const t0 = performance.now(); markdownToHtml(t); return performance.now() - t0; }));
-  for (const t of [`1. a\n   ${F}\n   x\n   ${F}\n`.repeat(20000), '- a\n  | h |\n  |---|\n  | c |\n'.repeat(20000), '- a\n\n  b\n'.repeat(60000), `- ${F}\n${'  x\n'.repeat(200000)}`]) assert.ok(best(t) < 1500, t.slice(0, 20));
+  const best = (t) => Math.min(...[0, 1, 2].map(() => { const t0 = process.cpuUsage(); markdownToHtml(t); const { user, system } = process.cpuUsage(t0); return (user + system) / 1000; }));
+  // How the time grows, in processor time (as in markdown-nested-lists.test.mjs, 'a hostile list costs its length').
+  const shapes = [(k) => `1. a\n   ${F}\n   x\n   ${F}\n`.repeat(20000 * k), (k) => '- a\n  | h |\n  |---|\n  | c |\n'.repeat(20000 * k), (k) => '- a\n\n  b\n'.repeat(60000 * k), (k) => `- ${F}\n${'  x\n'.repeat(200000 * k)}`];
+  for (const make of shapes) { const short = best(make(0.5)), long = best(make(1)); assert.ok(long < 3 * short + 100, `${make(0.5).slice(0, 20)}: ${Math.round(short)} ms, and ${Math.round(long)} ms at twice the length`); }
 });

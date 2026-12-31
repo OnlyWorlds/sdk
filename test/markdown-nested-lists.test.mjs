@@ -71,12 +71,14 @@ test('lists go 32 deep; what is written deeper is an item of the deepest, and no
 });
 
 test('a hostile list costs its length', () => {
-  const timed = (t) => { const t0 = performance.now(); const html = markdownToHtml(t); return [performance.now() - t0, html]; };
-  const deep = Array.from({ length: 1500 }, (_, k) => `${' '.repeat(2 * k)}- w`).join('\n');           // 2 MB, 1,500 deep
-  const saw = '- a\n  - b\n    - c\n'.repeat(60_000), blanks = `- a\n${'\n'.repeat(200_000)}  - b`, gaps = '- a\n\n  - b\n\n'.repeat(60_000);
-  for (const [name, t, items] of [['deep', deep, 1500], ['saw', saw, 180_000], ['blanks', blanks, 2], ['gaps', gaps, 120_000]]) {
-    const [ms, html] = timed(t);
-    assert.ok(ms < 1500, `${name}: ${Math.round(ms)} ms`);
-    assert.equal(html.match(/<li>/g).length, items, name);
+  // How the time grows with the text, in processor time: a slow machine is slow at both sizes, and a busy one isn't counted. Twice the
+  // length costs twice the time; drawn by reading back over what came before, it would cost four times.
+  const best = (t) => Math.min(...[0, 1, 2].map(() => { const t0 = process.cpuUsage(); markdownToHtml(t); const { user, system } = process.cpuUsage(t0); return (user + system) / 1000; }));
+  const deep = (n) => Array.from({ length: n }, (_, k) => `${' '.repeat(2 * k)}- w`).join('\n');         // 2 MB at 1,500 deep
+  const saw = (n) => '- a\n  - b\n    - c\n'.repeat(n), blanks = (n) => `- a\n${'\n'.repeat(n)}  - b`, gaps = (n) => '- a\n\n  - b\n\n'.repeat(n);
+  for (const [name, make, n, items] of [['deep', deep, 1500, 1500], ['saw', saw, 60_000, 180_000], ['blanks', blanks, 200_000, 2], ['gaps', gaps, 60_000, 120_000]]) {
+    const whole = make(n), half = make(n / 2), long = best(whole), short = best(half), longer = whole.length / half.length;
+    assert.ok(long < 1.5 * longer * short + 100, `${name}: ${Math.round(short)} ms, and ${Math.round(long)} ms at ${longer.toFixed(1)} times the length`);
+    assert.equal(markdownToHtml(whole).match(/<li>/g).length, items, name);
   }
 });
