@@ -5,6 +5,13 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.294.1] - 2026-12-31
+
+### Changed
+
+- The list of tools is the public one at 635fa00: [Bring your world](https://bring.onlyworlds.com) is on it, so what its client writes is shown under its name.
+- The descriptions of `lenses` and `from_titles` say, as `lenses_from` does, that an AI's seat whose own Character's Titles bring no lens starts with its person's.
+
 ## [4.294.0] - 2026-12-31
 
 ### Changed

@@ -1,7 +1,7 @@
 {
   "_about": "The hosted MCP door's read tools as it serves them, for @onlyworlds/sdk/mcp. Written by scripts/vendor-mcp-tools.mjs from the live door; never edit by hand.",
   "source": "https://www.onlyworlds.com/mcp: tools/list, resources/list, resources/templates/list, list_element_types and get_element_schema for each type, asked with the public demo key 0000000001",
-  "read_at": "2026-12-30",
+  "read_at": "2026-12-31",
   "schema_version": "00.34.02",
   "tools": [
     {

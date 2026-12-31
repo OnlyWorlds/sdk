@@ -827,8 +827,8 @@ export interface OwMe {
   may_change_character?: boolean;
   /**
    * The lenses you start with, lens ids in order: the ones you chose (setMyLenses), or, when you
-   * chose none, the lenses whose `titles` name a Title your Character holds (`lenses_from` says
-   * which; the owner's are always its own choice). The draught reads them when you name no lens
+   * chose none, the lenses whose `titles` name a Title your Character holds; an AI's seat whose own
+   * Titles bring none starts with its person's (`lenses_from` says which; the owner's are always its own choice). The draught reads them when you name no lens
    * and no policy.
    */
   lenses: string[];
@@ -1011,8 +1011,8 @@ export interface OwMember {
   name?: string;
   /**
    * The lenses this row starts with, lens ids in order: the ones it chose, or, for a live seat that
-   * chose none, the lenses whose `titles` name a Title its Character holds (`lenses_from` says
-   * which). The owner row: the owner's own choice, never a Title's. A lens this key cannot see is
+   * chose none, the lenses whose `titles` name a Title its Character holds; an AI's seat whose own
+   * Titles bring none starts with its person's (`lenses_from` says which). The owner row: the owner's own choice, never a Title's. A lens this key cannot see is
    * left out of what it is shown.
    */
   lenses: string[];
@@ -1518,7 +1518,7 @@ export interface OwWorldLens {
   titles: string[];
   /** This caller chose it (OwMe's `lenses`, with `lenses_from` `chosen`). */
   chosen: boolean;
-  /** This caller chose no lenses and starts with this one through a Title its Character holds (OwMe's `lenses`, with `lenses_from` `titles`). Never with `chosen`. */
+  /** This caller chose no lenses and starts with this one through a Title its Character holds, or, an AI's seat whose own Titles bring none, through its person's (OwMe's `lenses`, with `lenses_from` `titles`). Never with `chosen`. */
   from_titles: boolean;
   /** The owner only: the memberships that chose it (null for the owner). */
   chosen_by?: Array<string | null>;
