@@ -5,6 +5,15 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.294.0] - 2026-12-31
+
+### Changed
+
+- **`markdownToHtml` keeps what is indented under a list's item in the item.** "1. Run this:" with the command under it drew the list, then the code outside it with its indent still inside, then a new list from 2; a table there ran into the item's text, bars and all. Code, a quote, a table and a heading, indented to where the item's text begins, now stand in its `<li>` without that indent, and the list goes on after them. After a blank line, indented text is another paragraph of the item (a `<p>` in the `<li>`), where it used to end the list. The View card draws descriptions the same way.
+  - Code may begin on the item's own line (three backticks right after `- `). Its closing line used to open a second block, which took the rest of the text.
+  - Anything indented by less than the item's text ends the list, as before.
+- The descriptions of `lenses_from` and `setMyLenses` say what an AI's seat starts with when its own Character's Titles bring no lens: its person's.
+
 ## [4.293.0] - 2026-12-31
 
 ### Added

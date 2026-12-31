@@ -39,11 +39,12 @@ test('a line inside an item that begins with a year or a lone dash stays its tex
   ['-\n  1990. A good year', '<ul><li><ol start="1990"><li>A good year</li></ol></li></ul>'],
 ]));
 
-test('a blank line ends a list, but before an item inside it', () => draws([
+test('a blank line ends a list, but before what stands inside one of its items', () => draws([
   ['1. a\n\n   - b\n\n   - c', '<ol><li>a<ul><li>b</li><li>c</li></ul></li></ol>'],
   ['1. a\n\n\n   5. b', '<ol><li>a<ol start="5"><li>b</li></ol></li></ol>'],
   ['- a\n  - b\n\n- c', '<ul><li>a<ul><li>b</li></ul></li></ul><ul><li>c</li></ul>'],
-  ['- a\n\n  text', '<ul><li>a</li></ul><p>text</p>'],
+  ['- a\n\n  text', '<ul><li>a<p>text</p></li></ul>'],
+  ['- a\n\n text', '<ul><li>a</li></ul><p>text</p>'],
   ['- a\n\n', '<ul><li>a</li></ul>'],
 ]));
 

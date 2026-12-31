@@ -140,7 +140,7 @@ export class OwV2Client {
    * PUT /me/lenses -- choose the lenses this key's holder starts with: lens ids in order, 0 to 20,
    * repeats dropped by the server; an empty list is a choice too (the draught then adds no frame), and keeps
    * a seat off its Titles' lenses. `null` goes back to never chosen: a seat playing a Character then
-   * starts with its Titles' lenses (`lenses_from` says where a list comes from); on the owner's own
+   * starts with its Titles' lenses, an AI's seat whose own bring none with its person's (`lenses_from` says where a list comes from); on the owner's own
    * keys `null` is the empty list. Any write
    * key of the world, with its PIN, sets its own holder's list: a person member's, an AI seat's, or
    * on the owner's keys the owner's own; answers GET /me's body. The draught reads the list whenever it

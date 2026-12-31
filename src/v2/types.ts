@@ -834,7 +834,7 @@ export interface OwMe {
   lenses: string[];
   /**
    * Where `lenses` comes from: `chosen` (your own list; an empty one is a choice of none), `titles`
-   * (you never chose, and your Character's Titles bring these) or `none` (you never chose and nothing
+   * (you never chose, and your Character's Titles bring these, or, for an AI's seat whose own bring none, its person's) or `none` (you never chose and nothing
    * brings you a lens: no Character, or Titles that name none; `lenses` is empty). The owner's is
    * always `chosen`. Saving a list makes it your choice.
    */
@@ -1018,7 +1018,7 @@ export interface OwMember {
   lenses: string[];
   /**
    * Where `lenses` comes from: `chosen` (the row's own list; an empty one is a choice of none),
-   * `titles` (it never chose, and its Character's Titles bring these) or `none` (it never chose and
+   * `titles` (it never chose, and its Character's Titles bring these, or, for an AI's seat whose own bring none, its person's) or `none` (it never chose and
    * nothing brings it a lens: no Character, or Titles that name none; `lenses` is empty). The owner
    * row and a removed row are always `chosen`.
    */

@@ -19,6 +19,9 @@
  * Not drawn, shown as text: setext headings, indented code (a description's
  * indentation keeps its meaning), HTML of any kind, nested quotes, a list
  * inside a quote, link reference definitions, footnotes, bare URLs.
+ *
+ * What is indented to a list item's text is the item's: a list, code, a quote,
+ * a table, a heading, and after a blank line another paragraph.
  */
 
 import { markdownLinkReading, type MarkdownLink } from './markdown-link-label';
@@ -71,6 +74,14 @@ function indentOf(line: string): { width: number; at: number } {
     at++;
   }
   return { width, at };
+}
+
+/** The line without its first `columns` columns of leading space; a tab that reaches past them leaves the rest as spaces. */
+function dedent(line: string, columns: number): string {
+  let width = 0;
+  let at = 0;
+  while (width < columns && (line[at] === ' ' || line[at] === '\t')) { width += line[at] === ' ' ? 1 : 4 - (width % 4); at++; }
+  return ' '.repeat(Math.max(0, width - columns)) + line.slice(at);
 }
 
 function isBlank(line: string): boolean {
@@ -141,8 +152,9 @@ function quoteContent(line: string): string | null {
 /** `at`: the column its marker stands in; `content`: the column its text begins in, from which on a line's item is inside it. */
 interface ListItem { ordered: boolean; start: number; text: string; at: number; content: number }
 
-/** One item as it is drawn: its lines, then the lists inside it. */
-interface DrawnItem { lines: string[]; lists: DrawnList[] }
+/** One item as it is drawn: what it holds, in order. Text is a paragraph's lines, a block (code, a quote, a table, a heading) its HTML. */
+type ItemPart = { lines: string[] } | { list: DrawnList } | { html: string };
+interface DrawnItem { parts: ItemPart[] }
 interface DrawnList { ordered: boolean; start: number; items: DrawnItem[] }
 
 /** The most lists inside one another; an item written deeper is an item of the deepest. */
@@ -245,6 +257,67 @@ export function markdownToHtml(text: string, opts: MarkdownDrawOptions = {}): st
     para = [];
   };
 
+  // The blocks that stand at the top of a text and under a list's item alike. `at(k)` is line k as the one that
+  // holds the block sees it, null where it ends; each gives the block and the line after it.
+  type LineAt = (k: number) => string | null;
+  const readFence = (at: LineAt, from: number, fence: { c: string; n: number }): { html: string; to: number } => {
+    const body: string[] = [];
+    let k = from + 1;
+    for (let l = at(k); l !== null; l = at(++k)) {
+      if (fenceCloses(l, fence.c, fence.n)) { k++; break; }
+      body.push(l);
+    }
+    return { html: `<pre><code>${escapeHtmlText(body.join('\n'))}</code></pre>`, to: k };
+  };
+  const readQuote = (at: LineAt, from: number): { html: string; to: number } => {
+    const paras: string[] = [];
+    let cur: string[] = [];
+    let k = from;
+    for (let l = at(k); l !== null; l = at(++k)) {
+      const q = quoteContent(l);
+      if (q === null) break;
+      if (isBlank(q)) { if (cur.length) paras.push(cur.join('\n')); cur = []; }
+      else cur.push(q.replace(LEADING_SPACE_RE, ''));
+    }
+    if (cur.length) paras.push(cur.join('\n'));
+    return { html: `<blockquote>${paras.map(p => `<p>${inline(p)}</p>`).join('')}</blockquote>`, to: k };
+  };
+  const readHeading = (h: { level: number; text: string }): string => {
+    const tag = `h${Math.min(6, h.level + 2)}`;
+    return `<${tag}>${inline(h.text)}</${tag}>`;
+  };
+  /** Null when no table begins at this line. */
+  const readTable = (at: LineAt, from: number): { html: string; to: number } | null => {
+    const line = at(from);
+    if (line === null || !hasPipe(line)) return null;
+    const under = at(from + 1);
+    const cols = under === null ? 0 : delimiterCells(under);
+    const head = cols > 0 ? tableCells(line) : [];
+    if (cols === 0 || head.length !== cols) return null;
+    const rows: string[][] = [];
+    let k = from + 2;
+    // The cells short rows are padded with are bounded across the whole text (markdown-it bounds each table
+    // at 65,536): a short row that would pass the bound ends its table, and the lines from it on are read as
+    // text, so short rows under a header of many cells, in one table or many, cannot draw output that grows as
+    // rows times columns. A row wider than the header earns no padding back.
+    for (let l = at(k); l !== null && !isBlank(l) && hasPipe(l); l = at(++k)) {
+      const cells = tableCells(l);
+      const pad = Math.max(0, cols - cells.length);
+      if (pad > 0 && padded + pad > MAX_PADDED_CELLS) break;
+      padded += pad;
+      rows.push(cells);
+    }
+    const cellsOf = (cells: string[], tag: 'th' | 'td'): string => {
+      // A row with more cells than the header keeps them, in its last cell: no text is dropped.
+      const fit = cells.length > cols ? [...cells.slice(0, cols - 1), cells.slice(cols - 1).join(' | ')] : cells.slice();
+      while (fit.length < cols) fit.push('');
+      return `<tr>${fit.map(c => `<${tag}>${inline(c)}</${tag}>`).join('')}</tr>`;
+    };
+    const body = rows.length ? `<tbody>${rows.map(r => cellsOf(r, 'td')).join('')}</tbody>` : '';
+    return { html: `<div class="atlas-md-table"><table><thead>${cellsOf(head, 'th')}</thead>${body}</table></div>`, to: k };
+  };
+  const top: LineAt = k => (k < n ? lines[k] : null);
+
   let i = 0;
   while (i < n) {
     const line = lines[i];
@@ -253,19 +326,16 @@ export function markdownToHtml(text: string, opts: MarkdownDrawOptions = {}): st
     const fence = fenceOpen(line);
     if (fence) {
       flushPara();
-      const body: string[] = [];
-      i++;
-      while (i < n && !fenceCloses(lines[i], fence.c, fence.n)) { body.push(lines[i]); i++; }
-      i++; // the closing fence, or past the end
-      out.push(`<pre><code>${escapeHtmlText(body.join('\n'))}</code></pre>`);
+      const { html, to } = readFence(top, i, fence);
+      out.push(html);
+      i = to;
       continue;
     }
 
     const h = heading(line);
     if (h) {
       flushPara();
-      const tag = `h${Math.min(6, h.level + 2)}`;
-      out.push(`<${tag}>${inline(h.text)}</${tag}>`);
+      out.push(readHeading(h));
       i++;
       continue;
     }
@@ -274,21 +344,9 @@ export function markdownToHtml(text: string, opts: MarkdownDrawOptions = {}): st
 
     if (quoteContent(line) !== null) {
       flushPara();
-      const body: string[] = [];
-      while (i < n) {
-        const q = quoteContent(lines[i]);
-        if (q === null) break;
-        body.push(q);
-        i++;
-      }
-      const paras: string[] = [];
-      let cur: string[] = [];
-      for (const b of body) {
-        if (isBlank(b)) { if (cur.length) paras.push(cur.join('\n')); cur = []; }
-        else cur.push(b.replace(LEADING_SPACE_RE, ''));
-      }
-      if (cur.length) paras.push(cur.join('\n'));
-      out.push(`<blockquote>${paras.map(p => `<p>${inline(p)}</p>`).join('')}</blockquote>`);
+      const { html, to } = readQuote(top, i);
+      out.push(html);
+      i = to;
       continue;
     }
 
@@ -296,13 +354,26 @@ export function markdownToHtml(text: string, opts: MarkdownDrawOptions = {}): st
     // An item interrupts a paragraph only with text, and an ordered one only from 1 (a lone `-` is a line of the paragraph).
     if (item && (para.length === 0 || (item.text !== '' && (!item.ordered || item.start === 1)))) {
       flushPara();
-      const top: DrawnList = { ordered: item.ordered, start: item.start, items: [{ lines: [item.text], lists: [] }] };
+      /** The lines from k on as an item whose text begins in column `content` sees them, null from the first that stands further left. */
+      const seenFrom = (content: number): LineAt => k => (k >= n || (!isBlank(lines[k]) && indentOf(lines[k]).width < content) ? null : dedent(lines[k], content));
+      /** The item that begins on line `from`, and the line after what was read of it: code may begin on the marker's own line. */
+      const begin = (it: ListItem, from: number): { drawn: DrawnItem; to: number } => {
+        const fence = fenceOpen(it.text);
+        if (!fence) return { drawn: { parts: [{ lines: [it.text] }] }, to: from + 1 };
+        const { html, to } = readFence(seenFrom(it.content), from, fence);
+        return { drawn: { parts: [{ html }] }, to };
+      };
+      const first = begin(item, i);
+      const whole: DrawnList = { ordered: item.ordered, start: item.start, items: [first.drawn] };
       // The lists open at this line, the innermost last, each with the column its last item's text begins in.
-      const open: { list: DrawnList; content: number }[] = [{ list: top, content: item.content }];
-      i++;
+      const open: { list: DrawnList; content: number }[] = [{ list: whole, content: item.content }];
+      const itemOf = (depth: number): DrawnItem => { const { items } = open[depth].list; return items[items.length - 1]; };
+      /** The text the innermost open item ends in, or null when it ends in a list or a block. */
+      const textOf = (): string[] | null => { const { parts } = itemOf(open.length - 1); const part = parts[parts.length - 1]; return 'lines' in part ? part.lines : null; };
+      i = first.to;
       while (i < n) {
         let l = lines[i];
-        // A blank line ends the list, unless the next line that is not blank is an item inside it.
+        // A blank line ends the list, unless the next line that is not blank stands inside one of its items.
         const blank = isBlank(l);
         let to = i;
         if (blank) {
@@ -311,83 +382,89 @@ export function markdownToHtml(text: string, opts: MarkdownDrawOptions = {}): st
           l = lines[to];
         }
         if (isRule(l)) break;
-        const next = listItem(l);
-        if (blank && !(next && next.at >= open[0].content)) break;
+        const { width } = indentOf(l);
+        if (blank && width < open[0].content) break;
+        // The innermost open item that this line stands inside; every list deeper than it is over once something begins here.
+        let inside = open.length - 1;
+        while (inside >= 0 && width < open[inside].content) inside--;
         i = to;
+        const next = listItem(l);
         if (next) {
-          // The innermost open item that this one stands inside; every list deeper than it is over.
-          let inside = open.length - 1;
-          while (inside >= 0 && next.at < open[inside].content) inside--;
-          const last = open[open.length - 1].list.items;
           // An item interrupts the text of the item it is in as it does a paragraph: with text, and an ordered one from 1.
-          const opens = inside === open.length - 1;
-          if (opens && !blank && last[last.length - 1].lines.some(x => x !== '') && (next.text === '' || (next.ordered && next.start !== 1))) {
-            last[last.length - 1].lines.push(itemLine(l));
+          const text = textOf();
+          if (inside === open.length - 1 && !blank && text?.some(x => x !== '') && (next.text === '' || (next.ordered && next.start !== 1))) {
+            text.push(itemLine(l));
             i++;
             continue;
           }
           const depth = Math.min(inside + 1, MAX_LIST_DEPTH - 1);
-          if (depth === 0 && next.ordered !== top.ordered) break;
-          const drawn: DrawnItem = { lines: [next.text], lists: [] };
+          if (depth === 0 && next.ordered !== whole.ordered) break;
+          const { drawn, to: after } = begin(next, i);
           const beside = open[depth]?.list;
-          if (beside && beside.ordered === next.ordered) {
+          const holder = depth > 0 ? itemOf(depth - 1).parts : null;
+          const newest = holder?.[holder.length - 1];
+          // Beside the items of the list that is open there, unless something else has come after that list.
+          if (beside && beside.ordered === next.ordered && (!newest || ('list' in newest && newest.list === beside))) {
             beside.items.push(drawn);
             open.length = depth + 1;
             open[depth].content = next.content;
           } else {
             const list: DrawnList = { ordered: next.ordered, start: next.start, items: [drawn] };
-            const parent = open[depth - 1].list.items;
-            parent[parent.length - 1].lists.push(list);
+            holder!.push({ list });
             open.length = depth;
             open.push({ list, content: next.content });
           }
-          i++;
+          i = after;
           continue;
         }
-        if (fenceOpen(l) || heading(l) || quoteContent(l) !== null) break;
-        const items = open[open.length - 1].list.items;
-        items[items.length - 1].lines.push(itemLine(l));
+        if (inside >= 0) {
+          // What is indented to an item's text is that item's: a block, or after a blank line another paragraph.
+          const at = seenFrom(open[inside].content);
+          const own = at(i)!;
+          const fence = fenceOpen(own);
+          const h = fence ? null : heading(own);
+          const block = fence ? readFence(at, i, fence) : h ? { html: readHeading(h), to: i + 1 } : quoteContent(own) !== null ? readQuote(at, i) : readTable(at, i);
+          if (block) {
+            open.length = inside + 1;
+            itemOf(inside).parts.push({ html: block.html });
+            i = block.to;
+            continue;
+          }
+          if (blank || !textOf()) {
+            open.length = inside + 1;
+            itemOf(inside).parts.push({ lines: [itemLine(l)] });
+            i++;
+            continue;
+          }
+        } else if (fenceOpen(l) || heading(l) || quoteContent(l) !== null) break;
+        // A line with no mark goes on with the text above it, wherever it begins; after a block there is none to go on with.
+        const text = textOf();
+        if (!text) break;
+        text.push(itemLine(l));
         i++;
       }
-      // At most MAX_LIST_DEPTH calls deep.
+      // At most MAX_LIST_DEPTH calls deep. An item's first text stands in it bare, a later one is a paragraph.
+      const drawPart = (part: ItemPart, k: number): string => {
+        if ('list' in part) return drawList(part.list);
+        if ('html' in part) return part.html;
+        const text = inline(part.lines.filter(x => x !== '').join('\n').trimEnd());
+        return k === 0 ? text : `<p>${text}</p>`;
+      };
       const drawList = (list: DrawnList): string => {
         const tag = list.ordered ? 'ol' : 'ul';
         const start = list.ordered && list.start !== 1 ? ` start="${list.start}"` : '';
-        return `<${tag}${start}>${list.items.map(it => `<li>${inline(it.lines.filter(x => x !== '').join('\n').trimEnd())}${it.lists.map(drawList).join('')}</li>`).join('')}</${tag}>`;
+        return `<${tag}${start}>${list.items.map(it => `<li>${it.parts.map(drawPart).join('')}</li>`).join('')}</${tag}>`;
       };
-      out.push(drawList(top));
+      out.push(drawList(whole));
       continue;
     }
 
-    if (hasPipe(line) && i + 1 < n) {
-      const cols = delimiterCells(lines[i + 1]);
-      const head = cols > 0 ? tableCells(line) : [];
-      if (cols > 0 && head.length === cols) {
-        flushPara();
-        const rows: string[][] = [];
-        i += 2;
-        // The cells short rows are padded with are bounded across the whole text (markdown-it bounds each table
-        // at 65,536): a short row that would pass the bound ends its table, and the lines from it on are read as
-        // text, so short rows under a header of many cells, in one table or many, cannot draw output that grows as
-        // rows times columns. A row wider than the header earns no padding back.
-        while (i < n && !isBlank(lines[i]) && hasPipe(lines[i])) {
-          const cells = tableCells(lines[i]);
-          const pad = Math.max(0, cols - cells.length);
-          if (pad > 0 && padded + pad > MAX_PADDED_CELLS) break;
-          padded += pad;
-          rows.push(cells);
-          i++;
-        }
-        const cellsOf = (cells: string[], tag: 'th' | 'td'): string => {
-          // A row with more cells than the header keeps them, in its last cell: no text is dropped.
-          const fit = cells.length > cols ? [...cells.slice(0, cols - 1), cells.slice(cols - 1).join(' | ')] : cells.slice();
-          while (fit.length < cols) fit.push('');
-          return `<tr>${fit.map(c => `<${tag}>${inline(c)}</${tag}>`).join('')}</tr>`;
-        };
-        const body = rows.length ? `<tbody>${rows.map(r => cellsOf(r, 'td')).join('')}</tbody>` : '';
-        out.push(`<div class="atlas-md-table"><table><thead>${cellsOf(head, 'th')}</thead>${body}</table></div>`);
-        continue;
-      }
+    const table = readTable(top, i);
+    if (table) {
+      flushPara();
+      out.push(table.html);
+      i = table.to;
+      continue;
     }
 
     // A paragraph line's leading spaces and tabs are not drawn (CommonMark, as the standard's set rules).
