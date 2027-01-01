@@ -12,6 +12,9 @@
  *   `markdownToHtml`.
  * - **Integer**: a whole number in a field named `date` or ending `_date` speaks the world's calendar, else its unit
  *   and the step, else the step; any other finite number is written as it is, never rounded.
+ * - **A date the server has worded** (4.295.0): where the element's `date_labels` holds words for a date field whose
+ *   value is a whole number, `text` is those words and `number` the step, as written. They win over `calendar`: whoever
+ *   worded them knew which calendar this reader may hear. Words for anything else are passed over.
  * - **Links**: a target the caller holds (`held`) is its name, else "<kind> with no name" (the world's own word for
  *   its type and supertype, else the type's name); a target not held is counted in `missing`; a repeated id once.
  */
@@ -39,6 +42,8 @@ export interface OwCardField {
   kind: 'text' | 'value' | 'links' | 'none';
   /** The words of a `text` or `value` row; '' otherwise. */
   text: string;
+  /** The step of a date whose `text` is the words of the element's `date_labels`, for a card to show beside them; absent on every other row (4.295.0). */
+  number?: string;
   links: OwCardFieldLink[];
   /** Link targets `held` answered null for. */
   missing: number;
@@ -109,6 +114,13 @@ function stepWords(step: number, calendar: WorldCalendar | null, unit: string | 
   return unit ? `${unit} ${step}` : String(step);
 }
 
+/** The words `date_labels` holds for a field, on one line; null when it holds none. */
+function wordedBy(labels: unknown, field: string): string | null {
+  if (labels === null || typeof labels !== 'object' || Array.isArray(labels) || !Object.prototype.hasOwnProperty.call(labels, field)) return null;
+  const words = (labels as Record<string, unknown>)[field];
+  return typeof words === 'string' ? words.replace(/\s+/g, ' ').trim() || null : null;
+}
+
 /** The World's `time_basic_unit` when it is a string with something in it, as written; else null. */
 export function worldUnit(world: unknown): string | null {
   const u = world && typeof world === 'object' ? (world as Record<string, unknown>).time_basic_unit : null;
@@ -165,7 +177,9 @@ export function cardFields(o: OwCardFieldsInput): OwCardField[] {
     } else if (spec.type === 'integer') {
       if (typeof v === 'number' && Number.isFinite(v)) {
         row.kind = 'value';
-        row.text = isDateField(field) ? stepWords(v, o.calendar, o.unit) : String(v);
+        const words = isDateField(field) && Number.isInteger(v) ? wordedBy(body.date_labels, field) : null;
+        row.text = words ?? (isDateField(field) ? stepWords(v, o.calendar, o.unit) : String(v));
+        if (words !== null) row.number = String(v);
       }
     } else if (spec.type === 'single_link' || spec.type === 'multi_link') {
       const ids = spec.type === 'single_link' ? (typeof v === 'string' && v !== '' ? [v] : []) : Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x !== '') : [];

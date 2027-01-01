@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.295.0] - 2027-01-01
+
+### Added
+
+- **A card says a date in the words the server gave it.** An element may carry `date_labels`, `{ "start_date": "Year 20 BT" }`, as the MCP server's answers do. `cardFields` then gives those words as the row's `text` and the step as the new `number`, and the View card draws the number small behind the words. They win over a `calendar` handed in: whoever worded them knew which calendar this reader may hear. Without `date_labels` every row is as before.
+
 ## [4.294.1] - 2026-12-31
 
 ### Changed

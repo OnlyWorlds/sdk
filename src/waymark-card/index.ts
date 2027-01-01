@@ -255,7 +255,12 @@ export function waymarkCard(options: OwWaymarkCardOptions): OwWaymarkView {
     const value = (r: OwCardField): HTMLElement => {
       const dd = el('dd', 'value');
       if (r.kind === 'text') dd.appendChild(isMarkdownField(type, r.field) ? drawn(r.text) : el('span', 'lines', r.text));
-      else if (r.kind === 'value') dd.appendChild(el('span', 'plain', r.text));
+      else if (r.kind === 'value') {
+        const said = el('span', 'plain', r.number === undefined ? r.text : '');
+        // somebody's own words for a date, in their own direction, and the number small behind them
+        if (r.number !== undefined) said.append(bdi(r.text), ' ', el('span', 'muted', r.number));
+        dd.appendChild(said);
+      }
       for (const l of r.links) {
         const node = pressOr(l.id, 'link');
         node.appendChild(bdi(l.title));

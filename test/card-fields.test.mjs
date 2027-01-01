@@ -64,6 +64,25 @@ describe('F2, the rows', () => {
   });
 });
 
+describe('a date the server has worded (date_labels)', () => {
+  const cal = cardCalendar({ x_calendar: id(90) }, new Map([[id(90), CAL_EL]]));
+  const date = (body, extra) => rows('event', { start_date: 230, ...body }, extra).find((r) => r.field === 'start_date');
+  it('says the words, with the step beside them, over a calendar and a unit', () => {
+    for (const extra of [{}, { calendar: cal }, { unit: 'years' }]) expect(date({ date_labels: { start_date: 'Year 20 BT' } }, extra)).toMatchObject({ kind: 'value', text: 'Year 20 BT', number: '230' });
+    expect(date({ start_date: -4, date_labels: { start_date: ' Year 4\n BT ' } })).toMatchObject({ text: 'Year 4 BT', number: '-4' });
+  });
+  it('is as it was where there are no words for it, to the key', () => {
+    const plain = date({});
+    for (const l of [undefined, null, [], 'Year 20 BT', {}, { end_date: 'x' }, { start_date: '' }, { start_date: '  ' }, { start_date: 20 }, { start_date: { a: 1 } }, Object.create({ start_date: 'inherited' })]) expect(date({ date_labels: l })).toEqual(plain);
+    expect(Object.keys(plain)).not.toContain('number');
+    expect(date({ start_date: 2.5, date_labels: { start_date: 'Year 20 BT' } })).toEqual(date({ start_date: 2.5 }));
+  });
+  it('words for a field that is no date, or is not in the element, are passed over', () => {
+    const labels = { height: 'tall', birth_date: 'Year 1', death_date: 'Year 9' }, r = rows('character', { height: 180, birth_date: 1, date_labels: labels });
+    expect(r.map((x) => [x.field, x.text, x.number])).toEqual([['height', '180', undefined], ['birth_date', 'Year 1', '1']]);
+  });
+});
+
 describe('F3 and S1, a date', () => {
   const cal = cardCalendar({ x_calendar: id(90) }, new Map([[id(90), CAL_EL]]));
   it('speaks the calendar for a whole step', () => {

@@ -291,6 +291,21 @@ test('the calendar the World speaks words a date', () => {
   assert.equal(step(world, elements), spoken);
 });
 
+test('a date the host hands in with its words says them, with the number small behind', () => {
+  const drawnWith = (labels, world = WORLD) => {
+    const m = mounted({ world, elements: new Map([...ELEMENTS].map(([k, v]) => [k, v.birth_date === 312 ? { ...v, ...labels } : v])) });
+    m.view();
+    return row(m, 'birth_date');
+  };
+  const r = drawnWith({ date_labels: { birth_date: 'Year 20 <b>BT</b>' } });
+  assert.equal(r.textContent, 'Year 20 <b>BT</b> 312');
+  assert.equal(r.querySelector('bdi').textContent, 'Year 20 <b>BT</b>', 'words, never markup');
+  assert.equal(r.querySelector('b'), null);
+  assert.equal(r.querySelector('.ow-waymark__card-muted').textContent, '312');
+  assert.equal(drawnWith({}).outerHTML, drawnWith({ date_labels: { end_date: 'x' } }).outerHTML, 'without words for it, the card of before');
+  assert.equal(drawnWith({}).textContent, 'Year 312');
+});
+
 test('the mark on the card\'s name opens its own fan-out, View there is where the reader is, and Escape folds one at a time', () => {
   const m = mounted();
   const seen = [];
