@@ -186,6 +186,8 @@ These readers take a world you have read, as its viewer is served it, and give b
 
 [Docs](https://docs.onlyworlds.com/docs/development/typescript) · [Accounts, members and sharing](https://docs.onlyworlds.com/docs/development/typescript-accounts) · [Reading worlds as a tool](https://docs.onlyworlds.com/docs/development/typescript-readers) · [Games](https://docs.onlyworlds.com/docs/development/games) · [API reference](https://www.onlyworlds.com/api/docs) · [Migrating from 3.x](docs/migrating-3-to-4.md) · [Issues](https://github.com/OnlyWorlds/sdk/issues) · [Changelog](https://github.com/OnlyWorlds/sdk/blob/main/CHANGELOG.md)
 
+An AI that needs more than this package can start at <https://www.onlyworlds.com/llms.txt>, a short page that leads on to the tools, the docs and the API.
+
 ## Licence and contributions
 
 The code is MIT (`LICENSE`); the data and code of others in it keep their own licences (`THIRD-PARTY-NOTICES.txt`). Issues are welcome: a bug, a wrong word, a thing you could not do. Pull requests are read; a small fix is usually taken as is, and a change to what the package does is better opened as an issue first, since it may already be built or ruled out. A reply can take a few days. A vulnerability goes privately, never in an issue: `SECURITY.md`. What we ask at the door, and what you can expect: [the code of conduct](https://github.com/OnlyWorlds/OnlyWorlds/blob/main/CODE_OF_CONDUCT.md).
