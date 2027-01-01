@@ -4,9 +4,10 @@
  * exports of each app; the Python package's `onlyworlds.bring.recognise` answers the same, and one list of cases
  * (`export-files.cases.json`) holds both.
  *
- * It looks and changes nothing: no zip is unpacked but for a few small members, no request is made.
+ * It looks and changes nothing: no zip is unpacked but for a few small members, no gzip past its beginning, and no
+ * request is made.
  */
-import { unzipSync } from 'fflate';
+import { Inflate, unzipSync } from 'fflate';
 
 /** The apps whose export is known here, each with a converter in the Python package. */
 export type OwExportApp = 'kanka' | 'worldanvil' | 'legendkeeper' | 'campfire' | 'notion' | 'cartovox';
@@ -23,7 +24,7 @@ export type OwExportReading =
   | { kind: 'world' }
   /** Nothing in it; a zip with nothing in it too. */
   | { kind: 'empty' }
-  /** A zip that cannot be opened: cut short, most often. */
+  /** A zip or a gzip that cannot be unpacked: cut short, most often. */
   | { kind: 'damaged' }
   /** Nothing here knows it. That says nothing against the file. */
   | { kind: 'unknown' };
@@ -39,12 +40,16 @@ const PAGE_HEAD = 20_000;
 /** How many of a zip's pages are looked into, and the largest. */
 const PAGES = 40;
 const MEMBER = 1024 * 1024;
+/** How much of a gzip goes in at a time. One byte can stand for 1,032, so what comes out never runs far past `HEAD`. */
+const PIECE = 4096;
 
 const JSON_START = /^(?:\{|\[\s{0,20}[{"])/;
 /** JSON somebody broke, or an AI's answer round a piece of it: no notes, and no export either. */
 const JSON_IN_IT = /"\s{0,20}:|(?:```|~~~)(?:json)?\s{0,20}[[{]/i;
 const CAMPFIRE = /<meta[^>]{0,200}content="Campfire\b/i;
 const WORLD_ANVIL = /<title>[^<]{0,300}\|\s{0,20}World Anvil\s{0,20}</i;
+/** Who made a Word file, as Campfire's own says it. A title or another author may hold the word and be anybody's. */
+const CAMPFIRE_WORD = /<dc:creator(?:\s[^>]{0,200})?>\s{0,20}Campfire Technology LLC\s{0,20}<\/dc:creator>/;
 const SAVED_PAGE = /^(?:from:|mime-version:|snapshot-content-location:)/i;
 const NOTION_NAME = / [0-9a-f]{32}(?:_all)?\.(md|csv|html)$/i;
 const NOTION_PART = /(?:^|\/)ExportBlock-[^/]*\.zip$/i;
@@ -55,7 +60,7 @@ export function recogniseExport(data: Uint8Array): OwExportReading {
   if (!(data instanceof Uint8Array)) throw new TypeError('recogniseExport: data is the file\'s bytes, a Uint8Array.');
   const starts = (...bytes: number[]): boolean => bytes.every((b, i) => data[i] === b);
   if (starts(0x50, 0x4b, 3, 4) || starts(0x50, 0x4b, 5, 6)) return ofZip(data);
-  if (starts(0x1f, 0x8b)) return from('legendkeeper'); // the one converter that reads gzip; it refuses another's itself
+  if (starts(0x1f, 0x8b)) return ofGzip(data);
   if (starts(0x25, 0x50, 0x44, 0x46)) return notes('pdf');
   if (starts(0xd0, 0xcf, 0x11, 0xe0)) return notes('word'); // Word before 2007
   let text: string;
@@ -75,7 +80,7 @@ export function recogniseExportText(whole: string): OwExportReading {
   if (text.includes('\0')) return UNKNOWN;
   if (text.startsWith('%PDF')) return notes('pdf');
   if (text.startsWith('{\\rtf')) return notes('word');
-  if (JSON_START.test(text)) return /"exportId"\s{0,20}:/.test(text) && /"resources"\s{0,20}:/.test(text) ? from('legendkeeper') : UNKNOWN;
+  if (JSON_START.test(text)) return isLegendKeeper(text) ? from('legendkeeper') : UNKNOWN;
   if (text.startsWith('<')) {
     const head = text.slice(0, PAGE_HEAD);
     if (CAMPFIRE.test(head) || text.includes('class="export-item')) return from('campfire');
@@ -86,6 +91,65 @@ export function recogniseExportText(whole: string): OwExportReading {
   // A browser's "web page, single file": the page is in it, in pieces no converter puts together.
   if (SAVED_PAGE.test(text)) return text.includes('worldanvil.com') ? other('worldanvil', 'mhtml', 'html') : notes('text');
   return JSON_IN_IT.test(text) ? UNKNOWN : notes('text');
+}
+
+/** LegendKeeper's JSON, told by two of its keys; both stand in its first hundred characters. */
+function isLegendKeeper(json: string): boolean {
+  const text = json.replace(/^\uFEFF/, '').trimStart();
+  return JSON_START.test(text) && /"exportId"\s{0,20}:/.test(text) && /"resources"\s{0,20}:/.test(text);
+}
+
+/** Where a gzip's packed bytes begin, past its header (RFC 1952); -1 when it has none, or is packed another way. */
+function gzipBody(data: Uint8Array): number {
+  const flags = data[3];
+  if (data[2] !== 8) return -1;
+  let at = 10;
+  if (flags & 4) at += 2 + data[at] + 256 * data[at + 1];
+  for (const text of [8, 16]) { // the file's name, then a comment, each up to a zero byte
+    if (!(flags & text)) continue;
+    const end = data.indexOf(0, at);
+    if (end < 0) return -1;
+    at = end + 1;
+  }
+  if (flags & 2) at += 2;
+  return at < data.length ? at : -1;
+}
+
+/**
+ * LegendKeeper's .lk is its JSON, gzipped; any other gzip, a .tar.gz too, is nobody's here. It is unpacked only as far
+ * as it takes to see that, and never much past `HEAD`, whatever a small file would grow to. One that breaks before
+ * that is damaged; one that breaks later is still told here, and its converter says so.
+ */
+function ofGzip(data: Uint8Array): OwExportReading {
+  const start = gzipBody(data);
+  if (start < 0) return { kind: 'damaged' };
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  let look = 1;
+  let quiet = 0;
+  const known = (): boolean => {
+    const out = new Uint8Array(size);
+    let at = 0;
+    for (const p of parts) { out.set(p, at); at += p.length; }
+    return isLegendKeeper(new TextDecoder().decode(out.subarray(0, HEAD)));
+  };
+  const unpack = new Inflate((p) => { quiet = p.length > 0 ? 0 : quiet + 1; if (p.length > 0) { parts.push(p); size += p.length; } });
+  // Its last eight bytes go in alone, as the end: only then does fflate say that a stream was cut short. They count
+  // only when they end it, as in the Python twin.
+  const last = Math.max(start, data.length - 8);
+  let whole = false;
+  try {
+    // Nothing came out of twenty pieces: the stream has ended, and what follows is not its own.
+    for (let at = start; at < last && size < HEAD && quiet < 20; at += PIECE) {
+      unpack.push(data.subarray(at, Math.min(at + PIECE, last)));
+      if (size < look) continue;
+      if (known()) return from('legendkeeper');
+      look = 2 * size;
+    }
+    if (size < HEAD && quiet < 20) unpack.push(data.subarray(last), true);
+    whole = true;
+  } catch { /* said below, unless what came out before the break is enough */ }
+  return known() ? from('legendkeeper') : whole ? UNKNOWN : { kind: 'damaged' };
 }
 
 const litter = (name: string): boolean => name.split('/').some((p) => p === '__MACOSX' || p.startsWith('.'));
@@ -111,13 +175,14 @@ function ofNames(files: ReadonlyMap<string, number>, read: (names: string[]) => 
   const first = names[0].split('/', 1)[0];
   const top = names.every((n) => n.startsWith(`${first}/`)) ? `${first}/` : '';
   if (files.has('atlas-project.json')) return from('cartovox');
+  if (files.has(`${top}world.json`)) return { kind: 'world' }; // whatever else lies beside it
   if (files.has(`${top}campaign.json`) && names.some((n) => n.startsWith(`${top}settings/`) || n === `${top}info.json`)) return from('kanka');
   if (names.some((n) => n.slice(n.lastIndexOf('/') + 1) === 'world.json')) return { kind: 'world' };
   const pages = new Set(names.map((n) => NOTION_NAME.exec(n)?.[1].toLowerCase()));
   if (pages.has('md') || pages.has('csv') || names.some((n) => NOTION_PART.test(n))) return from('notion');
   if (pages.has('html')) return other('notion', 'html', 'markdown-csv');
   if (files.has('word/document.xml')) {
-    return read(['docProps/core.xml']).some((t) => t.includes('Campfire')) ? other('campfire', 'docx', 'html') : notes('word');
+    return read(['docProps/core.xml']).some((t) => CAMPFIRE_WORD.test(t)) ? other('campfire', 'docx', 'html') : notes('word');
   }
   // OpenDocument, and Apple's Pages.
   if ((files.has('mimetype') && files.has('content.xml')) || names.some((n) => n.endsWith('.iwa'))) return notes('word');

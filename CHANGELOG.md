@@ -5,6 +5,13 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`recogniseExport` no longer takes three kinds of file for an app's export.** The Python package's `recognise` answers the same.
+  - A Word file is Campfire's only when its creator is the one Campfire writes there, `Campfire Technology LLC`. The word anywhere in its properties was enough before, so your own notes titled "Campfire tales" were told to be exported again as HTML.
+  - A zip with a `world.json` at its top is a world, also when a `campaign.json` and an `info.json` lie beside it. It was called Kanka's.
+  - A gzip is LegendKeeper's only when LegendKeeper's JSON is in it. Any other, a `.tar.gz` too, is `unknown`, and one that can't be unpacked is `damaged`. Only its beginning is unpacked, a few megabytes at most, so a small file that would grow to gigabytes costs nothing.
+
 ## [4.295.0] - 2027-01-01
 
 ### Added
