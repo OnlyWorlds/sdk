@@ -139,13 +139,13 @@ for (const [name, [planted, reason]] of Object.entries(CASES)) {
     const plain = write({});
     assert.ok(share.file === undefined, 'never in a share');
     if (reason === null) {
-      assert.deepEqual(share.report, { hiddenLeftOut: 1, authorFieldsLeftOut: 0, unreadLeftOut: 0, unreadPaths: [], mediaLeftOut: [] });
+      assert.deepEqual(share.report, { hiddenLeftOut: 1, authorFieldsLeftOut: 0, unreadLeftOut: 0, unreadPaths: [], mediaLeftOut: [], toolFilesLeftOut: [] });
       assert.ok(!new TextDecoder().decode(plain.file.data).includes('changed_by'), 'a plain copy leaves the author field out');
       return;
     }
-    assert.deepEqual(share.report, { hiddenLeftOut: 0, authorFieldsLeftOut: 0, unreadLeftOut: 1, unreadPaths: [PLANTED], mediaLeftOut: [] }, 'counted apart from the hidden');
+    assert.deepEqual(share.report, { hiddenLeftOut: 0, authorFieldsLeftOut: 0, unreadLeftOut: 1, unreadPaths: [PLANTED], mediaLeftOut: [], toolFilesLeftOut: [] }, 'counted apart from the hidden');
     assert.ok(same(plain.file, files[1]), 'a copy carries it byte for byte: no number rewritten as null, no error from the runtime');
-    assert.deepEqual(plain.report, { hiddenLeftOut: 0, authorFieldsLeftOut: 0, unreadLeftOut: 0, unreadPaths: [], mediaLeftOut: [] });
+    assert.deepEqual(plain.report, { hiddenLeftOut: 0, authorFieldsLeftOut: 0, unreadLeftOut: 0, unreadPaths: [], mediaLeftOut: [], toolFilesLeftOut: [] });
   });
 }
 

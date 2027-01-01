@@ -973,7 +973,7 @@ test('§4.8: by default a hidden element file travels byte for byte, and the rep
     const ada = back.find(f => f.path === 'elements/character/ada-0001.json');
     assert.deepEqual(ada.data, files[1].data, 'the hidden file is byte-identical');
   }
-  assert.deepEqual(reports, [{ hiddenLeftOut: 0, authorFieldsLeftOut: 0, unreadLeftOut: 0, unreadPaths: [], mediaLeftOut: [] }]);
+  assert.deepEqual(reports, [{ hiddenLeftOut: 0, authorFieldsLeftOut: 0, unreadLeftOut: 0, unreadPaths: [], mediaLeftOut: [], toolFilesLeftOut: [] }]);
   // Determinism: the same input, the same bytes, by default and as a share.
   assert.deepEqual(writeWorldFile(files, 'w'), writeWorldFile([...files].reverse(), 'w'));
   assert.deepEqual(writeWorldFile(files, 'w', { includeHidden: false }), writeWorldFile([...files].reverse(), 'w', { includeHidden: false }));
@@ -984,7 +984,7 @@ test('§4.8: includeHidden: false leaves a hidden element file out whole, counts
   const files = hiddenFiles();
   const reports = [];
   const back = entriesOf(writeWorldFile(files, 'w', { includeHidden: false, report: r => reports.push(r) }));
-  assert.deepEqual(reports, [{ hiddenLeftOut: 1, authorFieldsLeftOut: 0, unreadLeftOut: 0, unreadPaths: [], mediaLeftOut: [] }]);
+  assert.deepEqual(reports, [{ hiddenLeftOut: 1, authorFieldsLeftOut: 0, unreadLeftOut: 0, unreadPaths: [], mediaLeftOut: [], toolFilesLeftOut: [] }]);
   assert.deepEqual(back.map(f => f.path), ['elements/character/bo-0002.json', 'elements/location/keep-0003.json', 'world.json']);
   // Bo's link to Ada keeps its id, now naming no file; hidden: false is no mark.
   for (const f of back) assert.deepEqual(f.data, files.find(g => g.path === f.path).data, f.path);
@@ -1073,7 +1073,7 @@ test('§4.8: what counts as a hidden element file, and what is kept', () => {
     assert.equal(changed_by, 'm-1', f.path);
     assert.equal(text(out), j(rest), `${f.path}: the file the reader passed over loses its author field`);
   }
-  assert.deepEqual(reports, [{ hiddenLeftOut: 0, authorFieldsLeftOut: 1 + unread.length - notObjects.size, unreadLeftOut: 0, unreadPaths: [], mediaLeftOut: [] }]);
+  assert.deepEqual(reports, [{ hiddenLeftOut: 0, authorFieldsLeftOut: 1 + unread.length - notObjects.size, unreadLeftOut: 0, unreadPaths: [], mediaLeftOut: [], toolFilesLeftOut: [] }]);
   // Kept: a null mark, a nested mark, whitespace after the value, a byte order mark, hidden: true
   // outside the element folders, and one UUID in two spellings, which is two ids, each judged by its own mark.
   const keep = [
@@ -1128,7 +1128,7 @@ test('author fields: every case of the shared fixture, left out by default and c
     assert.deepEqual(textsOf(byDefault), c.default, c.name);
     const asked = writeWorldFile(files, 'w', { includeAuthorFields: true, report: r => reports.push(r) });
     assert.deepEqual(bytesOf(asked), Object.fromEntries(files.map(f => [f.path, f.data])), `${c.name}: asked, byte for byte`);
-    assert.deepEqual(reports, [{ hiddenLeftOut: 0, authorFieldsLeftOut: c.stripped, unreadLeftOut: 0, unreadPaths: [], mediaLeftOut: [] }, { hiddenLeftOut: 0, authorFieldsLeftOut: 0, unreadLeftOut: 0, unreadPaths: [], mediaLeftOut: [] }], c.name);
+    assert.deepEqual(reports, [{ hiddenLeftOut: 0, authorFieldsLeftOut: c.stripped, unreadLeftOut: 0, unreadPaths: [], mediaLeftOut: [], toolFilesLeftOut: [] }, { hiddenLeftOut: 0, authorFieldsLeftOut: 0, unreadLeftOut: 0, unreadPaths: [], mediaLeftOut: [], toolFilesLeftOut: [] }], c.name);
     // No options at all is the default.
     assert.deepEqual(writeWorldFile(files, 'w'), byDefault, c.name);
   }
@@ -1165,7 +1165,7 @@ test('author fields: the example world, Hyperion, its element files without the 
     if (sha256(out) !== sha256(f.data)) rewritten++;
   }
   assert.ok(rewritten > 0, 'the example carries author fields');
-  assert.deepEqual(reports, [{ hiddenLeftOut: 0, authorFieldsLeftOut: rewritten, unreadLeftOut: 0, unreadPaths: [], mediaLeftOut: [] }]);
+  assert.deepEqual(reports, [{ hiddenLeftOut: 0, authorFieldsLeftOut: rewritten, unreadLeftOut: 0, unreadPaths: [], mediaLeftOut: [], toolFilesLeftOut: [] }]);
 });
 
 test('author fields: a share counts only the files it keeps; a tool\'s dot-folder is no element folder', () => {
@@ -1177,10 +1177,10 @@ test('author fields: a share counts only the files it keeps; a tool\'s dot-folde
   ];
   const reports = [];
   const out = textsOf(writeWorldFile(files, 'w', { includeHidden: false, report: r => reports.push(r) }));
-  assert.deepEqual(reports, [{ hiddenLeftOut: 1, authorFieldsLeftOut: 1, unreadLeftOut: 0, unreadPaths: [], mediaLeftOut: [] }]);
-  assert.deepEqual(Object.keys(out), ['.atlas/elements/character/c.json', 'elements/character/bo.json', 'world.json']);
+  assert.deepEqual(reports, [{ hiddenLeftOut: 1, authorFieldsLeftOut: 1, unreadLeftOut: 0, unreadPaths: [], mediaLeftOut: [], toolFilesLeftOut: ['.atlas/elements/character/c.json'] }]);
+  assert.deepEqual(Object.keys(out), ['elements/character/bo.json', 'world.json'], 'a dot-folder is no part of a share');
   assert.equal(out['elements/character/bo.json'], j({ id: 'b' }));
-  assert.equal(out['.atlas/elements/character/c.json'], j({ id: 'c', created_by: 'u' }));
+  assert.equal(textsOf(writeWorldFile(files, 'w'))['.atlas/elements/character/c.json'], j({ id: 'c', created_by: 'u' }), 'a copy carries it as it is');
   // A file that is not UTF-8 travels as it is.
   const latin = { path: 'elements/character/latin.json', data: new Uint8Array([0x7b, 0x22, 0xe9, 0x22, 0x3a, 0x31, 0x7d]) };
   assert.deepEqual(bytesOf(writeWorldFile([wj, latin], 'w'))[latin.path], latin.data);

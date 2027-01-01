@@ -11,12 +11,14 @@ import { folderFetch } from '../dist/folder.js';
 
 // The same bytes as the Python package's tests/fixtures/share-carries.cases.json (both suites hold its sha256).
 const FIXTURE = readFileSync(new URL('./fixtures/share-carries.cases.json', import.meta.url));
-const FIXTURE_SHA256 = '2e2c15aaa21318296b80428251eafe5a2bfecea2dc3cb04f16538cc12c80fe06';
+const FIXTURE_SHA256 = '3fef0ad9539799e05c848e512dcb588391030a75cb72e57ba3d5f714eef1417b';
 const CASES = JSON.parse(FIXTURE.toString('utf8')).cases;
 
 const WORLD = { id: 'w1', name: 'W' };
 const PNG = { raw: 'PNG' };
 const isMedia = (p) => p.startsWith('media/');
+/** The case's files that are no part of a share: those in a tool's own dot-folder (`true`), which a copy carries, or the others. */
+const outside = (c, tool) => (c.outside ?? []).filter((p) => /^\.[^/]*\//.test(p) === tool);
 
 /** A folder's files: each value the JSON in the file, or its text under `raw`. */
 const made = (files) => Object.entries({ 'world.json': WORLD, ...files }).map(([path, v]) => {
@@ -35,7 +37,7 @@ const leftOut = (files) => shared(made(files)).report.mediaLeftOut;
 
 test('the shared cases are the same bytes in both packages', () => {
   assert.equal(createHash('sha256').update(FIXTURE).digest('hex'), FIXTURE_SHA256);
-  assert.equal(CASES.length, 30);
+  assert.equal(CASES.length, 40);
 });
 
 for (const c of CASES) {
@@ -49,6 +51,7 @@ for (const c of CASES) {
       unreadLeftOut: c.left_out.filter((p) => !isMedia(p)).length,
       unreadPaths: c.left_out.filter((p) => !isMedia(p)),
       mediaLeftOut: c.left_out.filter(isMedia),
+      toolFilesLeftOut: outside(c, true),
     });
     assert.deepEqual(shared([...files].reverse()).bytes, bytes, 'whatever order the files are handed over in');
   });
@@ -58,10 +61,32 @@ for (const c of CASES) {
     const reports = [];
     const back = readWorldFile(writeWorldFile(files, 'w', { report: (r) => reports.push(r) })).files;
     const bytesOf = (list) => new Map(list.map((f) => [f.path, new Uint8Array(f.data)]));
-    assert.deepEqual(bytesOf(back), bytesOf(files));
-    assert.deepEqual(reports[0].mediaLeftOut, []);
+    assert.deepEqual(bytesOf(back), bytesOf(files.filter((f) => !outside(c, false).includes(f.path))), 'a dot-folder handed over among them');
+    assert.deepEqual([reports[0].mediaLeftOut, reports[0].toolFilesLeftOut], [[], []]);
   });
 }
+
+test('a dot-folder under records/ is its producer\'s and travels, byte for byte, unless the records are private', () => {
+  const deep = ['records/.cache/a.json', 'records/lab/.cache/b/c.json', 'records/lab/.undo/d.json'];
+  const never = ['elements/.cache/e.json', 'elements/character/.trash/e.json', 'media/.thumbs/f.png', 'spatial/pin/.old/g.json'];
+  const kept = ['records/lab/.cursor', 'records/lab/r.json', 'world.json'];
+  const hidden = { id: 'h', hidden: true };
+  const files = made({
+    ...Object.fromEntries([...never, ...[...deep].reverse(), ...kept.slice(0, 2)].map((p) => [p, hidden])),
+    '.\u{1f600}/z.json': PNG, '.\uff21/y.json': PNG, '.atlas/.deep/x.json': PNG,
+  });
+  const { carries, report } = shared(files);
+  assert.deepEqual(carries, [...deep, ...kept].sort());
+  for (const f of readWorldFile(shared(files).bytes).files) assert.deepEqual(new Uint8Array(f.data), files.find((g) => g.path === f.path).data, f.path);
+  const manifest = { path: 'records/RECORDS.json', data: new TextEncoder().encode(JSON.stringify([{ producer: 'lab', path: 'records/lab', private: true }])) };
+  assert.deepEqual(shared([...files, manifest]).carries, ['records/.cache/a.json', 'records/RECORDS.json', 'world.json']);
+  // In code point order: U+FF21 before U+1F600, which UTF-16 units sort the other way.
+  const top = ['.atlas/.deep/x.json', '.\uff21/y.json', '.\u{1f600}/z.json'];
+  assert.deepEqual(report.toolFilesLeftOut, top);
+  assert.deepEqual([report.hiddenLeftOut, report.unreadPaths, report.mediaLeftOut], [0, [], []]);
+  const copy = readWorldFile(writeWorldFile(files, 'w')).files.map((f) => f.path).sort();
+  assert.deepEqual(copy, [...top, ...deep, ...kept].sort());
+});
 
 test('of an id in several files the one the folder reader serves travels', async () => {
   const files = made({

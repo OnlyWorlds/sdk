@@ -44,7 +44,8 @@
  * producers `records/RECORDS.json` marks private, left out whole unless the
  * caller asks (OW-8, §4.5 rule 11). Element files marked hidden travel too,
  * unless the caller says the file is a share (`includeHidden: false`, §4.8),
- * which also leaves out every file under `media/` that nothing in it names.
+ * which also leaves out every file under `media/` that nothing in it names and
+ * every tool's dot-folder.
  * Element files leave out the five author fields, which record which member
  * and which tool wrote each element, unless the caller asks
  * (`includeAuthorFields`).
@@ -52,6 +53,7 @@
  * A tool's own `.<tool>/` folder is the tool's (spec §4): the reader returns
  * it like any file (a caller leaves files out with `skip`), and the writer
  * carries one it is handed, which makes the file a private copy (OW-7, OW-9).
+ * A share carries none (§4.8).
  */
 
 import { Inflate, inflateSync, zipSync, type Zippable } from 'fflate';
@@ -638,6 +640,14 @@ function carried(path: string): boolean {
   return !segs.some(s => s.startsWith('.')) && !path.endsWith('.meta');
 }
 
+/**
+ * Whether a carried path lies in a tool's dot-folder, at the top of the world's folder: it can hold whole copies of
+ * hidden elements, and no share carries one (spec §4.8). One under `records/` is its producer's, and travels.
+ */
+function inDotFolder(path: string): boolean {
+  return path.startsWith('.');
+}
+
 /** 1980-01-01 00:00 in the DOS fields (fflate reads the local clock's parts): one input, one set of bytes (OW-12). */
 const STAMP = new Date(1980, 0, 1, 0, 0, 0);
 
@@ -652,9 +662,9 @@ export interface OwWriteWorldFileOptions {
    * travel byte for byte: a world file is a copy. Pass false when the file is
    * a share, made to hand to someone else: then every element file whose JSON
    * carries the hidden mark is left out whole, and so is every other file
-   * under `elements/` or `spatial/` that was not read as an element, and every
-   * file under `media/` that nothing in the share names; `report` tells of
-   * all three. The default is the opposite of
+   * under `elements/` or `spatial/` that was not read as an element, every
+   * file under `media/` that nothing in the share names, and every tool's
+   * dot-folder; `report` tells of all four. The default is the opposite of
    * `includePrivateRecords`'s on purpose.
    */
   includeHidden?: boolean;
@@ -695,6 +705,12 @@ export interface OwWriteWorldFileReport {
    * point order; empty for a copy. A picture you wanted in the share: write its path into the element it belongs to.
    */
   mediaLeftOut: string[];
+  /**
+   * The paths of the files left out of a share because they lie in a tool's dot-folder at the top of the world's
+   * folder (`.atlas/`), in code point order; empty for a copy. A tool keeps its own things there, whole copies of
+   * hidden elements among them.
+   */
+  toolFilesLeftOut: string[];
 }
 
 /** Every key `writeWorldFile`'s options take; any other is refused by name, never dropped. A new option joins this list in the same commit. */
@@ -998,7 +1014,7 @@ function privateProducers(files: OwWorldFileEntry[]): string[] {
  * deflated and everything else stored (spec §4.7, OW-6, OW-7, OW-12, OW-13).
  * Any other file is left out. A tool's dot-folder in `files` travels, and
  * makes the result a private copy, not a portable `.owworld` (OW-7): leave it
- * out of `files` for a portable one.
+ * out of `files` for a portable one. A share never carries one.
  *
  * `records/` travels byte-exact, except private records (OW-8, spec §4.5 rule
  * 11): every `records/<producer>/` whose entry in `records/RECORDS.json` says
@@ -1052,6 +1068,12 @@ function privateProducers(files: OwWorldFileEntry[]): string[] {
  * same. What a file under `records/` names is not looked for.
  * `r.mediaLeftOut` lists the paths left out. A copy carries all of `media/`.
  *
+ * A share carries no tool's dot-folder (`.atlas/`), whoever hands it over: a
+ * tool keeps its own things there, whole copies of hidden elements among them.
+ * `r.toolFilesLeftOut` lists the paths (versions 4.70.0 to 4.296.0 carried them
+ * all). A dot-folder under `records/` is its producer's and travels with the
+ * rest there.
+ *
  * The author fields, `created_by`, `changed_by`, `changed_via`,
  * `changed_client` and `doors`, record which member and which tool wrote
  * each element (a membership id, a door), which means nothing to someone the
@@ -1104,6 +1126,7 @@ export function writeWorldFile(files: OwWorldFileEntry[], topDir: string, opts: 
   let hiddenLeftOut = 0;
   const unreadPaths: string[] = [];
   const mediaLeftOut: string[] = [];
+  const toolFilesLeftOut: string[] = [];
   // Read only when something is to be left out: a byte copy of everything reads no element file.
   const read = includeHidden && includeAuthorFields ? undefined : readFolder(files);
   const elements = new Map(read?.elements.map(e => [e.path, e.body]));
@@ -1123,7 +1146,8 @@ export function writeWorldFile(files: OwWorldFileEntry[], topDir: string, opts: 
     for (const e of stay) travels.add(e.path);
     kept = kept.filter(f => {
       if (travels.has(f.path)) return true;
-      if (media.has(f.path)) mediaLeftOut.push(f.path);
+      if (inDotFolder(f.path)) toolFilesLeftOut.push(f.path);
+      else if (media.has(f.path)) mediaLeftOut.push(f.path);
       else if (!underElementFolders(f.path)) return true;
       else if (hidden.has(f.path)) hiddenLeftOut++;
       else unreadPaths.push(f.path);
@@ -1131,6 +1155,7 @@ export function writeWorldFile(files: OwWorldFileEntry[], topDir: string, opts: 
     });
     unreadPaths.sort(byCodePoint);
     mediaLeftOut.sort(byCodePoint);
+    toolFilesLeftOut.sort(byCodePoint);
   }
   const keys = kept.map(f => `${topDir}/${f.path}`);
   for (const key of keys) {
@@ -1156,6 +1181,6 @@ export function writeWorldFile(files: OwWorldFileEntry[], topDir: string, opts: 
     input[`${topDir}/${f.path}`] = [data, { level: /\.json$/i.test(f.path) ? 6 : 0, mtime: STAMP }];
   }
   const zip = zipSync(input);
-  report?.({ hiddenLeftOut, authorFieldsLeftOut, unreadLeftOut: unreadPaths.length, unreadPaths, mediaLeftOut });
+  report?.({ hiddenLeftOut, authorFieldsLeftOut, unreadLeftOut: unreadPaths.length, unreadPaths, mediaLeftOut, toolFilesLeftOut });
   return zip;
 }

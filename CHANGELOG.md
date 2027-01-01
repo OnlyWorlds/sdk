@@ -5,6 +5,15 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.297.0] - 2027-01-01
+
+### Fixed
+
+- **A share never carries a tool's dot-folder.** A share is a world file made to hand to somebody else: `writeWorldFile(files, topDir, { includeHidden: false })`. It carried every folder at the top of the world whose name begins with a dot, `.atlas/`, `.obsidian/` or your own `.notes/`, when it was among the files you handed over, and a tool's folder can hold whole copies of hidden elements. **Have you sent a share made by any version from 4.70.0 to 4.296.0, from files that had such a folder among them? Then look what is in it:** `readWorldFile(bytes).files` lists its files.
+- The report's new `toolFilesLeftOut` lists the files left out for this, in code point order.
+- A copy, which is what `writeWorldFile` makes unless you ask for a share, carries such a folder as before. A test that compares the whole report sees the new key, an empty list there.
+- The Python package does the same from `onlyworlds` 0.208.0. Its share carried such a folder only when you named it in `private_dir`.
+
 ## [4.296.0] - 2027-01-01
 
 ### Changed
