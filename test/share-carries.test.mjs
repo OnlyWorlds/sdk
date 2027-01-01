@@ -4,15 +4,12 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { readWorldFile, writeWorldFile } from '../dist/index.js';
 import { folderFetch } from '../dist/folder.js';
 
-// The same bytes as the Python package's tests/fixtures/share-carries.cases.json (both suites hold its sha256).
-const FIXTURE = readFileSync(new URL('./fixtures/share-carries.cases.json', import.meta.url));
-const FIXTURE_SHA256 = '3fef0ad9539799e05c848e512dcb588391030a75cb72e57ba3d5f714eef1417b';
-const CASES = JSON.parse(FIXTURE.toString('utf8')).cases;
+// The schema distribution's own cases, vendored at the pin and held byte for byte by `npm run schema:verify`.
+const CASES = JSON.parse(readFileSync(new URL('../codegen/schema-dist/fixtures/folder-writer/share-carries.cases.json', import.meta.url), 'utf8')).cases;
 
 const WORLD = { id: 'w1', name: 'W' };
 const PNG = { raw: 'PNG' };
@@ -35,8 +32,7 @@ function shared(files) {
 }
 const leftOut = (files) => shared(made(files)).report.mediaLeftOut;
 
-test('the shared cases are the same bytes in both packages', () => {
-  assert.equal(createHash('sha256').update(FIXTURE).digest('hex'), FIXTURE_SHA256);
+test('the distribution\'s cases are all here', () => {
   assert.equal(CASES.length, 40);
 });
 

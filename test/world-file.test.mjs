@@ -800,7 +800,7 @@ test('the .owworld fixture set (§4.7): every verdict and every cause', (t) => {
     else if (got === 'refuse' && reason !== v.reason) reasonDiffs.push(`${v.file}: ${v.reason} -> ${reason}`);
   }
   t.diagnostic(`the .owworld set: ${run} fixtures run, ${verdictDiffs.length + reasonDiffs.length} disagreeing, from ${FIXTURES}`);
-  assert.ok(run >= 96, `the set holds ${run} fixtures`); // serial 58's count
+  assert.ok(run >= 124, `the set holds ${run} fixtures`); // serial 181's count
   assert.deepEqual(verdictDiffs, [], 'verdict disagreements');
   assert.deepEqual(reasonDiffs, [], 'right verdict for another reason');
 });
@@ -883,6 +883,32 @@ test('OW-8, private records: the set\'s two sides written from sources.private, 
   }
   const manifest = (files) => files.find(f => f.path === 'records/RECORDS.json').data;
   assert.equal(sha256(manifest(byDefault)), src.files['records/RECORDS.json'], 'RECORDS.json byte-exact, its private entry kept');
+});
+
+test('OW-23, a share: the set\'s two sides written from sources.hidden, entry for entry, and the three lists of what stays home', () => {
+  const doc = JSON.parse(readFileSync(join(FIXTURES, 'verdicts.json'), 'utf8'));
+  const src = doc.sources.hidden;
+  const cases = doc.fixtures.filter(v => v.source === 'hidden' && v.role === 'writer');
+  const fixture = (v) => entriesOf(new Uint8Array(readFileSync(join(FIXTURES, v.file))));
+  const accepted = (side) => cases.filter(v => v.side === side && v.writer === 'accept');
+  const [share, copy, never] = [accepted('share'), accepted('copy'), cases.filter(v => v.writer === 'refuse')];
+  assert.deepEqual([share.length, copy.length, never.length], [1, 1, cases.length - 2]);
+  assert.ok(never.length >= 7, `${never.length} shares a writer never makes`);
+  // The copy carries every source file: the source world, each file checked by its hash.
+  const source = fixture(copy[0]);
+  assert.deepEqual(source.map(f => f.path), Object.keys(src.files).sort());
+  for (const f of source) assert.equal(sha256(f.data), src.files[f.path], f.path);
+
+  const reports = [];
+  const report = (r) => reports.push(r);
+  assert.deepEqual(entriesOf(writeWorldFile(source, src.top, { report })), source, 'the copy');
+  const shared = entriesOf(writeWorldFile(source, src.top, { includeHidden: false, report }));
+  assert.deepEqual(shared, fixture(share[0]), 'the share');
+  for (const v of never) assert.notDeepEqual(shared, fixture(v), `the share is not ${v.file}`);
+  const told = reports.map(r => [r.hiddenLeftOut, r.unreadPaths, r.mediaLeftOut]);
+  const { hidden, unread, media } = share[0].left_out;
+  assert.deepEqual(Object.keys(share[0].left_out).sort(), ['hidden', 'media', 'unread'], 'no list this test passes over');
+  assert.deepEqual(told, [[0, [], []], [hidden.length, unread, media]]);
 });
 
 const rec = (path, body = 'x') => ({ path, data: strToU8(body) });

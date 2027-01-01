@@ -5,6 +5,13 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.298.0] - 2027-01-01
+
+### Changed
+
+- **A new world folder says folder format 0.3.35.** `worldFolderFiles` and the converters of `@onlyworlds/sdk/convert` write it into `world.json` as `format_version`. 0.3.35 writes down what a world file made for somebody else carries; this package does all of it since 4.297.0, so nothing else in a folder changes, and a folder that says 0.3.34 reads as before.
+- The schema pin moves to serial 181 of schema-dist. Its 40 cases of what a share carries are the ones this package and the Python package were tested with, now public for anybody who writes world files, and the tests read them from there. The tests also write the set's own share, OW-23, and compare it file by file; until now they only read it. No type or field moved.
+
 ## [4.297.0] - 2027-01-01
 
 ### Fixed
