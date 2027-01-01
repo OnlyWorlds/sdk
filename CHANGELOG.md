@@ -5,6 +5,15 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.296.0] - 2027-01-01
+
+### Changed
+
+- **A share no longer carries the pictures of what it leaves out.** A share is a world file made to hand to somebody else: `writeWorldFile(files, topDir, { includeHidden: false })`. It left a hidden element out and still carried every file under `media/`, a hidden Map's picture among them, and the older pictures of a Map whose picture was changed. Now such a file is in a share only when something in the share names it: an element or `world.json` with the file's path in one of its texts, as written or percent-encoded, or a Map by its `image_media_id`, whose picture and note go together. Every other file under `media/` stays out, one that nobody names too. The report's new `mediaLeftOut` lists which: if a picture you wanted is in it, write its path into the element it belongs to. Files you made to hand on with an earlier version may hold such pictures.
+- **Where two files hold one id, a share carries the one you see.** It left both out, so the element was missing from the file without being hidden. Now the one the folder reader serves is in it, and the others are in `unreadPaths`. As soon as one of them is hidden none is carried, as before: nobody can say which file's mark is the element's.
+- A copy, which is what `writeWorldFile` makes unless you ask for a share, carries every file as before, byte for byte. A test that compares the whole report sees the new key, an empty list there.
+- This package and the Python one do the same from these versions on: `@onlyworlds/sdk` 4.296.0 and `onlyworlds` 0.207.0.
+
 ## [4.295.1] - 2027-01-01
 
 ### Fixed

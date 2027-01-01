@@ -43,7 +43,8 @@
  * `records/` travels whole and byte-exact, except the
  * producers `records/RECORDS.json` marks private, left out whole unless the
  * caller asks (OW-8, §4.5 rule 11). Element files marked hidden travel too,
- * unless the caller says the file is a share (`includeHidden: false`, §4.8).
+ * unless the caller says the file is a share (`includeHidden: false`, §4.8),
+ * which also leaves out every file under `media/` that nothing in it names.
  * Element files leave out the five author fields, which record which member
  * and which tool wrote each element, unless the caller asks
  * (`includeAuthorFields`).
@@ -57,7 +58,7 @@ import { Inflate, inflateSync, zipSync, type Zippable } from 'fflate';
 import { refuseUnknownOptions } from './options';
 import { nfc } from './nfc';
 import { simpleCaseFold } from './case-fold';
-import { readFolder, misnamedFixedName, type OwFolderWorldFault } from './folder/read';
+import { readFolder, misnamedFixedName, type FolderElement, type FolderSnapshot, type OwFolderWorldFault } from './folder/read';
 import { OUTSIDE_JSON_MAX_DEPTH, parseOutsideJson, textTooDeep } from './outside-json';
 
 const WORLD_FILE = 'world.json';
@@ -651,8 +652,9 @@ export interface OwWriteWorldFileOptions {
    * travel byte for byte: a world file is a copy. Pass false when the file is
    * a share, made to hand to someone else: then every element file whose JSON
    * carries the hidden mark is left out whole, and so is every other file
-   * under `elements/` or `spatial/` that was not read as an element, and
-   * `report` counts both. The default is the opposite of
+   * under `elements/` or `spatial/` that was not read as an element, and every
+   * file under `media/` that nothing in the share names; `report` tells of
+   * all three. The default is the opposite of
    * `includePrivateRecords`'s on purpose.
    */
   includeHidden?: boolean;
@@ -680,14 +682,19 @@ export interface OwWriteWorldFileReport {
    * Files under `elements/` or `spatial/` left out of a share (`includeHidden: false`) because the package's
    * folder reader does not serve them as an element, so their hidden mark could not be told: not UTF-8 JSON
    * (a write cut short, or text after the one JSON value), nested more than 200 deep, holding a number too
-   * large for a double, not an object, without a non-empty string `id`, holding an id another file holds
-   * too (neither travels), with another extension than `.json`, deeper than a type folder, or in a folder
-   * that is no type.
+   * large for a double, not an object, without a non-empty string `id`, with another extension than `.json`,
+   * deeper than a type folder, or in a folder that is no type. And where several files hold one id, each but
+   * the one the reader serves, or all of them when any is hidden.
    * 0 otherwise. Counted apart from `hiddenLeftOut`: these are files a person may want to mend or move.
    */
   unreadLeftOut: number;
   /** Their paths, in code point order. */
   unreadPaths: string[];
+  /**
+   * The paths of the files under `media/` left out of a share because nothing that travels names them, in code
+   * point order; empty for a copy. A picture you wanted in the share: write its path into the element it belongs to.
+   */
+  mediaLeftOut: string[];
 }
 
 /** Every key `writeWorldFile`'s options take; any other is refused by name, never dropped. A new option joins this list in the same commit. */
@@ -728,32 +735,6 @@ function writeOptions(opts: unknown): WriteOptions {
   };
 }
 
-/**
- * The element files among `files`, by path, each with its JSON object: the
- * files the package's folder reader serves as an element (`readFolder`, the
- * reader behind `@onlyworlds/sdk/folder`), and no others. So "read as an
- * element" is one verdict in the package, the reader's own: a `.json` file
- * directly in `elements/<type>/` for one of the 22 types, or in the legacy
- * `spatial/{map,pin,zone,marker}/`, that holds one JSON object with a
- * non-empty string `id`. An id that two files hold is in neither: the
- * reader serves the first and skips the second, and which of the two marks
- * is the element's cannot be said.
- *
- * Every other file under `elements/` or `spatial/` (`underElementFolders`)
- * was not read as an element: one that is not UTF-8 JSON (a write cut
- * short, or text after the one JSON value), is nested more than 200 deep,
- * holds a number too large for a double, is not an object, has no id,
- * holds an id another file holds too, has another extension, sits deeper
- * than a type folder or in a folder that is no type. What such a file
- * holds cannot be told, its hidden mark included.
- */
-function elementFiles(files: OwWorldFileEntry[]): Map<string, Record<string, unknown>> {
-  const { elements, report } = readFolder(files);
-  // The reader's own identity: the id as written.
-  const twice = new Set(report.skipped.filter(s => s.reason === 'duplicate').map(s => s.id));
-  return new Map(elements.filter(e => !twice.has(e.id)).map(e => [e.path, e.body]));
-}
-
 /** Whether a path sits under `elements/` or the legacy `spatial/`, where a share carries only what was read as an element. */
 function underElementFolders(path: string): boolean {
   return path.startsWith('elements/') || path.startsWith('spatial/');
@@ -771,10 +752,144 @@ function hasHiddenMark(doc: Record<string, unknown>): boolean {
 }
 
 /**
+ * What a share does with the files under `elements/` and `spatial/` (spec §4.8), by the package's own folder
+ * reader, so "read as an element" and "the one a reader serves" are one verdict in the package: the elements
+ * whose files travel, and the paths of the hidden elements' files. Every other file there is unread: the
+ * reader does not serve it as an element, or an earlier file holds its id. Where several files hold one id the
+ * one the reader serves travels, and none when any of them is hidden: which file's mark is the element's
+ * cannot be said, so then all of them are unread.
+ */
+function judged(files: OwWorldFileEntry[], { elements, report }: FolderSnapshot): { stay: FolderElement[]; hidden: Set<string> } {
+  const marked = new Set(elements.filter(e => hasHiddenMark(e.body)).map(e => e.id));
+  // The reader's own identity: the id as written.
+  const ids = new Map(report.skipped.filter(s => s.reason === 'duplicate').map(s => [s.path, s.id as string]));
+  const twice = new Set(ids.values());
+  if (ids.size > 0) {
+    for (const f of files) {
+      const id = ids.get(f.path);
+      if (id === undefined || marked.has(id)) continue;
+      const doc = unreadObject(f.data);
+      if (doc === undefined || hasHiddenMark(doc)) marked.add(id);
+    }
+  }
+  return {
+    stay: elements.filter(e => !marked.has(e.id)),
+    hidden: new Set(elements.filter(e => marked.has(e.id) && !twice.has(e.id)).map(e => e.path)),
+  };
+}
+
+/** Every string among the values, as deep as it stands; never a key. */
+function* textsIn(values: unknown[]): Generator<string> {
+  const stack = [...values];
+  while (stack.length > 0) {
+    const v = stack.pop();
+    if (typeof v === 'string') yield v;
+    else if (v !== null && typeof v === 'object') for (const child of Object.values(v)) stack.push(child);
+  }
+}
+
+const escapes = new TextDecoder('utf-8', { ignoreBOM: true });
+
+/** The text with its percent escapes read as UTF-8. A `%` that begins none stays, and bytes that are not UTF-8 become U+FFFD: it never throws. */
+function unescaped(text: string): string {
+  return text.replace(/(?:%[0-9a-f]{2})+/gi, run =>
+    escapes.decode(Uint8Array.from({ length: run.length / 3 }, (_, i) => parseInt(run.slice(i * 3 + 1, i * 3 + 3), 16))));
+}
+
+const MEDIA = 'media/';
+
+/**
+ * Those of `paths`, each under `media/`, that stand anywhere in one of the texts, as written or percent-encoded.
+ * Each place a text says `media/` names one, the longest that fits there (`media/gate.png.jpg`, and not
+ * `media/gate.png` with it).
+ *
+ * A text is read decoded, which leaves every path in it that holds no `%` itself. As written it is read for the
+ * others alone, so `media/gate.png%20old.jpg` names `media/gate.png old.jpg` and not `media/gate.png` too.
+ */
+function namedIn(texts: Iterable<string>, paths: string[]): Set<string> {
+  const named = new Set<string>();
+  const decoded = finder(paths, named);
+  const asWritten = finder(paths.filter(p => p.includes('%')), named);
+  for (const text of texts) {
+    if (text.includes('%')) {
+      decoded(unescaped(text));
+      asWritten(text);
+    } else {
+      decoded(text);
+    }
+  }
+  return named;
+}
+
+/**
+ * What adds to `named`, for each place a text says `media/`, the longest of `paths` that fits there. It is looked
+ * up among the sorted paths, so the work grows with the texts, never with texts times paths.
+ */
+function finder(paths: string[], named: Set<string>): (text: string) => void {
+  const order = [...paths].sort(); // by UTF-16 units, as `<=` below compares
+  const longest = order.reduce((n, p) => Math.max(n, p.length), 0);
+  // Each path's longest beginning that is a path too. The longest that a text begins with is then the last path that
+  // does not sort after it, or the first that fits among that path's ever shorter beginnings.
+  const shorter = new Map<string, string | undefined>();
+  let before: string | undefined;
+  for (const path of order) {
+    while (before !== undefined && !path.startsWith(before)) before = shorter.get(before);
+    shorter.set(path, before);
+    before = path;
+  }
+  return text => {
+    if (order.length === 0) return;
+    for (let at = text.indexOf(MEDIA); at >= 0; at = text.indexOf(MEDIA, at + 1)) {
+      const rest = text.slice(at, at + longest);
+      let low = 0;
+      let high = order.length;
+      while (low < high) {
+        const mid = (low + high) >> 1;
+        if (order[mid] <= rest) low = mid + 1;
+        else high = mid;
+      }
+      let near: string | undefined = order[low - 1];
+      while (near !== undefined && !rest.startsWith(near)) near = shorter.get(near);
+      if (near !== undefined) named.add(near);
+    }
+  };
+}
+
+/** A Map's picture `<id>` has a note beside it, `<id>.meta.json`, whose `filename` is the picture's. */
+const NOTE = '.meta.json';
+
+/**
+ * The pictures Maps hold by their ids (`image_media_id`), each with its note. A note that is no JSON object, whose
+ * `filename` is no plain file name, or beside which no such file lies names nothing, and so do two notes with one id.
+ */
+function mapPictures(media: Map<string, Uint8Array>, stay: FolderElement[]): Set<string> {
+  const notes = new Map<unknown, string[]>();
+  for (const path of media.keys()) {
+    if (!path.endsWith(NOTE)) continue;
+    const id = path.slice(path.lastIndexOf('/') + 1, -NOTE.length);
+    const same = notes.get(id);
+    if (same) same.push(path);
+    else notes.set(id, [path]);
+  }
+  const named = new Set<string>();
+  for (const id of new Set(stay.filter(e => e.type === 'map').map(e => e.body.image_media_id))) {
+    const found = notes.get(id);
+    if (found?.length !== 1) continue;
+    const [note] = found;
+    const filename = unreadObject(media.get(note)!)?.filename;
+    if (typeof filename !== 'string' || /[/\\]|\.\./.test(filename)) continue;
+    const picture = note.slice(0, note.lastIndexOf('/') + 1) + filename;
+    if (media.has(picture)) named.add(note).add(picture);
+  }
+  return named;
+}
+
+/**
  * A carried file under `elements/` or `spatial/` that the folder reader did
  * not serve as an element (a name or a depth it passes over, no id, an id two
- * files hold), read as the reader reads JSON (`parseOutsideJson`: UTF-8, at
- * most 200 deep, every number a double holds), when it holds one JSON object.
+ * files hold), or a picture's note, read as the reader reads JSON
+ * (`parseOutsideJson`: UTF-8, at most 200 deep, every number a double holds),
+ * when it holds one JSON object.
  * Undefined otherwise: an array, text that is not JSON, or JSON the reader
  * refuses, which this write cannot rewrite without changing it, so it
  * travels byte for byte.
@@ -840,7 +955,7 @@ function withoutAuthorFields(doc: Record<string, unknown> | undefined): Uint8Arr
   if (doc === undefined) return null;
   const present = AUTHOR_FIELDS.filter(k => k in doc);
   if (!present.length) return null;
-  // The object is this write's own read of the file (`elementFiles`), so the keys go from it in place.
+  // The object is this write's own read of the file, so the keys go from it in place.
   for (const k of present) delete doc[k];
   return new TextEncoder().encode(JSON.stringify(doc, null, 2) + '\n');
 }
@@ -903,14 +1018,16 @@ function privateProducers(files: OwWorldFileEntry[]): string[] {
  * it was read as an element and no mark was found, and "read as an element"
  * is the folder reader's own verdict (the reader behind
  * `@onlyworlds/sdk/folder`): a `.json` file directly in a type folder, one
- * JSON object with a non-empty string `id` that no other file holds. Every
+ * JSON object with a non-empty string `id`. Every
  * other file there is left out too, counted apart, since its mark cannot be
  * told: one that is not UTF-8 JSON (a write cut short, or text after the one
  * JSON value), nested more than 200 deep, holding a number too large for a
- * double, not an object, without an id, holding an id another file holds
- * too (neither of the two travels: which mark is the element's cannot be
- * said), with another extension, deeper than a type folder (a hidden
- * element's file moved into `old/` by hand) or in a folder that is no type.
+ * double, not an object, without an id, with another extension, deeper than
+ * a type folder (a hidden element's file moved into `old/` by hand) or in a
+ * folder that is no type. Of several files with one id the one the folder
+ * reader serves travels and the others are counted there too; when any of
+ * them is hidden none travels, since which file's mark is the element's
+ * cannot be said (4.197.0 to 4.295.1 left all of them out, hidden or not).
  * Versions before 4.197.0 carried a file with another extension, or one
  * not directly in a type folder, whatever it held, and judged a file of
  * the other kinds by its own mark alone, so a hidden element's second,
@@ -921,6 +1038,19 @@ function privateProducers(files: OwWorldFileEntry[]): string[] {
  * element's link to a hidden one keeps its id, which then names no file.
  * Pass `report: r => …` to learn `r.hiddenLeftOut`, the count left out, and
  * `r.unreadLeftOut` with `r.unreadPaths`, the files not read as an element.
+ *
+ * A share carries a file under `media/` only when something that travels names
+ * it, so a picture that only a hidden element shows stays out with it (versions
+ * to 4.295.1 carried all of `media/`). An element, or `world.json`, names a
+ * file when its path (`media/gate.png`) stands in one of its strings, as
+ * written or percent-encoded; where several fit at one place, the longest is
+ * the one named. A Map names its picture by `image_media_id`: the note
+ * `<that id>.meta.json` anywhere under `media/` holds the picture's
+ * `filename`, and the two travel together. A note that cannot be read, whose
+ * `filename` is no plain file name or has no such file beside it, or that is
+ * one of two with the same id, names nothing, and the share is made all the
+ * same. What a file under `records/` names is not looked for.
+ * `r.mediaLeftOut` lists the paths left out. A copy carries all of `media/`.
  *
  * The author fields, `created_by`, `changed_by`, `changed_via`,
  * `changed_client` and `doors`, record which member and which tool wrote
@@ -973,19 +1103,35 @@ export function writeWorldFile(files: OwWorldFileEntry[], topDir: string, opts: 
   };
   let hiddenLeftOut = 0;
   const unreadPaths: string[] = [];
+  const mediaLeftOut: string[] = [];
   // Read only when something is to be left out: a byte copy of everything reads no element file.
-  const elements = includeHidden && includeAuthorFields ? new Map<string, Record<string, unknown>>() : elementFiles(files);
-  const kept = files.filter(f => {
-    if (!carried(f.path) || inPrivate(f.path)) return false;
-    if (includeHidden || !underElementFolders(f.path)) return true;
-    // A share carries a file under elements/ or spatial/ only when it was read as an element and no mark was found.
-    const doc = elements.get(f.path);
-    if (doc === undefined) { unreadPaths.push(f.path); return false; }
-    if (hasHiddenMark(doc)) { hiddenLeftOut++; return false; }
-    return true;
-  });
-  unreadPaths.sort(byCodePoint);
-  if (!kept.some(f => f.path === WORLD_FILE)) throw new OwWorldFileError('not_a_world');
+  const read = includeHidden && includeAuthorFields ? undefined : readFolder(files);
+  const elements = new Map(read?.elements.map(e => [e.path, e.body]));
+  let kept = files.filter(f => carried(f.path) && !inPrivate(f.path));
+  const worldFile = kept.find(f => f.path === WORLD_FILE);
+  if (!worldFile) throw new OwWorldFileError('not_a_world');
+  if (!includeHidden && read) {
+    // A share carries a file under elements/ or spatial/ only when it was read as an element and no mark was found,
+    // and one under media/ only when something that travels names it.
+    const { stay, hidden } = judged(files, read);
+    const media = new Map(kept.filter(f => f.path.startsWith(MEDIA)).map(f => [f.path, f.data]));
+    const travels = mapPictures(media, stay);
+    if (media.size > 0) {
+      const { world } = withoutLink(worldFile.data, parseWorld(worldFile.data));
+      for (const path of namedIn(textsIn([world, ...stay.map(e => e.body)]), [...media.keys()])) travels.add(path);
+    }
+    for (const e of stay) travels.add(e.path);
+    kept = kept.filter(f => {
+      if (travels.has(f.path)) return true;
+      if (media.has(f.path)) mediaLeftOut.push(f.path);
+      else if (!underElementFolders(f.path)) return true;
+      else if (hidden.has(f.path)) hiddenLeftOut++;
+      else unreadPaths.push(f.path);
+      return false;
+    });
+    unreadPaths.sort(byCodePoint);
+    mediaLeftOut.sort(byCodePoint);
+  }
   const keys = kept.map(f => `${topDir}/${f.path}`);
   for (const key of keys) {
     const bad = nameFault(key);
@@ -1010,6 +1156,6 @@ export function writeWorldFile(files: OwWorldFileEntry[], topDir: string, opts: 
     input[`${topDir}/${f.path}`] = [data, { level: /\.json$/i.test(f.path) ? 6 : 0, mtime: STAMP }];
   }
   const zip = zipSync(input);
-  report?.({ hiddenLeftOut, authorFieldsLeftOut, unreadLeftOut: unreadPaths.length, unreadPaths });
+  report?.({ hiddenLeftOut, authorFieldsLeftOut, unreadLeftOut: unreadPaths.length, unreadPaths, mediaLeftOut });
   return zip;
 }

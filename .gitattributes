@@ -14,6 +14,8 @@ test/fixtures/openers.fixture.json -text
 test/fixtures/doors.fixture.json -text
 # The world file writers' author field cases, the same bytes as the Python package's copy (both tests hold its sha256).
 test/fixtures/author-fields.fixture.json -text
+# What a share carries, the shared cases, the same bytes as the Python package's copy (both tests hold its sha256).
+test/fixtures/share-carries.cases.json -text
 # The tools list, vendored byte for byte as GitHub serves it at the pinned commit (codegen/tools-pin.json holds its sha256).
 codegen/tools/tools.json -text
 # The layout methods' shared cases, the same bytes as the Python package's copy (both tests hold its sha256).
