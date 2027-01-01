@@ -5,6 +5,8 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.295.1] - 2027-01-01
+
 ### Fixed
 
 - **`recogniseExport` no longer takes three kinds of file for an app's export.** The Python package's `recognise` answers the same.
