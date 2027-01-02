@@ -14,6 +14,7 @@ import { FIELD_SCHEMA, type FieldInfo } from '../v2/types.generated';
 import { uuid5 } from '../v2/keyed-id';
 import { FOLDER_FORMAT_VERSION, folderFiles, type OwFolderFile } from './folder';
 import { dumpsSorted, format, PY_SPACE, strip, type PyDict, type PyValue } from './py';
+import { TooLarge } from './tree';
 
 /** A key, or an attribute, not placed on a field: kept on the element as `keptAs`. */
 export interface OwConvertUnplaced {
@@ -142,6 +143,8 @@ export class Draft {
   readonly fields = new Map<string, PyValue>();
   readonly ext: PyDict = new Map();
   readonly taken = new Set<string>();
+  /** Where the search for a free number ended, by key: a thousand values under one name do not each count from 2. */
+  readonly numbers = new Map<string, number>();
   mentions: string[] = [];
   constructor(readonly type: string, readonly id: string, readonly name: string) {}
 }
@@ -154,12 +157,16 @@ export interface CoreFindings {
   notes: string[];
 }
 
+/** How many characters an import may write of what stands once in an export and is said again and again. */
+const MOST_SAID = 64 * 1024 * 1024;
+
 /** A door's shared machinery: ids in its namespace, kept keys, folds, bodies, names made. */
 export class DoorCore {
   readonly findings: CoreFindings;
   /** Element id -> the made-name kind of the name it was given. */
   readonly named = new Map<string, string>();
   private readonly seen = new Set<string>();
+  private said = 0;
 
   constructor(
     /** The prefix of every extension key the door writes (`x_kanka_`). */
@@ -176,8 +183,18 @@ export class DoorCore {
     return uuid5(this.namespace, key);
   }
 
+  /**
+   * `text`, counted: what is written of an export's names beyond the export's own text, in its elements, its notes and
+   * the lines of its report. A page with a very long name, mentioned in a hundred thousand places, is a small file.
+   */
+  take(text: string): string {
+    this.said += text.length;
+    if (this.said > MOST_SAID) throw new TooLarge(`the export says its names so often that they fill more than ${MOST_SAID} characters; refused`);
+    return text;
+  }
+
   note(text: string): void {
-    this.findings.notes.push(text);
+    this.findings.notes.push(this.take(text));
   }
 
   unresolved(element: string, where: string, target: string, why: string): void {
@@ -196,7 +213,10 @@ export class DoorCore {
   keep(d: Draft, key: string, value: PyValue, why: string): void {
     const base = `${this.prefix}${normKey(key) || 'value'}`;
     let ext = base;
-    for (let n = 2; d.taken.has(ext); n++) ext = `${base}_${n}`;
+    for (let n = d.numbers.get(base) ?? 2; d.taken.has(ext); n++) {
+      ext = `${base}_${n}`;
+      d.numbers.set(base, n);
+    }
     d.taken.add(ext);
     d.ext.set(ext, value);
     this.unplaced(d.name, key, why, ext);

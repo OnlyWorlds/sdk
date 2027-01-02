@@ -18,7 +18,7 @@ import { Tally, type OwTextLeftOut } from './markdown';
 import { openDocument, readOpenSheets, readOpenText } from './open-document';
 import { Parts } from './parts';
 import { decodeText, looksLikeMarkdown, withoutUndrawn } from './plain';
-import { Refused, type OwTextRefusal } from './refused';
+import { begin, Refused, type OwTextRefusal } from './refused';
 import { separated, sheetsText, type OwColumnFigures, type OwSheet } from './sheet';
 import { readWord } from './word';
 
@@ -74,6 +74,7 @@ export type OwText =
  */
 export function readText(data: Uint8Array): OwText {
   if (!(data instanceof Uint8Array)) throw new TypeError('readText: data is the file\'s bytes, a Uint8Array.');
+  begin();
   try {
     return read(data);
   } catch (err) {

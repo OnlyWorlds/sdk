@@ -9,7 +9,7 @@
  *
  * Module-internal: not in the package's exports.
  */
-import { Refused } from './refused';
+import { Refused, work } from './refused';
 
 export interface XmlNode {
   name: string;
@@ -114,14 +114,27 @@ const TAG = /<([^\s/>"'=<]+)/y;
 const ATTR = /\s+([^\s/>"'=<]+)\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/y;
 const TAG_END = /\s*(\/?)>/y;
 
-type Scope = ReadonlyMap<string, string>;
+/** The prefixes an element declares, and those of the elements round it: nothing is copied from one to the next. */
+interface Scope {
+  own: ReadonlyMap<string, string>;
+  outer: Scope | null;
+}
+
+/** What a prefix stands for where an element is: as the nearest one round it that declares it says. */
+function meant(scope: Scope, prefix: string): string | undefined {
+  for (let at: Scope | null = scope; at !== null; at = at.outer) {
+    const space = at.own.get(prefix);
+    if (space !== undefined) return space;
+  }
+  return undefined;
+}
 
 /** The root element of a part. */
 export function parseXml(data: Uint8Array): XmlNode {
   const text = decode(data);
   const at = (re: RegExp, i: number): RegExpExecArray | null => { re.lastIndex = i; return re.exec(text); };
   const stack: { node: XmlNode; raw: string; scope: Scope }[] = [];
-  let scope: Scope = new Map([['xml', 'xml'], ['', '']]);
+  let scope: Scope = { own: new Map([['xml', 'xml'], ['', '']]), outer: null };
   let root: XmlNode | null = null;
   let count = 0;
 
@@ -129,7 +142,7 @@ export function parseXml(data: Uint8Array): XmlNode {
     const colon = raw.indexOf(':');
     if (colon < 0 && isAttr) return raw;
     const prefix = colon < 0 ? '' : raw.slice(0, colon);
-    const space = scope.get(prefix) ?? broken(`the prefix ${prefix} is not declared`);
+    const space = meant(scope, prefix) ?? broken(`the prefix ${prefix} is not declared`);
     return space === '' ? raw.slice(colon + 1) : `${space}:${raw.slice(colon + 1)}`;
   };
   const add = (what: string): void => {
@@ -173,7 +186,7 @@ export function parseXml(data: Uint8Array): XmlNode {
         i += m[0].length;
         const value = unescape((m[2] ?? m[3]).replace(/[\t\r\n]/g, ' '));
         if (m[1] === 'xmlns' || m[1].startsWith('xmlns:')) {
-          own ??= new Map(scope);
+          own ??= new Map();
           own.set(m[1].slice(6), value === '' ? '' : SPACES.get(value) ?? (value.startsWith(MS) ? '??' : '?'));
         } else {
           raws.push([m[1], value]);
@@ -181,7 +194,7 @@ export function parseXml(data: Uint8Array): XmlNode {
       }
       const close = at(TAG_END, i) ?? broken('a tag with no end');
       i += close[0].length;
-      if (own !== null) scope = own;
+      if (own !== null) scope = { own, outer };
       const node: XmlNode = { name: spelled(tag[1], false), attrs: NO_ATTRS, kids: [] };
       if (raws.length > 0) {
         const attrs: Record<string, string> = Object.create(null);
@@ -192,7 +205,7 @@ export function parseXml(data: Uint8Array): XmlNode {
         }
         // The prefixes an alternative asks for, as names of `SPACES`: only here is it known what they stand for.
         if (node.name === 'mc:Choice' && attrs.Requires !== undefined) {
-          attrs.Requires = attrs.Requires.split(/\s+/).filter(Boolean).map((p) => scope.get(p) ?? '?').join(' ');
+          attrs.Requires = attrs.Requires.split(/\s+/).filter(Boolean).map((p) => meant(scope, p) ?? '?').join(' ');
         }
         node.attrs = attrs;
       }
@@ -210,17 +223,22 @@ export function parseXml(data: Uint8Array): XmlNode {
 
 /** The first child of this name; the last one with `last`, which is the one Word obeys where a mark stands twice. */
 export function child(node: XmlNode | undefined, name: string, last = false): XmlNode | undefined {
+  const kids = node?.kids ?? [];
+  let at = last ? kids.length - 1 : 0;
+  const step = last ? -1 : 1;
   let found: XmlNode | undefined;
-  for (const kid of node?.kids ?? []) {
-    if (typeof kid === 'string' || kid.name !== name) continue;
-    found = kid;
-    if (!last) break;
+  let steps = 2;
+  for (; found === undefined && at >= 0 && at < kids.length; at += step, steps++) {
+    const kid = kids[at];
+    if (typeof kid !== 'string' && kid.name === name) found = kid;
   }
+  work(steps);
   return found;
 }
 
 /** The children that are elements; only those of one name when it is given. */
 export function elements(node: XmlNode | undefined, name?: string): XmlNode[] {
+  work(node?.kids.length ?? 0);
   return (node?.kids ?? []).filter((k): k is XmlNode => typeof k !== 'string' && (name === undefined || k.name === name));
 }
 
@@ -231,5 +249,6 @@ export function ownText(node: XmlNode): string {
 
 /** Whether `test` holds for the element or anything in it. */
 export function some(node: XmlNode, test: (n: XmlNode) => boolean): boolean {
+  work(1);
   return test(node) || node.kids.some((k) => typeof k !== 'string' && some(k, test));
 }

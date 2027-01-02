@@ -7,11 +7,11 @@
  * Module-internal: not in the package's exports.
  */
 import { hex, lostOn, PAGE, TINY_POINTS, type Ground, type Rgb } from './look';
-import { inline, joined, noHeading, push, table, webAddress, type Block, type Item, type Piece, type Tally } from './markdown';
+import { inline, joined, noHeading, push, table, unbroken, webAddress, type Block, type Item, type Piece, type Tally } from './markdown';
 import { general } from './number-format';
 import type { Parts } from './parts';
 import { withoutUndrawn } from './plain';
-import { Refused } from './refused';
+import { Refused, work } from './refused';
 import { CELLS_MAX, sheetOf, type OwSheet } from './sheet';
 import { child, elements, some, type XmlNode } from './xml';
 
@@ -86,6 +86,8 @@ interface Line {
   pieces: Piece[];
   boxes: Block[];
   heading: boolean;
+  /** The last character put into it, a blank before the first. */
+  end: string;
 }
 
 const CHAIN_MAX = 100;
@@ -97,6 +99,9 @@ class Open {
   /** Formats that show nothing of a value. */
   private readonly blank = new Set<string>();
   private readonly says = new Map<string, Says>();
+  /** Each style with those it is based on, and what each says by itself: both asked for again at every paragraph. */
+  private readonly chains = new Map<string, XmlNode[]>();
+  private readonly own = new Map<XmlNode, Says>();
   private readonly lists = new Map<string, Map<number, { bullet: boolean; none: boolean; start: number }>>();
   private readonly page: Ground;
   private readonly notes: string[] = [];
@@ -146,6 +151,9 @@ class Open {
   // --- what a style says ------------------------------------------------------
 
   private chain(family: string, name: string | undefined): XmlNode[] {
+    const key = `${family} ${name}`;
+    const known = this.chains.get(key);
+    if (known !== undefined) return known;
     const out: XmlNode[] = [];
     for (let at = name; at !== undefined && out.length < CHAIN_MAX;) {
       const style = this.styles.get(`${family} ${at}`);
@@ -153,6 +161,13 @@ class Open {
       out.push(style);
       at = style.attrs['style:parent-style-name'];
     }
+    this.chains.set(key, out);
+    return out;
+  }
+
+  private saysItself(style: XmlNode): Says {
+    let out = this.own.get(style);
+    if (out === undefined) this.own.set(style, out = saysOf(style));
     return out;
   }
 
@@ -165,10 +180,11 @@ class Open {
       const chain = this.chain(family, name);
       const fallback = family === 'text' ? undefined : this.defaults.get(family);
       for (const style of fallback === undefined ? chain : [...chain, fallback]) {
-        for (const [k, v] of Object.entries(saysOf(style))) if (!(k in out)) Object.assign(out, { [k]: v });
+        for (const [k, v] of Object.entries(this.saysItself(style))) if (!(k in out)) Object.assign(out, { [k]: v });
         // A style that turns into another by a condition: where that one hides, this may be hidden.
         for (const map of elements(style, 'style:map')) {
-          const other = this.chain(family, map.attrs['style:apply-style-name']).map(saysOf);
+          const other = this.chain(family, map.attrs['style:apply-style-name']).map((s) => this.saysItself(s));
+          work(4 * other.length);
           const color = other.find((o) => o.color !== undefined)?.color;
           const ground = other.find((o) => o.ground !== undefined)?.ground;
           if (other.some((o) => o.hidden) || (color && ground !== null && lostOn(color, ground ?? PAGE))) out.hidden = true;
@@ -236,10 +252,10 @@ class Open {
     const look = this.on({ ...outer, mute: outer.mute ?? (gone ? 'hidden' : null), bold: undefined, italic: undefined, struck: undefined }, 'paragraph', name);
     const heading = level > 0 && !inTable;
     // What a whole paragraph's style says of bold and italic is its look, no stress.
-    const line: Line = { pieces: [], boxes: [], heading };
+    const line: Line = { pieces: [], boxes: [], heading, end: ' ' };
     this.inlines(node, { ...look, bold: false, italic: false }, line);
     const text = inline(line.pieces);
-    const block: Block = heading ? { text: text === '' ? '' : `${'#'.repeat(level)} ${text.replace(/\s*\n\s*/g, ' ')}` } : { text: inTable ? text : noHeading(text) };
+    const block: Block = heading ? { text: text === '' ? '' : `${'#'.repeat(level)} ${unbroken(text, ' ')}` } : { text: inTable ? text : noHeading(text) };
     if (item !== undefined) block.item = item;
     return [block, ...line.boxes];
   }
@@ -252,13 +268,13 @@ class Open {
       if (mute !== null) { if (words) this.tally.skip(mute); return; }
       if (words) this.tally.kept();
       push(line.pieces, { text: raw, bold: look.bold && !line.heading, italic: look.italic, struck: look.struck, href });
+      line.end = raw.slice(-1);
     };
     for (const kid of node.kids) {
       if (typeof kid === 'string') {
         // White space counts once, as in a web page; more of it is written as elements of its own.
-        const last = line.pieces[line.pieces.length - 1]?.text ?? ' ';
         const text = kid.replace(/[ \t\r\n]+/g, ' ');
-        put(/\s$/.test(last) ? text.replace(/^ /, '') : text);
+        put(/\s/.test(line.end) ? text.replace(/^ /, '') : text);
         continue;
       }
       const gone = kid.attrs['text:display'];
@@ -273,10 +289,10 @@ class Open {
         case 'text:hidden-text': this.inlines(kid, kid.attrs['text:is-hidden'] === 'false' ? inner : { ...inner, mute: inner.mute ?? 'hidden' }, line, href); break;
         case 'text:hidden-paragraph': break;
         case 'text:ruby': {
-          const above: Line = { ...line, pieces: [] };
+          const above: Line = { ...line, pieces: [], end: ' ' };
           for (const k of elements(kid, 'text:ruby-base')) this.inlines(k, inner, line, href);
           for (const k of elements(kid, 'text:ruby-text')) this.inlines(k, inner, above, href);
-          if (above.pieces.length > 0) { put(' ('); for (const p of above.pieces) push(line.pieces, p); put(')'); }
+          if (above.pieces.length > 0) { put(' ('); for (const p of above.pieces) push(line.pieces, p); line.end = above.end; put(')'); }
           break;
         }
         default:
@@ -293,6 +309,7 @@ class Open {
     if (look.mute !== null || this.unseen(look)) { if (holdsWords(body)) this.tally.add('notes'); return; }
     const n = this.notes.push('');
     push(line.pieces, { text: `[^${n}]` });
+    line.end = ']';
     const said = joined(this.blocks(body, { mute: null }, false));
     if (said !== '') this.notes[n - 1] = `[^${n}]: ${said.replace(/\n(?=[^\n])/g, '\n    ')}`;
   }
@@ -349,6 +366,7 @@ class Open {
       for (const k of elements(n)) {
         if (k.name === 'table:table-column') {
           const to = at + whole(k.attrs['table:number-columns-repeated'], 1);
+          if (to === at) continue;
           if (!shown || (k.attrs['table:visibility'] ?? 'visible') !== 'visible') gone.push([at, to]);
           const style = k.attrs['table:default-cell-style-name'];
           if (style !== undefined) styles.push([at, to, style]);
@@ -357,7 +375,7 @@ class Open {
       }
     };
     walk(node, true);
-    return { gone: (c) => gone.some(([a, b]) => a <= c && c < b), style: (c) => styles.find(([a, b]) => a <= c && c < b)?.[2] };
+    return { gone: (c) => spanOf(gone, c) !== undefined, style: (c) => spanOf(styles, c)?.[2] };
   }
 
   private closed(node: XmlNode): boolean {
@@ -385,7 +403,7 @@ class Open {
     }
     if (lines.length === 0) return [];
     if (cells === 1) return only;
-    return [{ text: inTable ? lines.map((l) => l.map((c) => c.replace(/\s*\n\s*/g, ' ')).join(' | ')).join('\n') : table(lines) }];
+    return [{ text: inTable ? lines.map((l) => l.map((c) => unbroken(c, ' ')).join(' | ')).join('\n') : table(lines) }];
   }
 
   // --- drawings -----------------------------------------------------------------
@@ -443,6 +461,7 @@ class Open {
           const many = has ? times : 0;
           if (has && !shown) lostRow = true;
           else if (has) {
+            work(10 * Math.min(many, CELLS_MAX)); // those in hidden columns too, which no count of cells holds
             const open = Array.from({ length: Math.min(many, CELLS_MAX) }, (_, i) => c + i).filter((at) => { if (gone(at)) lost.add(at); return !gone(at); });
             const text = open.length === 0 ? '' : this.cell(cell, cell.attrs['table:style-name'] ?? row.attrs['table:default-cell-style-name'] ?? style(c), sheet);
             for (const at of open) line.set(at, text);
@@ -487,7 +506,7 @@ class Open {
     const lines = elements(cell).flatMap((k) => {
       if (k.name === 'office:annotation') { this.comment(look); return []; }
       if (k.name !== 'text:p') return [];
-      const line: Line = { pieces: [], boxes: [], heading: false };
+      const line: Line = { pieces: [], boxes: [], heading: false, end: ' ' };
       this.inlines(k, look, line);
       return [inline(line.pieces, true)]; // bold and italic are a cell's look, no stress
     });
@@ -502,6 +521,18 @@ class Open {
     this.shape(node, { mute: null }, boxes);
     if (boxes.some((b) => b.text !== '')) this.tally.add('other');
   }
+}
+
+/** The one of these spans, in order and none over another, that a place lies in. */
+function spanOf<T extends readonly [number, number, ...unknown[]]>(spans: readonly T[], at: number): T | undefined {
+  let [low, high] = [0, spans.length];
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (spans[middle][0] <= at) low = middle + 1;
+    else high = middle;
+  }
+  const found = spans[low - 1];
+  return found !== undefined && at < found[1] ? found : undefined;
 }
 
 /** The value of a cell that holds no words: some programs write no text beside it, and the sheet shows the value. */

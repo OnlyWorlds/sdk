@@ -5,6 +5,13 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Fixed
+
+- **What a file costs to read grows with its size, whatever somebody wrote in it.** `convertKanka` read a Kanka entry full of mentions that never end anew from each of them, and the same held for a long run of blanks in a name or of line ends in a `<pre>`: 160 KB of blanks took more than 20 seconds. In `readText` a Word, Excel or OpenDocument file did it with one long paragraph of many pieces, rows hidden by a filter, a cell of blanks, or many prefixes in its XML. People's own files met it too: a sheet with 100,000 rows put away by a filter took more than 25 seconds and takes one now. The answers are the same.
+- **`convertKanka` refuses a small zip that unpacks to more than your memory.** An export may unpack to 256 MB, all the files that are read of it together, or to four times its own size where that is more. Past that it throws `OwConvertError` with the new reason `too_large`, and so it does for a small export whose long names, mentioned again and again, would be written out as more than 67 million characters. The Python package does the same.
+- **`readText` answers `too_large` for a small file that asks for more than anybody reads:** one long text as the value of a hundred thousand cells, or a table whose every cell asks a style of fifty thousand parts. It took a page's memory or more time than anybody waits. What a file unpacks to had its bound already, 64 MB in all.
+- `recogniseExport` unpacks a page once that a zip names a thousand times.
+
 ## [4.301.0] - 2027-01-02
 
 ### Added

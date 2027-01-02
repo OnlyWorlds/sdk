@@ -12,7 +12,7 @@ import { inline, push, webAddress, type Piece, type Tally } from './markdown';
 import { builtInFormat, Formats } from './number-format';
 import type { Parts, Relation } from './parts';
 import { withoutUndrawn } from './plain';
-import { Refused } from './refused';
+import { Refused, work } from './refused';
 import { sheetOf, type OwSheet } from './sheet';
 import { hiddenShape } from './word-look';
 import { child, elements, ownText, some, type XmlNode } from './xml';
@@ -57,9 +57,29 @@ class Ranges<T> {
   }
 
   at(r: number, c: number): T[] {
-    const near = this.rows.get(r)?.filter((x) => x.from <= c && c <= x.to) ?? [];
+    const row = this.rows.get(r) ?? [];
+    work(row.length + this.long.length);
+    const near = row.filter((x) => x.from <= c && c <= x.to);
     return [...near, ...this.long.filter((x) => x.top <= r && r <= x.bottom && x.from <= c && c <= x.to)].map((x) => x.what);
   }
+}
+
+/**
+ * The first place from here on that is not `in` a set which only grows. What was passed once is jumped over the next
+ * time, so a long run of hidden rows is not walked again from each of them.
+ */
+function nextOf(isIn: (at: number) => boolean): (from: number) => number {
+  const jump = new Map<number, number>();
+  return (from) => {
+    let to = from;
+    while (isIn(to)) to = jump.get(to) ?? to + 1;
+    for (let at = from; at < to;) {
+      const next = jump.get(at) ?? at + 1;
+      jump.set(at, to);
+      at = next;
+    }
+    return to;
+  };
 }
 
 /** A whole column, `C`, as a range may name it. */
@@ -161,12 +181,20 @@ class Looks {
   }
 }
 
-/** Nothing of it can be read: too small, or in the colour of what lies behind it. */
-const lost = (look: Look): boolean => (look.points ?? 11) <= TINY_POINTS || (!!look.color && lostOn(look.color, look.ground === undefined ? PAGE : look.ground));
+/** Nothing of it can be read, as `over` draws it where that says something: too small, or in the colour of what lies behind it. */
+function lost(look: Look, over: Look = {}): boolean {
+  const { points = look.points, color = look.color, ground = look.ground } = over;
+  return (points ?? 11) <= TINY_POINTS || (!!color && lostOn(color, ground === undefined ? PAGE : ground));
+}
 
 /** A rule that draws some cells otherwise. */
 interface Rule {
-  node: XmlNode;
+  type: string | undefined;
+  operator: string | undefined;
+  /** The text it asks for, in lower case. */
+  given: string | undefined;
+  /** The one or two values it holds a cell against, where they are no formulas. */
+  values: (number | string | undefined)[];
   look: Look;
   /** It shows a bar or a sign in the value's place. */
   instead: boolean;
@@ -179,16 +207,16 @@ interface Cell {
   error: boolean;
 }
 
-/** Whether a rule holds for a cell; undefined where that takes a formula to say. */
-function holds(rule: XmlNode, cell: Cell): boolean | undefined {
-  const text = cell.pieces.map((p) => p.text).join('');
-  const given = rule.attrs.text?.toLowerCase();
-  const lower = text.toLowerCase();
-  const literal = (node: XmlNode | undefined): number | string | undefined => {
-    const t = node === undefined ? '' : ownText(node).trim();
-    return /^-?\d+(?:\.\d+)?$/.test(t) ? Number(t) : /^"(?:[^"]|"")*"$/.test(t) ? t.slice(1, -1).replace(/""/g, '"').toLowerCase() : undefined;
-  };
-  switch (rule.attrs.type) {
+/** A value in a rule: a number or a text, undefined for a formula. */
+function literal(node: XmlNode): number | string | undefined {
+  const t = ownText(node).trim();
+  return /^-?\d+(?:\.\d+)?$/.test(t) ? Number(t) : /^"(?:[^"]|"")*"$/.test(t) ? t.slice(1, -1).replace(/""/g, '"').toLowerCase() : undefined;
+}
+
+/** Whether a rule holds for a cell with this text (and the same in lower case); undefined where that takes a formula to say. */
+function holds({ type, operator, given, values }: Rule, cell: Cell, text: string, lower: string): boolean | undefined {
+  work(3 + (text.length >> 2));
+  switch (type) {
     case 'containsText': return given === undefined ? undefined : lower.includes(given);
     case 'notContainsText': return given === undefined ? undefined : !lower.includes(given);
     case 'beginsWith': return given === undefined ? undefined : lower.startsWith(given);
@@ -198,12 +226,12 @@ function holds(rule: XmlNode, cell: Cell): boolean | undefined {
     case 'containsErrors': return cell.error;
     case 'notContainsErrors': return !cell.error;
     case 'cellIs': {
-      const [a, b] = elements(rule).filter((n) => n.name === 's:formula' || n.name === 'xm:f').map(literal);
+      const [a, b] = values;
       const v = cell.value ?? lower;
       if (a === undefined) return undefined;
       // Any text stands above any number.
       const than = (x: number | string): number => (typeof v === typeof x ? (v < x ? -1 : v > x ? 1 : 0) : typeof v === 'string' ? 1 : -1);
-      switch (rule.attrs.operator) {
+      switch (operator) {
         case 'equal': return than(a) === 0;
         case 'notEqual': return than(a) !== 0;
         case 'greaterThan': return than(a) > 0;
@@ -287,7 +315,10 @@ class Sheet {
           const own = child(r, 'x14:dxf');
           const look = own !== undefined ? book.looks.rule(own) : book.looks.rules[count(r.attrs.dxfId, -1)] ?? {};
           const instead = elements(r).some((k) => /:(?:dataBar|iconSet)$/.test(k.name) && no(k.attrs.showValue));
-          this.rules.add(newer ? ownText(child(c, 'xm:sqref') ?? c) : c.attrs.sqref ?? '', { node: r, look, instead });
+          this.rules.add(newer ? ownText(child(c, 'xm:sqref') ?? c) : c.attrs.sqref ?? '', {
+            type: r.attrs.type, operator: r.attrs.operator, given: r.attrs.text?.toLowerCase(), look, instead,
+            values: elements(r).filter((k) => k.name === 's:formula' || k.name === 'xm:f').slice(0, 2).map(literal),
+          });
         }
       }
     };
@@ -343,13 +374,14 @@ class Sheet {
       all.push([r, row]);
       if (yes(row.attrs.hidden) || Number(row.attrs.ht ?? 15) < 0.7) hiddenRows.add(r);
     }
+    const shownRow = nextOf((row) => hiddenRows.has(row));
+    const shownColumn = nextOf((c) => c < COLUMNS && hiddenColumns(c));
     /** A merged cell that begins in a hidden row or column is seen in the rest of it. */
     const seenAt = (row: number, c: number): [number, number] | null => {
       const m = this.merged.at(row, c).find((x) => x.top === row && x.left === c);
-      let [down, right] = [row, c];
-      while (hiddenRows.has(down)) down++;
-      while (right < COLUMNS && hiddenColumns(right)) right++;
-      return m !== undefined && down <= m.bottom && right <= m.right ? [down, right] : null;
+      if (m === undefined) return null;
+      const [down, right] = [shownRow(row), shownColumn(c)];
+      return down <= m.bottom && right <= m.right ? [down, right] : null;
     };
     const moved: [number, number, string][] = [];
     for (const [at, row] of all) {
@@ -386,10 +418,14 @@ class Sheet {
   private hiddenColumns(): (c: number) => boolean {
     const hidden = new Set<number>();
     const said = new Set<number>();
+    // Each column is taken once into each of the two, however often the file says it.
+    const notHidden = nextOf((c) => hidden.has(c));
+    const notSaid = nextOf((c) => said.has(c));
     for (const col of elements(child(this.root, 's:cols'), 's:col')) {
       const gone = yes(col.attrs.hidden) || Number(col.attrs.width ?? 9) < 0.1;
-      for (let c = count(col.attrs.min, 1) - 1; c < Math.min(COLUMNS, count(col.attrs.max, 1)); c++) { said.add(c); if (gone) hidden.add(c); }
-      if (said.size > COLUMNS) break;
+      const [from, to] = [Math.max(0, count(col.attrs.min, 1) - 1), Math.min(COLUMNS, count(col.attrs.max, 1))];
+      for (let c = notSaid(from); c < to; c = notSaid(c)) said.add(c);
+      if (gone) for (let c = notHidden(from); c < to; c = notHidden(c)) hidden.add(c);
     }
     const others = Number(child(this.root, 's:sheetFormatPr')?.attrs.defaultColWidth ?? 9) < 0.1;
     return (c) => hidden.has(c) || (others && !said.has(c));
@@ -406,6 +442,8 @@ class Sheet {
         if (k.name === 's:t') pieces.push({ text: unescaped(ownText(k)) });
         else if (k.name === 's:r') pieces.push({ text: elements(k, 's:t').map((t) => unescaped(ownText(t))).join(''), font: child(k, 's:rPr') === undefined ? undefined : this.book.looks.font(child(k, 's:rPr')) });
       }
+      // A workbook keeps each text once, and any number of cells name it.
+      for (const p of pieces) work(4 * p.text.length);
       return pieces.some((p) => p.text !== '') ? { pieces, value: null, error: false } : null;
     };
     const plain = (text: string, error = false): Cell | null => (text === '' ? null : { pieces: [{ text }], value: null, error });
@@ -438,10 +476,11 @@ class Sheet {
     // A table's style draws behind its cells, and only a light one's rows are known to be light.
     const ofTable: Ground | undefined = inTable === undefined ? undefined : inTable.dark || r < inTable.top + inTable.heads || r > inTable.bottom - inTable.totals ? null : PAGE;
     const base: Look = { ...look, ground: look.ground !== undefined ? look.ground : ofTable };
-    const rules = this.rules.at(r, c).map((rule) => ({ rule, state: rule.instead ? true : holds(rule.node, cell) })).filter((x) => x.state !== false).map((x) => x.rule);
+    const all = this.rules.at(r, c), text = all.length === 0 ? '' : cell.pieces.map((p) => p.text).join(''), lower = text.toLowerCase();
+    const rules = all.filter((rule) => rule.instead || holds(rule, cell, text, lower) !== false);
     /** Nothing seen by its own look, or by a rule's that may hold; a rule that may set it off brings it back. */
     const unseen = (own: Look): boolean => {
-      const ruled = rules.map((rule) => lost({ ...own, ...rule.look }));
+      const ruled = rules.map((rule) => lost(own, rule.look));
       return ruled.includes(true) || (lost(own) && !rules.some((rule, i) => !ruled[i] && (rule.look.color !== undefined || rule.look.ground !== undefined)));
     };
     if (rules.some((rule) => rule.instead)) return out();

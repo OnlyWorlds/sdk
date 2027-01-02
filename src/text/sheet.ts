@@ -32,6 +32,12 @@ export interface OwSheet {
 /** The most cells one table may have, empty ones counted: a few cells far apart would ask for a huge one. */
 export const CELLS_MAX = 2_000_000;
 
+/**
+ * The most characters the cells of one table may hold: a file can name one long text as the value of each of them. Eight
+ * times the text a file may give (`TEXT_MAX_BYTES_OUT`), since line ends inside a cell come to less in the text.
+ */
+const CHARS_MAX = 16 * 1024 * 1024;
+
 /** A, B, … Z, AA: the name of a column, counted from 0. */
 export function letters(column: number): string {
   let out = '';
@@ -46,7 +52,15 @@ export type Cells = ReadonlyMap<number, ReadonlyMap<number, string>>;
 export function sheetOf(name: string, cells: Cells): OwSheet | null {
   const rows = [...cells].filter(([, row]) => [...row.values()].some((v) => v !== '')).sort((a, b) => a[0] - b[0]).map(([, row]) => row);
   const used = new Set<number>();
-  for (const row of rows) for (const [c, v] of row) if (v !== '') used.add(c);
+  let chars = 0;
+  for (const row of rows) {
+    for (const [c, v] of row) {
+      if (v === '') continue;
+      used.add(c);
+      chars += v.length;
+    }
+    if (chars > CHARS_MAX) throw new Refused('too_large', 'a table of more text than is read');
+  }
   const at = [...used].sort((a, b) => a - b);
   if (rows.length === 0) return null;
   if (rows.length * at.length > CELLS_MAX) throw new Refused('too_large', 'a table of more cells than are read');

@@ -11,7 +11,7 @@
  */
 
 import { HTML5_ENTITIES, INVALID_CHARREFS, INVALID_CODEPOINTS } from './html-entities.generated';
-import { intOfDigits, lstrip, PY_SPACE, rstrip, strip } from './py';
+import { intOfDigits, lstrip, PY_SPACE, rstrip, strip, stripChars } from './py';
 
 // --- html.unescape ------------------------------------------------------------------
 
@@ -288,21 +288,24 @@ export function parseHtml(html: string): HtmlNode {
   if (typeof html !== 'string') throw new TypeError('parseHtml: html must be a string');
   const root: HtmlNode = { tag: 'root', attrs: new Map(), children: [] };
   const stack = [root];
+  /** How many of each tag are open, so a stray end tag is known for one without a look at them all. */
+  const open = new Map<string, number>();
   const parser = new Parser({
     starttag(tag, attrs) {
       const node: HtmlNode = { tag, attrs: attrMap(attrs), children: [] };
       stack[stack.length - 1].children.push(node);
-      if (!VOID.has(tag)) stack.push(node);
+      if (VOID.has(tag)) return;
+      stack.push(node);
+      open.set(tag, (open.get(tag) ?? 0) + 1);
     },
     startendtag(tag, attrs) {
       stack[stack.length - 1].children.push({ tag, attrs: attrMap(attrs), children: [] });
     },
     endtag(tag) {
-      for (let i = stack.length - 1; i > 0; i--) {
-        if (stack[i].tag === tag) {
-          stack.length = i;
-          return;
-        }
+      if (!open.get(tag)) return;
+      for (let closed = ''; closed !== tag;) {
+        closed = stack.pop()!.tag;
+        open.set(closed, open.get(closed)! - 1);
       }
     },
     data(text) {
@@ -413,7 +416,7 @@ function block(node: HtmlNode): string {
     return text ? `${'#'.repeat(Number(tag[1]))} ${text}` : '';
   }
   if (tag === 'hr') return '---';
-  if (tag === 'pre') return '```\n' + inline(node.children, true).replace(/^\n+|\n+$/g, '') + '\n```';
+  if (tag === 'pre') return '```\n' + stripChars(inline(node.children, true), '\n') + '\n```';
   if (tag === 'blockquote') {
     const inner = blocks(node).join('\n\n');
     return inner ? inner.split('\n').map(line => (line ? `> ${line}` : '>')).join('\n') : '';

@@ -4,6 +4,8 @@
  * Module-internal: not in the package's exports.
  */
 
+import { work } from './refused';
+
 /** The formats a file names by number alone. 27 to 36 and 50 to 58 are dates and times of East Asian systems, which one depends on the system. */
 const BUILT_IN: Readonly<Record<number, string>> = {
   0: 'General', 1: '0', 2: '0.00', 3: '#,##0', 4: '#,##0.00', 5: '"$"#,##0_);\\("$"#,##0\\)', 6: '"$"#,##0_);\\("$"#,##0\\)',
@@ -74,6 +76,7 @@ export class Formats {
     let found = this.parsed.get(format);
     if (found === undefined) {
       found = sections(format.slice(0, 1000));
+      work(20 * Math.min(1000, format.length));
       if (this.parsed.size < KEPT) this.parsed.set(format, found);
     }
     return found;
@@ -103,6 +106,7 @@ export class Formats {
       at = 2;
     }
     const { tokens } = numeric[at];
+    work(10 * tokens.length);
     const codes = tokens.filter((t) => !t.plain).map((t) => t.text);
     if (tokens.length === 0 && all.length === 1) return general(value);
     if (codes.some((c) => /^(?:[ymdhs]+|\[[hms]+\])$/.test(c))) return date(value, tokens, this.from1904) ?? general(value);
@@ -135,7 +139,13 @@ function rounded(v: number, places: number): string {
   return (Number.isSafeInteger(moved) ? Number(`${moved}e-${places}`) : exact).toFixed(places);
 }
 
-const grouped = (digits: string): string => digits.replace(/\B(?=(?:\d{3})+$)/g, ',');
+/** A whole number's digits in threes, counted from the right. */
+function grouped(digits: string): string {
+  if (!/^\d+$/.test(digits)) return digits;
+  const out: string[] = [];
+  for (let end = digits.length; end > 0; end -= 3) out.unshift(digits.slice(Math.max(0, end - 3), end));
+  return out.join(',');
+}
 
 function number(v: number, tokens: readonly Token[]): string {
   const digit = (t: Token): boolean => !t.plain && /^[0#?]$/.test(t.text);

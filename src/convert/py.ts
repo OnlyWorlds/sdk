@@ -77,13 +77,23 @@ export const among = (v: PyValue, options: readonly PyValue[]): boolean => optio
 
 /** What Python's `str.isspace()`, `str.strip()` and a regex `\s` take as whitespace. */
 export const PY_SPACE = '\\t\\n\\x0b\\x0c\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000';
-const LEAD = new RegExp(`^[${PY_SPACE}]+`);
-const TRAIL = new RegExp(`[${PY_SPACE}]+$`);
+const SPACE = new RegExp(`[${PY_SPACE}]`);
 
-/** `s.strip()`, `s.lstrip()`, `s.rstrip()` with Python's whitespace. */
-export const strip = (s: string): string => s.replace(LEAD, '').replace(TRAIL, '');
-export const lstrip = (s: string): string => s.replace(LEAD, '');
-export const rstrip = (s: string): string => s.replace(TRAIL, '');
+/**
+ * `s.strip()`, `s.lstrip()`, `s.rstrip()` with Python's whitespace. From each end inward: a pattern for the blanks at
+ * the end would be tried again from every blank of a long run that stands inside the text.
+ */
+export function lstrip(s: string): string {
+  let a = 0;
+  while (a < s.length && SPACE.test(s[a])) a++;
+  return a === 0 ? s : s.slice(a);
+}
+export function rstrip(s: string): string {
+  let b = s.length;
+  while (b > 0 && SPACE.test(s[b - 1])) b--;
+  return b === s.length ? s : s.slice(0, b);
+}
+export const strip = (s: string): string => rstrip(lstrip(s));
 
 /** `s.strip(chars)`. */
 export function stripChars(s: string, chars: string): string {

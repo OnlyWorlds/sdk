@@ -86,6 +86,9 @@ function marked(text: string, mark: string): string {
  */
 export const noHeading = (text: string): string => text.replace(/^(?=#{1,6}(?:[ \t]|$)|```|~~~)/gm, '\\');
 
+/** A text with every run of white space that holds a line end as `by`. Each run is read once, a long one with no line end in it too. */
+export const unbroken = (text: string, by: string): string => (text.includes('\n') ? text.replace(/\s+/g, (m) => (m.includes('\n') ? by : m)) : text);
+
 /** The pieces of one paragraph as Markdown, its lines trimmed. The words stand as written, but for `noHeading`. */
 export function inline(pieces: readonly Piece[], plain = false): string {
   let out = '';
@@ -99,7 +102,7 @@ export function inline(pieces: readonly Piece[], plain = false): string {
     const label = text.trim();
     if (href === undefined || label === '' || label === href) { out += text; continue; }
     const at = text.indexOf(label);
-    out += `${text.slice(0, at)}[${escapeLinkLabel(label).replace(/\s*\n\s*/g, ' ')}](${href})${text.slice(at + label.length)}`;
+    out += `${text.slice(0, at)}[${unbroken(escapeLinkLabel(label), ' ')}](${href})${text.slice(at + label.length)}`;
   }
   return out.split('\n').map((line) => line.trim()).join('\n').trim();
 }
@@ -163,7 +166,7 @@ export function table(rows: readonly (readonly string[])[]): string {
     const pad = Math.min(width - cells.length, room);
     room -= pad;
     const all = [...cells, ...Array<string>(pad).fill('')];
-    return `| ${all.map((c) => c.replace(/\|/g, '\\|').replace(/\s*\n\s*/g, '<br>')).join(' | ')} |`;
+    return `| ${all.map((c) => unbroken(c.replace(/\|/g, '\\|'), '<br>')).join(' | ')} |`;
   };
   return width === 0 ? '' : [line(rows[0]), `|${' --- |'.repeat(width)}`, ...rows.slice(1).map(line)].join('\n');
 }

@@ -156,12 +156,16 @@ const litter = (name: string): boolean => name.split('/').some((p) => p === '__M
 
 function ofZip(data: Uint8Array): OwExportReading {
   const sizes = new Map<string, number>();
+  // Of several entries with one name the last counts, and only that one is unpacked: a few bytes name one again.
+  const last = new Map<string, number>();
+  let n = 0;
   try {
-    unzipSync(data, { filter: (f) => { if (!f.name.endsWith('/') && !litter(f.name)) sizes.set(f.name, f.originalSize); return false; } });
+    unzipSync(data, { filter: (f) => { if (!f.name.endsWith('/') && !litter(f.name)) { sizes.set(f.name, f.originalSize); last.set(f.name, n); } n++; return false; } });
     return ofNames(sizes, (names) => {
-      const small = new Set(names.filter((n) => (sizes.get(n) ?? Infinity) <= MEMBER));
+      const small = new Set(names.filter((name) => (sizes.get(name) ?? Infinity) <= MEMBER).map((name) => last.get(name)));
       if (small.size === 0) return [];
-      return Object.values(unzipSync(data, { filter: (f) => small.has(f.name) })).map((b) => new TextDecoder().decode(b));
+      let at = 0;
+      return Object.values(unzipSync(data, { filter: () => small.has(at++) })).map((b) => new TextDecoder().decode(b));
     });
   } catch {
     return { kind: 'damaged' };

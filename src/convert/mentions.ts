@@ -33,7 +33,8 @@ const OPENS = /^(?:[ \t>]|(?:[-*+]|[0-9]+[.)])[ \t])*(`{3,}|~{3,})([^]*)$/;
 const CLOSES = /^[ \t>]*(`{3,}|~{3,})[ \t\r]*$/;
 const BLANK = /^[ \t\r>]*$/;
 const ROW = /^(?:[ \t>]|(?:[-*+]|[0-9]+[.)])[ \t])*\|/;
-const BREAK = /[ \t]*[\r\n][ \t\r\n]*/g;
+// From the first of the blanks before it on, so that a long run of them with no line end is read once.
+const BREAK = /(?<![ \t])[ \t]*[\r\n][ \t\r\n]*/g;
 
 /**
  * A text's fenced code blocks, and the runs of lines between them and the blank lines: what an inline code span or a
@@ -170,6 +171,11 @@ export function writeMentions(text: string, mentions: readonly Mention[]): { nam
   let passed = 0;
   let reach = 0;
   let before = ''; // what stands right before the mention in the linked text
+  // Where the last line starts that was asked about, how far it is known to go, and whether it is a table's row: many
+  // mentions can stand in one line, which is read once for all of them.
+  let line = 0;
+  let looked = 0;
+  let row: boolean | null = null;
   for (const m of mentions) {
     const between = text.slice(at, m.start);
     names.push(between, m.words);
@@ -188,8 +194,12 @@ export function writeMentions(text: string, mentions: readonly Mention[]): { nam
       continue;
     }
     let label = escapeLinkLabel(words.replace(BREAK, ' '));
-    if (label.includes('|') && ROW.test(text.slice(m.start === 0 ? 0 : text.lastIndexOf('\n', m.start - 1) + 1, m.end))) {
-      label = label.replace(/\|/g, '\\|');
+    if (label.includes('|')) {
+      const newer = text.slice(looked, m.start).lastIndexOf('\n');
+      if (newer >= 0) { line = looked + newer + 1; row = null; }
+      looked = m.start;
+      row ??= ROW.test(text.slice(line, m.end));
+      if (row) label = label.replace(/\|/g, '\\|');
     }
     const lead = m.words.slice(0, m.words.length - lstrip(m.words).length);
     const trail = m.words.slice(rstrip(m.words).length);

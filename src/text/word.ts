@@ -7,9 +7,9 @@
  *
  * Module-internal: not in the package's exports.
  */
-import { inline, joined, noHeading, push, table, webAddress, type Block, type Item, type Piece, type Tally } from './markdown';
+import { inline, joined, noHeading, push, table, unbroken, webAddress, type Block, type Item, type Piece, type Tally } from './markdown';
 import type { Parts, Relation } from './parts';
-import { Refused } from './refused';
+import { Refused, work } from './refused';
 import { WHITE, type Ground } from './look';
 import { drawn, flag, hiddenShape, shapeGround, Styles, type CellLook } from './word-look';
 import { child, elements, ownText, some, type XmlNode } from './xml';
@@ -210,7 +210,7 @@ class Word {
     const from = this.stores.filter((s) => s.id === id);
     if (from.length === 0) return false;
     const shown = squeeze(wordsOf(child(control, 'w:sdtContent')));
-    return !from.some((s) => s.text.includes(shown));
+    return !from.some((s) => { work(s.text.length); return s.text.includes(shown); });
   }
 
   private readStores(): { id: string; text: string }[] {
@@ -253,7 +253,7 @@ class Word {
       const item = level > 0 ? null : this.lists.item(props, styles, styleId);
       if (level > 0 && !place.inTable) {
         const words = inline(pieces.map((x) => ({ ...x, bold: false })));
-        sink.blocks.push({ text: words === '' ? '' : `${'#'.repeat(Math.min(level, 6))} ${words.replace(/\s*\n\s*/g, ' ')}` });
+        sink.blocks.push({ text: words === '' ? '' : `${'#'.repeat(Math.min(level, 6))} ${unbroken(words, ' ')}` });
       } else {
         sink.blocks.push(item === null ? { text } : { text, item });
       }
@@ -318,7 +318,7 @@ class Word {
     if (lines.length === 0) return;
     // A table of one cell is a frame round a text.
     if (rows.length === 1 && only.length === 1) sink.blocks.push(...only[0]);
-    else if (place.inTable) sink.blocks.push({ text: lines.map((l) => l.map((c) => c.replace(/\s*\n\s*/g, ' ')).join(' | ')).join('\n') });
+    else if (place.inTable) sink.blocks.push({ text: lines.map((l) => l.map((c) => unbroken(c, ' ')).join(' | ')).join('\n') });
     else sink.blocks.push({ text: table(lines) });
   }
 
@@ -336,10 +336,18 @@ class Word {
         }
         case 'm:oMathPara': {
           // Equations set apart, each on a line of its own.
+          let ends = line.pieces[line.pieces.length - 1]?.text.endsWith('\n') ?? false;
           for (const each of elements(kid, 'm:oMath')) {
+            // Each is put together by itself: the end of a line that grows is not asked for again at each of them.
+            const own: Line = { ...line, pieces: [] };
+            this.math(each, own, mute, href);
             const last = line.pieces[line.pieces.length - 1];
-            if (last !== undefined && !last.text.endsWith('\n') && mute === null) push(line.pieces, { text: '\n' });
-            this.math(each, line, mute, href);
+            if (last !== undefined && !ends && mute === null) push(line.pieces, { text: '\n' });
+            for (const piece of own.pieces) push(line.pieces, piece);
+            const end = own.pieces[own.pieces.length - 1]?.text;
+            if (end) ends = end.endsWith('\n');
+            else if (end === '') ends = line.pieces[line.pieces.length - 1].text.endsWith('\n');
+            else if (last !== undefined && mute === null) ends = true;
           }
           if (mute === null && line.pieces.length > 0) push(line.pieces, { text: '\n' });
           break;
@@ -395,7 +403,8 @@ class Word {
           const top = fields[fields.length - 1];
           if (stray.has(kid)) break;
           if (type === 'begin') fields.push({ code: true, inCode: codeOf(fields), instruction: '', href: top?.href });
-          else if (type === 'separate' && top !== undefined) { top.code = false; top.href = linkOf(top.instruction) ?? top.href; }
+          // Said twice, the second one changes nothing: a field's code is over with the first.
+          else if (type === 'separate' && top?.code) { top.code = false; top.href = linkOf(top.instruction) ?? top.href; }
           else if (type === 'end') fields.pop();
           break;
         }
@@ -557,6 +566,7 @@ class Lists {
   private readonly nums = new Map<string, { list: string; starts: Map<number, number>; own: Map<number, Level> }>();
   private readonly counts = new Map<string, number[]>();
   private readonly begun = new Set<string>();
+  private readonly byStyle = new Map<string, Map<string, number>>();
 
   constructor(root: XmlNode | null, private readonly styles: Styles) {
     this.missing = root === null;
@@ -586,6 +596,17 @@ class Lists {
     }
   }
 
+  /** The level each paragraph style stands for in a list, the first where two name one. */
+  private ofStyle(list: string): ReadonlyMap<string, number> {
+    let found = this.byStyle.get(list);
+    if (found === undefined) {
+      found = new Map();
+      for (const [at, { style }] of this.abstracts.get(list) ?? []) if (style !== undefined && !found.has(style)) found.set(style, at);
+      this.byStyle.set(list, found);
+    }
+    return found;
+  }
+
   /** Counts a paragraph, when it is an item of a list, and says what stands before it. */
   item(props: XmlNode | undefined, chain: readonly XmlNode[], styleId: string | undefined): Item | null {
     const own = child(props, 'w:numPr', true);
@@ -597,7 +618,7 @@ class Lists {
     const list = num?.list ?? '';
     const levels = this.abstracts.get(list);
     const said = (child(own, 'w:ilvl') ?? child(ofStyle, 'w:ilvl'))?.attrs['w:val'];
-    const ofLevel = [...(levels ?? [])].find(([, l]) => l.style !== undefined && l.style === styleId)?.[0];
+    const ofLevel = styleId === undefined ? undefined : this.ofStyle(list).get(styleId);
     const at = Math.min(8, said !== undefined ? number(said, 0) : ofLevel ?? 0);
     const level = num?.own.get(at) ?? levels?.get(at) ?? { format: 'decimal', start: 1, restarts: true, style: undefined };
 

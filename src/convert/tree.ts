@@ -71,7 +71,37 @@ function entries(bytes: Uint8Array): CdEntry[] {
   }
 }
 
-function addZip(bytes: Uint8Array, files: Map<string, () => Uint8Array>, notes: string[], nested: boolean): void {
+/** The export unpacks to more than is read of anybody's file. */
+export class TooLarge extends Error {}
+
+/** What a zip may unpack to, all its entries together, and how many times its own size where that is more: pictures, which a large export is made of, hardly pack at all. */
+const MOST_UNPACKED = 256 * 1024 * 1024;
+const TIMES_ITSELF = 4;
+
+/**
+ * What has come out of one zip, all its entries together, a zip inside it with its own entries too; an entry read again
+ * counts once. The size an entry says it has is asked before its bytes are made room for, and `inflateEntry` gives
+ * exactly that many or none.
+ */
+class Unpacked {
+  private readonly most: number;
+  private readonly counted = new Set<CdEntry>();
+  private sum = 0;
+  constructor(size: number) {
+    this.most = Math.max(MOST_UNPACKED, TIMES_ITSELF * size);
+  }
+
+  read(bytes: Uint8Array, e: CdEntry): Uint8Array {
+    if (!this.counted.has(e)) {
+      if (this.sum + e.usize > this.most) throw new TooLarge(`the export unpacks to more than ${this.most} bytes; refused`);
+      this.sum += e.usize;
+      this.counted.add(e);
+    }
+    return inflateEntry(bytes, e);
+  }
+}
+
+function addZip(bytes: Uint8Array, unpacked: Unpacked, files: Map<string, () => Uint8Array>, notes: string[], nested: boolean): void {
   const named = entries(bytes).map(e => ({ e, name: entryName(e) }));
   named.sort((a, b) => byCodePoint(a.name, b.name));
   for (const { e, name } of named) {
@@ -86,14 +116,14 @@ function addZip(bytes: Uint8Array, files: Map<string, () => Uint8Array>, notes: 
       continue;
     }
     if (rel.toLowerCase().endsWith('.zip') && !nested) {
-      addZip(inflateEntry(bytes, e), files, notes, true);
+      addZip(unpacked.read(bytes, e), unpacked, files, notes, true);
       continue;
     }
     if (files.has(rel)) {
       notes.push(`skipped a second ${rel} (the first one read is kept)`);
       continue;
     }
-    files.set(rel, () => inflateEntry(bytes, e));
+    files.set(rel, () => unpacked.read(bytes, e));
   }
 }
 
@@ -101,7 +131,7 @@ function addZip(bytes: Uint8Array, files: Map<string, () => Uint8Array>, notes: 
 export function readExportZip(bytes: Uint8Array): ExportTree {
   const files = new Map<string, () => Uint8Array>();
   const notes: string[] = [];
-  addZip(bytes, files, notes, false);
+  addZip(bytes, new Unpacked(bytes.length), files, notes, false);
   const tops = new Set([...files.keys()].map(rel => rel.split('/', 1)[0]));
   if (tops.size === 1 && [...files.keys()].every(rel => rel.includes('/'))) {
     const stripped = new Map<string, () => Uint8Array>();

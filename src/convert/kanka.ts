@@ -34,7 +34,7 @@ import {
   among, digitsValue, eq, format, get, intOfDigits, isDict, isInt, isList, isStr, loads, PY_SPACE,
   PyFloat, PyJsonError, repr, rstrip, str, strip, stripChars, truthy, type PyDict, type PyValue,
 } from './py';
-import { NotAZip, readExportZip } from './tree';
+import { NotAZip, readExportZip, TooLarge } from './tree';
 import { byCodePoint as byCodePointOf } from '../message';
 import { uuid5 } from '../v2/keyed-id';
 // A named import: the bundler inlines the one key, never the whole package.json.
@@ -112,6 +112,12 @@ function each(v: PyValue): PyValue[] {
 const dicts = (v: PyValue): PyDict[] => each(v).filter(isDict);
 
 const MENTION = /\[entity:(\p{Nd}+)(?:\|([^\]]*))?\]/gu;
+/** How much of a text may hold a mention: none begins past the last `]`, and up to there each that begins is closed. */
+const mentionsEnd = (text: string): number => text.lastIndexOf(']') + 1;
+/**
+ * Each mention in a text. A text full of `[entity:1|` with no end is not read through again from each of them.
+ */
+const mentionsIn = (text: string): RegExpMatchArray[] => [...text.slice(0, mentionsEnd(text)).matchAll(MENTION)];
 const FILE_ID = /_(\p{Nd}+)\.json$/u;
 const INT = new RegExp(`^[${PY_SPACE}]*(-?)(\\p{Nd}+)[${PY_SPACE}]*$`, 'u');
 
@@ -249,7 +255,7 @@ const OPTION_KEYS: readonly (keyof OwConvertKankaOptions)[] = ['source', 'produc
 const PRODUCER_KEYS: readonly (keyof OwConvertProducer)[] = ['tool', 'version'];
 
 /** Why an export was refused, nothing returned: `not_a_zip`, or `not_an_export` (no `campaign.json` with an id). */
-export type OwConvertErrorReason = 'not_a_zip' | 'not_an_export';
+export type OwConvertErrorReason = 'not_a_zip' | 'not_an_export' | 'too_large';
 
 /** An export was refused; the message is the Python door's. */
 export class OwConvertError extends Error {
@@ -456,7 +462,7 @@ class Reader {
   private written(item: Item, html: PyValue, into: string[] = item.mentions, shown = true): { names: string; linked: string } {
     const md = htmlToMarkdown(isStr(html) ? html : null);
     const found: Mention[] = [];
-    for (const m of md.matchAll(MENTION)) {
+    for (const m of mentionsIn(md)) {
       const target = this.byEntity.get(digitsValue(m[1]));
       if (target === undefined) {
         this.core.unresolved(item.name, WHERE.mention, m[1], WHY.no_entity);
@@ -467,7 +473,7 @@ class Reader {
       if (secret) this.core.note(format(NOTE.mentions_hidden, { element: item.name, target: target.name }));
       const linked = !secret && !(shown && target === item);
       found.push({
-        start: m.index, end: m.index + m[0].length, words: m[2] ? m[2] : target.name,
+        start: m.index!, end: m.index! + m[0].length, words: this.core.take(m[2] ? m[2] : target.name),
         target: linked ? elementTarget(target.type, target.id) : null,
       });
     }
@@ -783,8 +789,8 @@ class Reader {
       } else {
         const target = targetOf(item.type, field) ?? '';
         const s = str(raw);
-        const ids = [...s.matchAll(MENTION)].map(m => digitsValue(m[1]));
-        const rest = stripChars(s.replace(MENTION, ''), ' ,;\n');
+        const ids = mentionsIn(s).map(m => digitsValue(m[1]));
+        const rest = stripChars(s.slice(0, mentionsEnd(s)).replace(MENTION, '') + s.slice(mentionsEnd(s)), ' ,;\n');
         const hits = ids.map(i => this.byEntity.get(i));
         const distinct = new Set(ids).size;
         if (!ids.length || rest) why = format(WHY.not_mentions, { field, target });
@@ -1001,8 +1007,9 @@ function counted(n: number, pair: string[]): string {
 }
 
 /** The report's lines, the Python door's `render` but its last line, every word from `kanka.json`. */
-function render(r: Omit<OwKankaReport, 'lines'>): string[] {
-  const lines: string[] = [];
+function render(r: Omit<OwKankaReport, 'lines'>, take: (line: string) => string): string[] {
+  const out: string[] = [];
+  const lines = { push: (...more: string[]): void => { for (const line of more) out.push(take(line)); } };
   const byType = Object.entries(r.counts).map(([t, n]) => `${t} ${n}`).join(', ');
   lines.push(format(R.head, { source: r.source, name: r.worldName, total: r.total, by_type: byType || R.head_none }));
   if (r.modules.length) {
@@ -1054,7 +1061,7 @@ function render(r: Omit<OwKankaReport, 'lines'>): string[] {
     lines.push(format(R.notes, { n: r.notes.length }));
     for (const n of r.notes) lines.push(format(R.note, { note: n }));
   }
-  return lines;
+  return out;
 }
 
 // --- the door ----------------------------------------------------------------------------
@@ -1066,8 +1073,9 @@ function render(r: Omit<OwKankaReport, 'lines'>): string[] {
  * holding an integer past 2^53 is skipped here with a note, where Python reads it exactly). A file
  * that is no JSON, or JSON too deep or with a number too large to hold, is skipped with a note. What Kanka hides comes in
  * carrying `hidden: true`, counted in the report. Throws `OwConvertError` for bytes that are not a
- * zip or an export with no `campaign.json`, and a `TypeError` for an unknown option, before anything
- * is read.
+ * zip, for an export with no `campaign.json`, and for one that unpacks to more than 256 MB and more than four times its
+ * own size (`too_large`: what is read of it is counted, all its files together), and a `TypeError` for an unknown
+ * option, before anything is read.
  */
 export function convertKanka(bytes: Uint8Array, opts: OwConvertKankaOptions = {}): OwKankaConversion {
   refuseUnknownOptions('convertKanka', opts, OPTION_KEYS);
@@ -1075,16 +1083,17 @@ export function convertKanka(bytes: Uint8Array, opts: OwConvertKankaOptions = {}
   if (!(bytes instanceof Uint8Array)) throw new TypeError("convertKanka: the export is the zip's bytes, a Uint8Array.");
   const source = opts.source ?? 'export.zip';
   const producer: OwConvertProducer = opts.producer ?? { tool: PACKAGE_NAME, version: PACKAGE_VERSION };
-  let tree;
+  let reader;
   try {
-    tree = readExportZip(bytes);
+    const tree = readExportZip(bytes);
+    reader = new Reader(tree.files, source, tree.notes);
+    reader.collect();
+    reader.fill();
   } catch (err) {
     if (err instanceof NotAZip) throw new OwConvertError('not_a_zip', `${source}: not a zip file (${err.message})`);
+    if (err instanceof TooLarge) throw new OwConvertError('too_large', `${source}: ${err.message}`);
     throw err;
   }
-  const reader = new Reader(tree.files, source, tree.notes);
-  reader.collect();
-  reader.fill();
   const bodies = reader.bodies();
   const elements = grouped(bodies);
   const counts: Record<string, number> = {};
@@ -1111,5 +1120,12 @@ export function convertKanka(bytes: Uint8Array, opts: OwConvertKankaOptions = {}
     madeNames,
     notes,
   };
-  return { files: folderFiles(world, elements), report: { ...base, lines: render(base) } };
+  let lines;
+  try {
+    lines = render(base, (line) => reader.core.take(line));
+  } catch (err) {
+    if (err instanceof TooLarge) throw new OwConvertError('too_large', `${source}: ${err.message}`);
+    throw err;
+  }
+  return { files: folderFiles(world, elements), report: { ...base, lines } };
 }

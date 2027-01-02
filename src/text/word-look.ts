@@ -3,6 +3,7 @@
  * or drawn so that nobody can read it. Module-internal: not in the package's exports.
  */
 import { hex, lostOn, TINY_POINTS, WHITE, type Ground, type Rgb } from './look';
+import { work } from './refused';
 import { child, elements, some, type XmlNode } from './xml';
 
 /** A switch such as `<w:b/>`: on, off, or not said. Said twice, the last one counts, as in Word. */
@@ -74,6 +75,7 @@ export class Styles {
   private readonly byId = new Map<string, Style>();
   private readonly defaults = new Map<string, string>();
   private readonly chains = new Map<string, readonly XmlNode[]>();
+  private readonly runs = new WeakMap<readonly XmlNode[], readonly XmlNode[]>();
   private readonly base: XmlNode | undefined;
 
   constructor(root: XmlNode | null) {
@@ -102,6 +104,13 @@ export class Styles {
     return chain;
   }
 
+  /** What each style of a chain says of a run, where it says anything: asked for at every run, so kept. */
+  private ofRuns(chain: readonly XmlNode[]): readonly XmlNode[] {
+    let found = this.runs.get(chain);
+    if (found === undefined) this.runs.set(chain, found = chain.map((s) => child(s, 'w:rPr')).filter(isNode));
+    return found;
+  }
+
   /** What a style chain says first under `name` (`w:pPr`, then a child of it). */
   first(chain: readonly XmlNode[], props: 'w:pPr' | 'w:rPr', name: string): XmlNode | undefined {
     for (const style of chain) {
@@ -115,8 +124,8 @@ export class Styles {
   marked(run: XmlNode | undefined, name: string): boolean {
     const own = flag(run, name);
     if (own !== undefined) return own;
-    for (const style of this.chain('character', value(run, 'w:rStyle'))) {
-      const said = flag(child(style, 'w:rPr'), name);
+    for (const props of this.ofRuns(this.chain('character', value(run, 'w:rStyle')))) {
+      const said = flag(props, name);
       if (said !== undefined) return said;
     }
     return false;
@@ -124,7 +133,7 @@ export class Styles {
 
   /** The font of a run's plain letters, where the run or its character style names one. */
   font(run: XmlNode | undefined): string | undefined {
-    const props = [run, ...this.chain('character', value(run, 'w:rStyle')).map((s) => child(s, 'w:rPr'))];
+    const props = [run, ...this.ofRuns(this.chain('character', value(run, 'w:rStyle')))];
     return props.map((p) => child(p, 'w:rFonts')?.attrs['w:ascii']).find((f) => f !== undefined);
   }
 
@@ -134,8 +143,8 @@ export class Styles {
    */
   unseen(run: XmlNode | undefined, paragraph: readonly XmlNode[], cell: CellLook, behind: XmlNode | undefined): boolean {
     const own = run === undefined ? [] : [run];
-    const ofStyle = this.chain('character', value(run, 'w:rStyle')).map((s) => child(s, 'w:rPr')).filter(isNode);
-    const ofParagraph = paragraph.map((s) => child(s, 'w:rPr')).filter(isNode);
+    const ofStyle = this.ofRuns(this.chain('character', value(run, 'w:rStyle')));
+    const ofParagraph = this.ofRuns(paragraph);
     const base = this.base === undefined ? [] : [this.base];
     const levels = [own, ofStyle, ofParagraph, cell.looks, base];
     const said = <T>(of: (props: XmlNode) => T | undefined, over = levels): T | undefined => {
@@ -205,6 +214,7 @@ export class Styles {
       }
     };
     const reaching = chain.flatMap((style) => [...elements(style, 'w:tblStylePr').filter((p) => reaches(p.attrs['w:type'])), style]);
+    work(4 * reaching.length);
     const looks = reaching.map((part) => child(part, 'w:rPr')).filter(isNode);
     const own = shade(child(props, 'w:shd', true));
     if (own !== undefined) return { looks, ground: own === null ? null : [own] };
