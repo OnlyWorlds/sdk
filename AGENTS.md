@@ -1,7 +1,7 @@
 # For AI agents using @onlyworlds/sdk
 If you are changing this package's source rather than using it, read [CONTRIBUTING.md](https://github.com/OnlyWorlds/sdk/blob/main/CONTRIBUTING.md) in the repository.
 
-**Current as of**: SDK **4.x** · schema-dist **v0.34.2-dist.184** (canonical 00.34.02).
+**Current as of**: SDK **4.x** · schema-dist **v0.34.2-dist.185** (canonical 00.34.02).
 This line is asserted by `codegen:check` in CI — if the pin moves and this file is not
 re-read against it, the check fails rather than letting this document rot quietly.
 
@@ -135,7 +135,9 @@ had beside its `V2ElementType` alias) is not in 4.x — it was removed at 4.0.0 
   any depth; the writer's output is byte-stable (marker first, UTF-8 name order, 1980 stamps),
   holds only `world.json` and the folder's parts, and never those three names (since 4.269.3).
   Producers marked `"private": true` in `records/RECORDS.json` are left out whole unless
-  `writeWorldFile(files, topDir, { includePrivateRecords: true })` (since 4.63.0; OW-8).
+  `writeWorldFile(files, topDir, { includePrivateRecords: true })` (since 4.63.0; OW-8). Without that option a list
+  that can't be read (a TypeError) or is spelled another way, `records.json` (`name_case`), makes no file: mend or
+  rename it, and don't pass the option to get past the refusal, since private records would then travel.
   Element files marked `hidden: true` travel by default (a copy); a share passes
   `{ includeHidden: false, report: r => r.hiddenLeftOut }` to leave them out whole and count
   them (since 4.70.0; §4.8); a share carries a file under `elements/` or `spatial/` only when

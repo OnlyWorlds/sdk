@@ -800,7 +800,7 @@ test('the .owworld fixture set (§4.7): every verdict and every cause', (t) => {
     else if (got === 'refuse' && reason !== v.reason) reasonDiffs.push(`${v.file}: ${v.reason} -> ${reason}`);
   }
   t.diagnostic(`the .owworld set: ${run} fixtures run, ${verdictDiffs.length + reasonDiffs.length} disagreeing, from ${FIXTURES}`);
-  assert.ok(run >= 124, `the set holds ${run} fixtures`); // serial 181's count
+  assert.ok(run >= 133, `the set holds ${run} fixtures`); // serial 185's count
   assert.deepEqual(verdictDiffs, [], 'verdict disagreements');
   assert.deepEqual(reasonDiffs, [], 'right verdict for another reason');
 });
@@ -909,6 +909,63 @@ test('OW-23, a share: the set\'s two sides written from sources.hidden, entry fo
   const { hidden, unread, media } = share[0].left_out;
   assert.deepEqual(Object.keys(share[0].left_out).sort(), ['hidden', 'media', 'unread'], 'no list this test passes over');
   assert.deepEqual(told, [[0, [], []], [hidden.length, unread, media]]);
+});
+
+test('OW-26, who wrote an element: the set\'s sides written from sources.authored, in a copy and in a share', () => {
+  const doc = JSON.parse(readFileSync(join(FIXTURES, 'verdicts.json'), 'utf8'));
+  const src = doc.sources.authored;
+  const cases = doc.fixtures.filter(v => v.source === 'authored' && v.role === 'writer');
+  const fixture = (v) => entriesOf(new Uint8Array(readFileSync(join(FIXTURES, v.file))));
+  const accepted = (side) => cases.filter(v => v.side === side && v.writer === 'accept');
+  const [bare, asked, never] = [accepted('default'), accepted('asked'), cases.filter(v => v.writer === 'refuse')];
+  assert.deepEqual([bare.length, asked.length, never.length], [1, 1, cases.length - 2]);
+  assert.ok(never.length >= 3, `${never.length} files a writer never makes`);
+  // The asked side carries every source file: the source world, each file checked by its hash.
+  const source = fixture(asked[0]);
+  assert.deepEqual(source.map(f => f.path), Object.keys(src.files).sort());
+  for (const f of source) assert.equal(sha256(f.data), src.files[f.path], f.path);
+
+  // A file that lost a key is compared as values, since how a writer indents is its own; every other one by its bytes.
+  const held = (files) => Object.fromEntries(files.map(f => [f.path, f.path in src.bare ? JSON.parse(strFromU8(f.data)) : sha256(f.data)]));
+  const want = { ...src.files, ...src.bare };
+  assert.deepEqual(held(fixture(bare[0])), want, 'the set\'s own accepted side');
+  for (const opts of [{}, { includeHidden: false }]) {
+    const written = held(entriesOf(writeWorldFile(source, src.top, opts)));
+    if (opts.includeHidden === false) { // a share carries no picture that nothing in it names
+      assert.ok(!('media/a.png' in written));
+      written['media/a.png'] = want['media/a.png'];
+    }
+    assert.deepEqual(written, want, JSON.stringify(opts));
+    for (const v of never) assert.notDeepEqual(written, held(fixture(v)), `not ${v.file}`);
+  }
+  assert.deepEqual(entriesOf(writeWorldFile(source, src.top, { includeAuthorFields: true })), source, 'asked for: every file byte for byte');
+});
+
+test('OW-8, a manifest under another spelling: the set\'s two sides written from sources.misnamed', () => {
+  const doc = JSON.parse(readFileSync(join(FIXTURES, 'verdicts.json'), 'utf8'));
+  const src = doc.sources.misnamed;
+  const cases = doc.fixtures.filter(v => v.source === 'misnamed');
+  assert.deepEqual(cases.map(v => [v.side, v.writer]).sort(), [['asked', 'accept'], ['default', 'refuse']]);
+  const source = entriesOf(new Uint8Array(readFileSync(join(FIXTURES, cases.find(v => v.side === 'asked').file))));
+  assert.deepEqual(Object.fromEntries(source.map(f => [f.path, sha256(f.data)])), src.files);
+  for (const opts of [{}, { includeHidden: false }]) {
+    assert.throws(() => writeWorldFile(source, src.top, opts),
+      (e) => e instanceof OwWorldFileError && e.reason === 'name_case' && e.message.includes(src.misnamed), JSON.stringify(opts));
+  }
+  assert.deepEqual(entriesOf(writeWorldFile(source, src.top, { includePrivateRecords: true })), source, 'asked for: every file byte for byte');
+});
+
+test('OW-8, a manifest cut short: the set\'s two sides written from sources.cut', () => {
+  const doc = JSON.parse(readFileSync(join(FIXTURES, 'verdicts.json'), 'utf8'));
+  const src = doc.sources.cut;
+  const cases = doc.fixtures.filter(v => v.source === 'cut');
+  assert.deepEqual(cases.map(v => [v.side, v.writer]).sort(), [['asked', 'accept'], ['default', 'refuse']]);
+  const source = entriesOf(new Uint8Array(readFileSync(join(FIXTURES, cases.find(v => v.side === 'asked').file))));
+  assert.deepEqual(Object.fromEntries(source.map(f => [f.path, sha256(f.data)])), src.files);
+  for (const opts of [{}, { includeHidden: false }]) {
+    assert.throws(() => writeWorldFile(source, src.top, opts), (e) => e.message.includes('records/RECORDS.json'), JSON.stringify(opts));
+  }
+  assert.deepEqual(entriesOf(writeWorldFile(source, src.top, { includePrivateRecords: true })), source, 'asked for: every file byte for byte');
 });
 
 test('an api block comes out of world.json also beside a whole number no double holds, and every other character stays', () => {

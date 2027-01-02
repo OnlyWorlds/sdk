@@ -1129,7 +1129,7 @@ function privateProducers(files: OwWorldFileEntry[]): string[] {
  * all). A dot-folder under `records/` is its producer's and travels with the
  * rest there.
  *
- * The author fields, `created_by`, `changed_by`, `changed_via`,
+ * The author fields (OW-26), `created_by`, `changed_by`, `changed_via`,
  * `changed_client`, `doors` and `came_in`, record which member and which tool
  * wrote each element (a membership id, a door) and by which way it came into
  * the world it was read from, which means nothing to someone the world is
@@ -1140,10 +1140,12 @@ function privateProducers(files: OwWorldFileEntry[]): string[] {
  * rewritten without them in the folder's own form (two-space indent, a
  * trailing newline, the other keys in their order); one holding none, one
  * that holds an array or is not JSON, and one whose JSON the folder reader
- * refuses (nested more than 200 deep, or a number a double cannot hold, which
- * a rewrite would change) travel byte for byte. Outside those two folders only
- * `world.json` is touched: it loses `came_in`, the numbers a visitor is served,
- * and keeps every other key. `r.authorFieldsLeftOut` counts the element files
+ * refuses (nested more than 200 deep, or a number too large for a double) travel
+ * byte for byte; so does one that writes a whole number no double holds exactly
+ * (the first is 9007199254740993), which a rewrite would change. Outside those
+ * two folders only `world.json` is touched: it loses `came_in`, the numbers a
+ * visitor is served, unless it writes such a number, and its `api` block
+ * always, and keeps every other key. `r.authorFieldsLeftOut` counts the element files
  * rewritten. Pass `{ includeAuthorFields: true }` for a byte copy of your own
  * folder, as an archive of your own world.
  *

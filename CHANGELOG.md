@@ -5,6 +5,11 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Changed
+
+- **A new world folder says folder format 0.3.37, and the schema pin moves to serial 185.** `worldFolderFiles` and the converters of `@onlyworlds/sdk/convert` write it into `world.json` as `format_version`. A folder that says 0.3.36 reads as before, and no type or field of the standard moved.
+- **What `writeWorldFile` leaves out is now the standard's rule, for every tool that makes a world file.** Unless you ask for them, who wrote an element stays out (`came_in` with the other five fields), and so do private records; when their list can't be read or is called `records.json`, no file is made. `writeWorldFile` did so already, so your files stay as they were. The standard's set of test files holds these rules too now, and has 133 files.
+
 ### Fixed
 
 - **A linked world's file keeps a very large whole number as it is.** `writeWorldFile` takes the `api` block, which holds a key, out of `world.json`, and wrote the file anew for that: a whole number JavaScript can't hold, such as 9007199254740993, left as 9007199254740992. The block is now cut out of the text there, and every other character stays. The key never travelled, before or now; `readWorldFile` does the same.

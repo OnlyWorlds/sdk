@@ -232,7 +232,7 @@ test('the Kanka door: text after the one JSON value is no JSON, and whitespace a
 /** Each `JSON.parse` in `src/` outside `outside-json.ts`, by file, with how many and what they read. */
 const NAMED = {
   'charter.ts': [1, 'a copy of a value already in memory'],
-  'world-file.ts': [2, 'an archive\'s world.json and a folder\'s records manifest: read for an id and a list of names, and refused when they do not hold them'],
+  'world-file.ts': [3, 'an archive\'s world.json and a folder\'s records manifest: read for an id and a list of names, and refused when they do not hold them; and one key of a world.json that was read already, a string alone'],
   'convert/recognise.ts': [1, 'somebody\'s file, told by which keys it has: no value of it is kept, and its depth is counted first'],
   'calendar/index.ts': [1, 'a calendar config another tool wrote as a string: every number in it is checked by the calendar\'s own reader'],
   'folder/serve.ts': [1, 'a cursor this package wrote, checked field by field'],
