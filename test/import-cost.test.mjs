@@ -5,6 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { strToU8, zipSync } from 'fflate';
 import { convertKanka, htmlToMarkdown, OwConvertError, parseHtml, recogniseExport } from '../dist/convert.js';
 import { readText } from '../dist/text.js';
@@ -58,23 +59,33 @@ const CASES = [
   ['word: equations each on a line', 30_000, (n) => word(`<w:p><m:oMathPara>${r('<m:oMath><m:r><m:t>a</m:t></m:r></m:oMath>', n)}</m:oMathPara></w:p>`), sayOf],
   ['word: a list of many levels', 800, (n) => word(r(p('a', '<w:numPr><w:numId w:val="1"/></w:numPr>'), n), { numbering: `<w:abstractNum w:abstractNumId="1">${each(n * 5, (i) => `<w:lvl w:ilvl="${i}"/>`)}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="1"/></w:num>` }), sayOf],
   ['word: a style of many parts', 2000, (n) => word(`<w:p>${r('<w:r><w:rPr><w:rStyle w:val="z"/></w:rPr><w:t>a</w:t></w:r>', n)}</w:p>`, { styles: `<w:style w:type="character" w:styleId="z">${r('<w:x/>', n * 3)}</w:style>` }), sayOf],
-  ['xml: a thousand prefixes', 700, (n) => word(`<w:p ${each(n, (i) => `xmlns:a${i}="b" `)}>${r('<w:r xmlns:z="b"><w:t>a</w:t></w:r>', n)}</w:p>`), sayOf],
+  ['xml: a thousand prefixes', 1400, (n) => word(`<w:p ${each(n, (i) => `xmlns:a${i}="b" `)}>${r('<w:r xmlns:z="b"><w:t>a</w:t></w:r>', n)}</w:p>`), sayOf],
   ['excel: a cell of blanks', 14_000, (n) => sheet(`<sheetData><row>${cell('1')}</row><row>${cell(`a${r(' ', n)}b`)}</row></sheetData>`), sayOf],
   ['excel: hidden rows', 5000, (n) => sheet(`<sheetData><row>${cell('a')}</row>${r('<row hidden="1"><c><v>1</v></c></row>', n)}</sheetData>`), sayOf],
   ['odt: spans of one paragraph', 14_000, (n) => open('text', `<text:p>${r('<text:span>a</text:span> b', n)}</text:p>`), sayOf],
-  ['odt: a heading of blanks', 10_000, (n) => open('text', `<text:h>a${r('<text:s/>', n)}b</text:h>`), sayOf],
-  ['ods: columns hidden one by one', 2000, (n) => open('spreadsheet', `<table:table table:name="A">${r('<table:table-column table:visibility="collapse"/><table:table-column/>', n)}<table:table-row>${r('<table:table-cell><text:p>a</text:p></table:table-cell>', 2 * n)}</table:table-row></table:table>`), sayOf],
+  ['odt: a heading of blanks', 20_000, (n) => open('text', `<text:h>a${r('<text:s/>', n)}b</text:h>`), sayOf],
+  ['ods: columns hidden one by one', 6000, (n) => open('spreadsheet', `<table:table table:name="A">${r('<table:table-column table:visibility="collapse"/><table:table-column/>', n)}<table:table-row>${r('<table:table-cell><text:p>a</text:p></table:table-cell>', 2 * n)}</table:table-row></table:table>`), sayOf],
 ];
 const took = (run) => { const t = process.cpuUsage(); run(); const { user, system } = process.cpuUsage(t); return (user + system) / 1000; };
+
+test('no list is read whole to add to it once', () => {
+  // `if (!list.includes(id)) list.push(id)` costs the square of a page's mentions, and hides in the time of a whole import.
+  const dir = new URL('../src/convert/', import.meta.url);
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.ts'))) {
+    const text = readFileSync(new URL(file, dir), 'utf8');
+    assert.deepEqual(text.match(/!([\w.]+)\.includes\([^)]*\)\)+\s*\1\.push\(/g) ?? [], [], file);
+  }
+});
 
 for (const [name, n, make, read] of CASES) {
   test(`a cost grows with the file and not with its square: ${name}`, () => {
     // In processor time, for a file and for one four times as long: four times the work is fine, sixteen times is not. Measured again
-    // before it is red, three times at most: one clean-up of memory can fall into the longer run alone.
+    // before it is red, three times at most: one clean-up of memory can fall into the longer run alone. Windows counts that time in
+    // steps of 16 ms, so less than two of them is no measure of the short one.
     const [small, large] = [make(n), make(4 * n)], all = [];
     for (let i = 0; i < 3; i++) {
       const [short, long] = [took(() => read(small)), took(() => read(large))];
-      if (long < 100 || long < 8 * short) return;
+      if (long < 100 || long < 8 * Math.max(short, 32)) return;
       all.push([Math.round(short), Math.round(long)]);
     }
     assert.fail(`four times the file took far more than four times as long, in ms: ${JSON.stringify(all)}`);

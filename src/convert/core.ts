@@ -157,6 +157,17 @@ export interface CoreFindings {
   notes: string[];
 }
 
+const held = new WeakMap<string[], Set<string>>();
+
+/** An id into a list, once. What a list holds is known, so a text with ten thousand mentions does not read it whole at each. */
+export function addOnce(list: string[], id: string): void {
+  let ids = held.get(list);
+  if (ids === undefined || ids.size !== list.length) held.set(list, ids = new Set(list)); // cut back since
+  if (ids.has(id)) return;
+  ids.add(id);
+  list.push(id);
+}
+
 /** How many characters an import may write of what stands once in an export and is said again and again. */
 const MOST_SAID = 64 * 1024 * 1024;
 

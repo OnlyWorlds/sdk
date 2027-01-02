@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.302.1] - 2027-01-02
+
+### Fixed
+
+- **A Kanka entry that mentions very many elements costs what it is long, too.** `convertKanka` read the list of those already noted again at each mention, and the same for an organisation's members and a tag's elements: 4.302.0 had mended the texts and missed the lists. The answers are the same.
+
 ## [4.302.0] - 2027-01-02
 
 ### Fixed

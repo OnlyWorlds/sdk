@@ -23,7 +23,7 @@ import { isMarkdownField } from '../card-fields';
 import { refuseUnknownOptions } from '../options';
 import DATA from './kanka.json';
 import {
-  contentKey, Draft, DoorCore, empty, fieldByLower, fieldsOf, folderFiles, grouped, kindOf, madeNameLines,
+  addOnce, contentKey, Draft, DoorCore, empty, fieldByLower, fieldsOf, folderFiles, grouped, kindOf, madeNameLines,
   normKey, relationFieldFor, narrativeFieldFor, targetOf, worldOf,
   type OwConvertFolded, type OwConvertMadeName, type OwConvertProducer, type OwConvertUnplaced,
   type OwConvertUnresolved, type OwFolderFile,
@@ -472,7 +472,7 @@ class Reader {
         this.core.unresolved(item.name, WHERE.mention, m[1], WHY.no_entity);
         continue;
       }
-      if (target !== item && !into.includes(target.id)) into.push(target.id);
+      if (target !== item) addOnce(into, target.id);
       const secret = shown && !item.hidden && target.hidden;
       if (secret) this.core.note(format(NOTE.mentions_hidden, { element: item.name, target: target.name }));
       const linked = !secret && !(shown && target === item);
@@ -709,12 +709,12 @@ class Reader {
       const rid = intId(raw);
       const target = rid !== null ? this.row(folder, rid) : undefined;
       if (target === undefined) this.core.unresolved(item.name, where, str(raw), format(WHY.no_row, { folder }));
-      else if (!ids.includes(target.id)) ids.push(target.id);
+      else addOnce(ids, target.id);
     }
     if (ids.length) {
       if (!item.fields.has(field)) item.fields.set(field, []);
       const links = item.fields.get(field) as string[];
-      links.push(...ids.filter(e => !links.includes(e)));
+      for (const id of ids) addOnce(links, id);
     }
   }
 
@@ -726,7 +726,7 @@ class Reader {
       const rid = intId(r);
       const target = rid !== null ? this.row('locations', rid) : undefined;
       if (target === undefined) this.core.unresolved(item.name, 'entityLocations', str(r), WHY.no_locations_row);
-      else if (!ids.includes(target.id)) ids.push(target.id);
+      else addOnce(ids, target.id);
     }
     if (!ids.length) return;
     const t = item.type;
@@ -760,7 +760,7 @@ class Reader {
     const key = strip(str(or(get(a, 'name'), '')));
     const raw = get(a, 'value');
     if (empty(raw) || !key) return;
-    const before = [...item.mentions];
+    const before = item.mentions.length;
     // Links only in a field a reader draws; kept as an extension, the value holds its mentions as names.
     const { names, linked }: { names: PyValue; linked: PyValue } = isStr(raw) ? this.written(item, raw) : { names: raw, linked: raw };
     const field = fieldByLower(item.type, normKey(key));
@@ -803,8 +803,7 @@ class Reader {
         else {
           const targets = [...new Set(hits.map(h => h!.id))];
           item.fields.set(field, kind === 'single_link' ? targets[0] : targets);
-          item.mentions.length = 0;
-          item.mentions.push(...before);
+          item.mentions.length = before;
           return;
         }
       }
@@ -844,7 +843,7 @@ class Reader {
         }
         if (!member.fields.has('institutions')) member.fields.set('institutions', []);
         const links = member.fields.get('institutions') as string[];
-        if (!links.includes(org.id)) links.push(org.id);
+        addOnce(links, org.id);
       }
       const members = each(get(org.row, 'members')).filter(m => org.hidden || !(isDict(m) && on(get(m, 'is_private'))));
       const skip = new Set(['id', 'character_id', 'organisation_id', 'is_private', ...NOT_CONTENT]);
@@ -886,7 +885,7 @@ class Reader {
         }
         if (!tag.fields.has(field)) tag.fields.set(field, []);
         const links = tag.fields.get(field) as string[];
-        if (!links.includes(item.id)) links.push(item.id);
+        addOnce(links, item.id);
       }
     }
   }
@@ -950,7 +949,7 @@ class Reader {
       }
       if (!fields.has(field)) fields.set(field, []);
       const links = fields.get(field) as string[];
-      if (!links.includes(end.id)) links.push(end.id);
+      addOnce(links, end.id);
     }
     const id = this.id('relation', String(rid));
     const body: PyDict = new Map<string, PyValue>([['type', 'relation'], ['id', id], ['name', name]]);
