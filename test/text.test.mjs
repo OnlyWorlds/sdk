@@ -58,7 +58,7 @@ test('the package names the entry, with its types, and its file brings nothing b
   const js = readFileSync(here('../dist/text.js'), 'utf8');
   assert.deepEqual([...js.matchAll(/\bfrom\s*['"]([^'"]+)['"]/g)].map((m) => m[1]).filter((m) => m !== 'fflate'), []);
   assert.equal(js.match(/\bimport\s*\(|\brequire\s*\(|\bfetch\s*\(|\bdocument\.(?:create|query)|DOMParser/g), null);
-  assert.ok(js.length < 160_000, `${js.length} characters: more than a reader of files came along`);
+  assert.ok(js.length < 162_000,`${js.length} characters: more than a reader of files came along`);
 });
 
 test('anything but bytes is a TypeError', () => {

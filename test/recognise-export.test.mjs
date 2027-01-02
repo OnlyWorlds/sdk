@@ -18,7 +18,7 @@ test('a text already read gets the same answer', () => {
 
 test('the cases are the Python package\'s too', () => {
   assert.ok(cases.length > 50);
-  assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'), 'fb49676563b56705b2712a4bcdf4dc0c17363760b0e7d1a2e5f1aac0007d167d');
+  assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'), '9757244ae4c0df4935a0360afd2e44ed66e3674d6ef18561852474f3f25c988b');
 });
 
 test('the real Kanka exports among the fixtures', () => {
@@ -75,6 +75,16 @@ test('zero bytes alone are an empty file, and behind a text they are none', () =
   assert.deepEqual(recogniseExport(new Uint8Array(20)), { kind: 'empty' });
   assert.deepEqual(recogniseExport(strToU8('\0\n \0')), { kind: 'empty' });
   assert.deepEqual(recogniseExport(strToU8('a\0')), { kind: 'unknown' });
+});
+
+test('many worlds and folders in a zip are told in no time', () => {
+  const files = {};
+  for (let n = 0; n < 6000; n++) files[`${n}/world.json`] = files[`${n}/${n}.md`] = new Uint8Array();
+  for (let n = 0; n < 40; n++) files[`${n}/a/${'elements/'.repeat(3000)}${n}.json`] = new Uint8Array();
+  const data = zipSync(files, { level: 0 });
+  const t = performance.now();
+  assert.deepEqual(recogniseExport(data), { kind: 'notes', in: 'text' });
+  assert.ok(performance.now() - t < 5000, `${performance.now() - t} ms`);
 });
 
 test('anything but bytes is an error, never an answer', () => {

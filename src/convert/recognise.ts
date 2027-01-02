@@ -19,9 +19,16 @@ export type OwExportReading =
   | { kind: 'export'; app: OwExportApp }
   /** An app's export, or a page of it, that no converter reads: `found` is the format it is in, `choose` the one to export. */
   | { kind: 'wrong-format'; app: OwExportApp; found: string; choose: string }
-  /** Somebody's own text: plain or Markdown (`text`, a web page and a zip of them too), a document (`word`), or a `pdf`. */
-  | { kind: 'notes'; in: 'text' | 'word' | 'pdf' }
-  /** A zip that holds a `world.json`: a world file, or a world's folder zipped. Whether it is whole is its reader's to say. */
+  /**
+   * Somebody's own text: plain or Markdown (`text`, a web page and a zip of them too), a document (`word`), or a `pdf`.
+   * `found` is there for an OnlyWorlds world kept as notes, as the plugin for Obsidian writes it: no reader of world
+   * files takes that, and the plugin's command "Export as OnlyWorlds folder" makes a world folder of it.
+   */
+  | { kind: 'notes'; in: 'text' | 'word' | 'pdf'; found?: 'onlyworlds' }
+  /**
+   * A zip that holds a `world.json`: a world file, or a world's folder zipped. Whether it is whole is its reader's to
+   * say. One with notes that are part of no world folder is `notes`.
+   */
   | { kind: 'world' }
   /** Nothing in it; a zip with nothing in it too. */
   | { kind: 'empty' }
@@ -54,6 +61,14 @@ const CAMPFIRE_WORD = /<dc:creator(?:\s[^>]{0,200})?>\s{0,20}Campfire Technology
 const SAVED_PAGE = /^(?:from:|mime-version:|snapshot-content-location:)/i;
 const NOTION_NAME = / [0-9a-f]{32}(?:_all)?\.(md|csv|html)$/i;
 const NOTION_PART = /(?:^|\/)ExportBlock-[^/]*\.zip$/i;
+const PAGE = /\.(?:md|csv|html)$/i;
+const WORLD_JSON = /(?:^|\/)world\.json$/;
+/** Where a world's elements lie in its folder, in any case: another case than the format's is its reader's to refuse. */
+const ELEMENTS = /^(?:[^]*\/)?(?=(?:elements|spatial)\/)/i;
+/** A Markdown file that is somebody's note, and not a page about the folder, for people or for an AI. */
+const NOTE = /(?:^|\/)(?!(?:readme|agents|claude)\.)[^/]*\.(?:md|markdown)$/i;
+/** A note of an OnlyWorlds element: its front matter has an `id` that is a UUID, as the Markdown profile writes it. */
+const ELEMENT_NOTE = /^\uFEFF?---[ \t]*\r?\n(?:(?!---)[^\n]*\n){0,200}?id:[ \t]*["']?[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}["']?[ \t]*\r?\n/;
 const WRITTEN = /\.(?:(md|markdown|txt)|docx?|odt|rtf)$/i;
 
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -236,12 +251,16 @@ function ofNames(files: ReadonlyMap<string, number>, read: (names: string[]) => 
   const first = names[0].split('/', 1)[0];
   const top = names.every((n) => n.startsWith(`${first}/`)) ? `${first}/` : '';
   if (files.has('atlas-project.json')) return from('cartovox');
-  if (files.has(`${top}world.json`)) return { kind: 'world' }; // whatever else lies beside it
+  const worlds = new Set(names.filter((n) => WORLD_JSON.test(n)).map((n) => n.slice(0, -'world.json'.length)));
+  const own = worlds.size > 0 ? ownNotes(names, worlds) : [];
+  if (worlds.has(top) && own.length === 0) return { kind: 'world' }; // whatever else lies beside it
   if (files.has(`${top}campaign.json`) && names.some((n) => n.startsWith(`${top}settings/`) || n === `${top}info.json`)) return from('kanka');
-  if (names.some((n) => n.slice(n.lastIndexOf('/') + 1) === 'world.json')) return { kind: 'world' };
-  const pages = new Set(names.map((n) => NOTION_NAME.exec(n)?.[1].toLowerCase()));
-  if (pages.has('md') || pages.has('csv') || names.some((n) => NOTION_PART.test(n))) return from('notion');
-  if (pages.has('html')) return other('notion', 'html', 'markdown-csv');
+  if (worlds.size > 0 && own.length === 0) return { kind: 'world' };
+  // Every page and table of Notion's has its mark, and so has one somebody took from there into notes of their own.
+  const marked = names.flatMap((n) => NOTION_NAME.exec(n)?.[1].toLowerCase() ?? (NOTION_PART.test(n) ? 'part' : []));
+  if (marked.length > 0 && 2 * marked.length >= names.filter((n) => PAGE.test(n) || NOTION_PART.test(n)).length) {
+    return marked.every((m) => m === 'html') ? other('notion', 'html', 'markdown-csv') : from('notion');
+  }
   if (files.has('word/document.xml')) {
     return read(['docProps/core.xml']).some((t) => CAMPFIRE_WORD.test(t)) ? other('campfire', 'docx', 'html') : notes('word');
   }
@@ -251,5 +270,36 @@ function ofNames(files: ReadonlyMap<string, number>, read: (names: string[]) => 
   const plain = written.filter((n) => WRITTEN.exec(n)?.[1] !== undefined);
   // What LegendKeeper's editor cannot say in Markdown stands in its pages as this.
   if (read(plain.slice(0, PAGES)).some((t) => t.includes('data-node-type="'))) return other('legendkeeper', 'markdown', 'lk');
+  if (read(under(own, worlds, true).slice(0, PAGES)).some((t) => ELEMENT_NOTE.test(t))) return { kind: 'notes', in: 'text', found: 'onlyworlds' };
   return plain.length > 0 ? notes('text') : written.length > 0 ? notes('word') : UNKNOWN;
+}
+
+/**
+ * The Markdown notes of a zip that are part of no world folder. `worlds` are the folders with a `world.json`: one that
+ * has a file of an element is a world folder, with all that lies in it, and in any other the world's records and its
+ * files are no notes.
+ */
+function ownNotes(names: readonly string[], worlds: ReadonlySet<string>): string[] {
+  const held = [...worlds].flatMap((w) => [`${w}records/`, `${w}media/`]);
+  for (const n of names) {
+    const folder = /\.json$/i.test(n) && ELEMENTS.exec(n);
+    if (folder && worlds.has(folder[0])) held.push(folder[0]);
+  }
+  return under(names.filter((n) => NOTE.test(n)), held, false);
+}
+
+/**
+ * Those of `names` that lie in one of `folders` (each with its `/`; an empty one is the zip itself) at any depth, or
+ * with `which` false those that lie in none. In their order a folder stands before all that lies in it, and nothing
+ * else between.
+ */
+function under(names: readonly string[], folders: Iterable<string>, which: boolean): string[] {
+  const holds = new Set(folders);
+  const inside = new Set<string>();
+  let folder: string | null = null;
+  for (const n of [...names, ...holds].sort()) {
+    if (folder !== null && n.startsWith(folder)) inside.add(n);
+    else if (holds.has(n)) folder = n;
+  }
+  return names.filter((n) => inside.has(n) === which);
 }
