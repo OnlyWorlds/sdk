@@ -5,6 +5,10 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A linked world's file keeps a very large whole number as it is.** `writeWorldFile` takes the `api` block, which holds a key, out of `world.json`, and wrote the file anew for that: a whole number JavaScript can't hold, such as 9007199254740993, left as 9007199254740992. The block is now cut out of the text there, and every other character stays. The key never travelled, before or now; `readWorldFile` does the same.
+
 ## [4.304.0] - 2027-01-02
 
 ### Added

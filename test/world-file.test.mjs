@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { zipSync, unzipSync, deflateSync, strToU8 } from 'fflate';
+import { zipSync, unzipSync, deflateSync, strFromU8, strToU8 } from 'fflate';
 import {
   readWorldFile, writeWorldFile, OwWorldFileError, WORLD_FILE_MAX_BYTES, WORLD_FILE_MAX_ENTRIES, WORLD_FILE_MEDIA_TYPE,
   simpleCaseFold, nfc, misnamedFixedName,
@@ -909,6 +909,27 @@ test('OW-23, a share: the set\'s two sides written from sources.hidden, entry fo
   const { hidden, unread, media } = share[0].left_out;
   assert.deepEqual(Object.keys(share[0].left_out).sort(), ['hidden', 'media', 'unread'], 'no list this test passes over');
   assert.deepEqual(told, [[0, [], []], [hidden.length, unread, media]]);
+});
+
+test('an api block comes out of world.json also beside a whole number no double holds, and every other character stays', () => {
+  const head = '"id": "01a2b49c-0000-7000-8000-000000000001"';
+  const api = '"api": { "api_key": "planted", "x": [1, {"api": "}"}] }';
+  const rest = '"name": "W \\" , } \\\\", "x_mine": {"api": "mine", "a": [1, 2]}, "came_in": {"seat": 1}, "x_n": 9007199254740993';
+  const cases = [
+    [`{${api}, ${head}, ${rest}}`, `{ ${head}, ${rest}}`],
+    [`{\n  ${head},\n  ${api},\n  ${rest}\n}\n`, `{\n  ${head},\n  ${rest}\n}\n`],
+    [`{${head}, ${rest}, ${api}}`, `{${head}, ${rest}}`],
+    [`{${head}, "\\u0061pi": "planted", ${rest}, ${api} }`, `{${head}, ${rest}}`],
+  ];
+  for (const [text, want] of cases) for (const opts of [{}, { includeHidden: false }, { includeAuthorFields: true }]) {
+    const bytes = writeWorldFile([{ path: 'world.json', data: strToU8(text) }], 'w', opts);
+    const out = strFromU8(unzipSync(bytes)['w/world.json']);
+    assert.equal(out, want, text);
+    assert.deepEqual(JSON.parse(out), (({ api: _, ...o }) => o)(JSON.parse(text)));
+  }
+  // A reader takes the block out of a file another tool wrote the same way.
+  const read = readWorldFile(zipSync({ 'w/world.json': strToU8(cases[1][0]) }));
+  assert.equal(strFromU8(read.files.find(f => f.path === 'world.json').data), cases[1][1]);
 });
 
 const rec = (path, body = 'x') => ({ path, data: strToU8(body) });

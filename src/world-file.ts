@@ -465,11 +465,43 @@ function parseWorld(data: Uint8Array): Record<string, unknown> {
   return meta as Record<string, unknown>;
 }
 
-/** `world.json` without its `api` block: the link and its key never travel. Untouched bytes when there is none. */
+/**
+ * `world.json` without its `api` block: the link and its key never travel. Untouched bytes when there is none. One that
+ * writes an integer no double holds loses the block out of its text, since writing it anew would change that number.
+ */
 function withoutLink(data: Uint8Array, meta: Record<string, unknown>): { data: Uint8Array; world: Record<string, unknown> } {
   if (!('api' in meta)) return { data, world: meta };
   const { api: _link, ...rest } = meta;
-  return { data: new TextEncoder().encode(JSON.stringify(rest, null, 2) + '\n'), world: rest };
+  const text = writesUnheldInteger(data) ? withoutMember(utf8.decode(data), 'api') : JSON.stringify(rest, null, 2) + '\n';
+  return { data: new TextEncoder().encode(text), world: rest };
+}
+
+/** The text of a JSON object without its own member `key`, each one when it is written twice; the rest as written. */
+function withoutMember(text: string, key: string): string {
+  const out: string[] = []; // its members, each from behind the brace or comma before it to the one that ends it
+  let depth = 0;
+  let start = 0;
+  let end = text.length;
+  let name: string | null = null; // of the member being read
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') {
+      const from = i;
+      for (i++; text[i] !== '"'; i++) if (text[i] === '\\') i++;
+      if (depth === 1 && name === null) name = JSON.parse(text.slice(from, i + 1)) as string;
+    } else if (c === '{' || c === '[') {
+      if (++depth === 1) start = i + 1;
+    } else if (c === '}' || c === ']' || (c === ',' && depth === 1)) {
+      if (depth === 1) {
+        if (name !== null && name !== key) out.push(text.slice(start, i));
+        start = i + 1;
+        name = null;
+        if (c !== ',') end = i;
+      }
+      if (c !== ',') depth--;
+    }
+  }
+  return `${text.slice(0, text.indexOf('{') + 1)}${out.join(',')}${text.slice(end)}`;
 }
 
 /** OW-18 over every name and every folder a name implies: two that fold to one refuse. */
