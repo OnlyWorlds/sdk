@@ -5,6 +5,8 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.300.0] - 2027-01-02
+
 ### Added
 
 - **A file somebody has, as text: `readText(bytes)` from the new `@onlyworlds/sdk/text`.** In a browser or in Node, with no request.
