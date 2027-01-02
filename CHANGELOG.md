@@ -5,6 +5,8 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.305.0] - 2027-01-02
+
 ### Changed
 
 - **A new world folder says folder format 0.3.37, and the schema pin moves to serial 185.** `worldFolderFiles` and the converters of `@onlyworlds/sdk/convert` write it into `world.json` as `format_version`. A folder that says 0.3.36 reads as before, and no type or field of the standard moved.
