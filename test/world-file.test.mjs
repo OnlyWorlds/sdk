@@ -1317,3 +1317,20 @@ test('Q2: under spatial/ only map, pin, zone and marker are read, as written', a
   assert.equal((await f('http://x/api/v2/character/0192a000-aaaa-7bbb-8ccc-0000000000c1/')).status, 404);
   assert.deepEqual(reports[0].served.map((s) => s.path), ['spatial/pin/q--p2.json']);
 });
+
+test('a list of records under another spelling is refused: nothing would say which are private', () => {
+  const at = (path, text) => ({ path, data: strToU8(text) });
+  const rest = [at('world.json', j({ id: 'w1', name: 'W' })), at('records/diary/secret.txt', 'mine'), at('records/open/records.json', '[]')];
+  const list = j([{ producer: 'diary', private: true }]);
+  const went = (files, opts) => readWorldFile(writeWorldFile(files, 'w', opts)).files.map((f) => f.path);
+  for (const name of ['records.json', 'Records.json', 'RECORDS.JSON']) {
+    for (const share of [{}, { includeHidden: false }]) {
+      const files = [...rest, at(`records/${name}`, list)];
+      assert.throws(() => writeWorldFile(files, 'w', share), (e) => e instanceof OwWorldFileError && e.reason === 'name_case'
+        && e.message.startsWith(`records/${name} has to be called RECORDS.json`));
+      assert.ok(went(files, { ...share, includePrivateRecords: true }).includes('records/diary/secret.txt'));
+      const right = went([...rest, at('records/RECORDS.json', list)], share);
+      assert.ok(!right.includes('records/diary/secret.txt') && right.includes('records/open/records.json'));
+    }
+  }
+});

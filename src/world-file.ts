@@ -100,7 +100,7 @@ const MESSAGES: Record<OwWorldFileReason, string> = {
   collision: 'The world file holds two names that differ only in case or in how an accent is written.',
   link: 'The world file holds a link or a special file.',
   method: 'The world file holds an encrypted entry, or one compressed other than stored or deflate.',
-  name_case: 'The world file holds world.json, elements/ or spatial/ in another case, and not the name itself.',
+  name_case: 'world.json, elements/, spatial/ or records/RECORDS.json is there, but in another case.',
   name: 'The world file holds a name that some disk cannot hold.',
   marker: 'The world file\'s mimetype entry is not the OnlyWorlds media type.',
 };
@@ -998,7 +998,14 @@ function withoutWays(made: { data: Uint8Array; world: Record<string, unknown> },
  */
 function privateProducers(files: OwWorldFileEntry[]): string[] {
   const manifest = files.find(f => f.path === RECORDS_MANIFEST);
-  if (!manifest) return [];
+  if (!manifest) {
+    // Written otherwise it would be no manifest, and every record in it that is marked private would travel.
+    const odd = files.find(f => f.path.startsWith('records/') && foldName(f.path) === foldName(RECORDS_MANIFEST));
+    if (odd) {
+      throw new OwWorldFileError('name_case', `${odd.path} has to be called RECORDS.json: under its own name nothing says which records are private. Rename it, or pass { includePrivateRecords: true } to carry every record. Nothing was written.`);
+    }
+    return [];
+  }
   const unreadable = (why: string): never => {
     throw new TypeError(`writeWorldFile: ${RECORDS_MANIFEST} ${why}, so which records are private cannot be read and none is left out by guess (spec §4.7, OW-8). Fix the manifest, or pass { includePrivateRecords: true } to carry every record. Nothing was written.`);
   };
@@ -1036,7 +1043,8 @@ function privateProducers(files: OwWorldFileEntry[]): string[] {
  * and `RECORDS.json` itself travels byte-exact, its private entries kept, so a
  * reader learns a producer was left out. Pass `{ includePrivateRecords: true }`
  * to carry them; then the manifest is not read and every record travels. No
- * manifest, nothing is private.
+ * manifest, nothing is private; one whose name differs only in case is refused
+ * (`name_case`, since 4.302.2), since it would be read by nobody.
  *
  * Element files marked hidden (spec §4.8) travel byte for byte by default: a
  * world file is a copy, also of a person's own world. A share is the offering

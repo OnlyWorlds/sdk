@@ -5,6 +5,12 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.302.2] - 2027-01-02
+
+### Fixed
+
+- **Private records stay home when their list is called `records.json`.** A folder's `records/RECORDS.json` says which records are private, and `writeWorldFile` leaves those out. Under another spelling, `records.json` or `Records.json`, it counted as no list at all, so every private record went into the world file, a share included, without a word. Now it is refused with `name_case`, the message names the file, and nothing is written. Rename it to `RECORDS.json`, or pass `includePrivateRecords: true`. **If you keep private records, look at what that file is called before you trust a world file you passed on.**
+
 ## [4.302.1] - 2027-01-02
 
 ### Fixed
