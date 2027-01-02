@@ -403,8 +403,7 @@ class Word {
           const top = fields[fields.length - 1];
           if (stray.has(kid)) break;
           if (type === 'begin') fields.push({ code: true, inCode: codeOf(fields), instruction: '', href: top?.href });
-          // Said twice, the second one changes nothing: a field's code is over with the first.
-          else if (type === 'separate' && top?.code) { top.code = false; top.href = linkOf(top.instruction) ?? top.href; }
+          else if (type === 'separate' && top !== undefined) { top.code = false; top.href = linkOf(top.instruction) ?? top.href; }
           else if (type === 'end') fields.pop();
           break;
         }
