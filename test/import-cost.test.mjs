@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { strToU8, zipSync } from 'fflate';
-import { convertKanka, OwConvertError, parseHtml, recogniseExport } from '../dist/convert.js';
+import { convertKanka, htmlToMarkdown, OwConvertError, parseHtml, recogniseExport } from '../dist/convert.js';
 import { readText } from '../dist/text.js';
 
 const r = (s, n) => s.repeat(n);
@@ -175,4 +175,17 @@ test('a long name that is mentioned again and again is refused', () => {
   tooLarge(kanka([entity(1, { entry: r('[entity:2]', 7000) }), entity(2, { name: r('b', 10_000) })]), /^a\.zip: the export says its names so often/);
   tooLarge(kanka([entity(1, { name: r('b', 10_000), entry: r('[entity:9]', 7000) })]), /^a\.zip: the export says its names so often/);
   assert.equal(convertKanka(kanka([entity(1, { entry: r('[entity:2]', 7000) }), entity(2)])).report.total, 2);
+});
+
+test('lists in lists that would be written out many times over are refused, soon, and those people write are not', () => {
+  const nested = (deep, lines) => r('<ul><li>', deep) + r('a line<br>', lines);
+  for (const where of ['entry', 'campaign']) {
+    const html = nested(300, 40_000);
+    const zip = where === 'entry' ? kanka([entity(1, { entry: html })]) : kanka([entity(1)], { 'campaign.json': JSON.stringify({ id: 1, name: 'C', entry: html }) });
+    assert.ok(took(() => tooLarge(zip, /^a\.zip: the export's pages hold elements in elements so deep/)) < 10_000, where);
+  }
+  assert.throws(() => htmlToMarkdown(nested(300, 40_000)), /elements in elements so deep/);
+  const text = htmlToMarkdown(nested(20, 40_000));
+  assert.equal(text.split('\n').length, 40_000);
+  assert.ok(text.endsWith(`\n${' '.repeat(40)}a line`));
 });

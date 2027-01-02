@@ -28,7 +28,7 @@ import {
   type OwConvertFolded, type OwConvertMadeName, type OwConvertProducer, type OwConvertUnplaced,
   type OwConvertUnresolved, type OwFolderFile,
 } from './core';
-import { htmlToMarkdown } from './html';
+import { htmlWithin, Nesting } from './html';
 import { elementTarget, writeMentions, type Mention } from './mentions';
 import {
   among, digitsValue, eq, format, get, intOfDigits, isDict, isInt, isList, isStr, loads, PY_SPACE,
@@ -313,6 +313,7 @@ class Reader {
   readonly possiblyStarter: string[] = [];
   readonly pictures: OwKankaPicture[] = [];
   readonly untagged: OwKankaUntagged[] = [];
+  private readonly room = new Nesting();
 
   constructor(readonly files: Map<string, () => Uint8Array>, readonly source: string, notes: string[]) {
     this.core = new DoorCore(PREFIX, uuid5Namespace(), [...notes]);
@@ -460,7 +461,7 @@ class Reader {
    * link the element and a hidden one.
    */
   private written(item: Item, html: PyValue, into: string[] = item.mentions, shown = true): { names: string; linked: string } {
-    const md = htmlToMarkdown(isStr(html) ? html : null);
+    const md = htmlWithin(isStr(html) ? html : null, this.room);
     const found: Mention[] = [];
     for (const m of mentionsIn(md)) {
       const target = this.byEntity.get(digitsValue(m[1]));
@@ -990,7 +991,7 @@ class Reader {
     const cid = get(this.campaign, 'id');
     const name = strip(str(or(get(this.campaign, 'name'), ''))) || format(W.campaign, { id: cid });
     const entry = get(this.campaign, 'entry');
-    return worldOf(this.core.id(`kanka:${str(cid)}`), name, !empty(entry) ? htmlToMarkdown(str(entry)) : null, producer, D.producer_input);
+    return worldOf(this.core.id(`kanka:${str(cid)}`), name, !empty(entry) ? htmlWithin(str(entry), this.room) : null, producer, D.producer_input);
   }
 }
 
@@ -1083,17 +1084,20 @@ export function convertKanka(bytes: Uint8Array, opts: OwConvertKankaOptions = {}
   if (!(bytes instanceof Uint8Array)) throw new TypeError("convertKanka: the export is the zip's bytes, a Uint8Array.");
   const source = opts.source ?? 'export.zip';
   const producer: OwConvertProducer = opts.producer ?? { tool: PACKAGE_NAME, version: PACKAGE_VERSION };
-  let reader;
   try {
-    const tree = readExportZip(bytes);
-    reader = new Reader(tree.files, source, tree.notes);
-    reader.collect();
-    reader.fill();
+    return converted(bytes, source, producer);
   } catch (err) {
     if (err instanceof NotAZip) throw new OwConvertError('not_a_zip', `${source}: not a zip file (${err.message})`);
     if (err instanceof TooLarge) throw new OwConvertError('too_large', `${source}: ${err.message}`);
     throw err;
   }
+}
+
+function converted(bytes: Uint8Array, source: string, producer: OwConvertProducer): OwKankaConversion {
+  const tree = readExportZip(bytes);
+  const reader = new Reader(tree.files, source, tree.notes);
+  reader.collect();
+  reader.fill();
   const bodies = reader.bodies();
   const elements = grouped(bodies);
   const counts: Record<string, number> = {};
@@ -1120,12 +1124,6 @@ export function convertKanka(bytes: Uint8Array, opts: OwConvertKankaOptions = {}
     madeNames,
     notes,
   };
-  let lines;
-  try {
-    lines = render(base, (line) => reader.core.take(line));
-  } catch (err) {
-    if (err instanceof TooLarge) throw new OwConvertError('too_large', `${source}: ${err.message}`);
-    throw err;
-  }
+  const lines = render(base, (line) => reader.core.take(line));
   return { files: folderFiles(world, elements), report: { ...base, lines } };
 }

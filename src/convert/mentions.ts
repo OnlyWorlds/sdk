@@ -33,8 +33,8 @@ const OPENS = /^(?:[ \t>]|(?:[-*+]|[0-9]+[.)])[ \t])*(`{3,}|~{3,})([^]*)$/;
 const CLOSES = /^[ \t>]*(`{3,}|~{3,})[ \t\r]*$/;
 const BLANK = /^[ \t\r>]*$/;
 const ROW = /^(?:[ \t>]|(?:[-*+]|[0-9]+[.)])[ \t])*\|/;
-// From the first of the blanks before it on, so that a long run of them with no line end is read once.
-const BREAK = /(?<![ \t])[ \t]*[\r\n][ \t\r\n]*/g;
+/** Words on one line: a run of blanks with a line end in it becomes a space. Each run is read once, a long one with none too. */
+const onOneLine = (words: string): string => words.replace(/[ \t\r\n]+/g, (run) => (/[\r\n]/.test(run) ? ' ' : run));
 
 /**
  * A text's fenced code blocks, and the runs of lines between them and the blank lines: what an inline code span or a
@@ -193,7 +193,7 @@ export function writeMentions(text: string, mentions: readonly Mention[]): { nam
       before = m.words || before;
       continue;
     }
-    let label = escapeLinkLabel(words.replace(BREAK, ' '));
+    let label = escapeLinkLabel(onOneLine(words));
     if (label.includes('|')) {
       const newer = text.slice(looked, m.start).lastIndexOf('\n');
       if (newer >= 0) { line = looked + newer + 1; row = null; }

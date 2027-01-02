@@ -12,6 +12,7 @@
 
 import { HTML5_ENTITIES, INVALID_CHARREFS, INVALID_CODEPOINTS } from './html-entities.generated';
 import { intOfDigits, lstrip, PY_SPACE, rstrip, strip, stripChars } from './py';
+import { TooLarge } from './tree';
 
 // --- html.unescape ------------------------------------------------------------------
 
@@ -330,6 +331,28 @@ function wrap(text: string, mark: string): string {
   return `${lead}${mark}${core}${mark}${trail}`;
 }
 
+/**
+ * How much text may be put together while HTML becomes Markdown. Each element's text is put together again in the one
+ * round it, and a list or a quote sets in every line of what stands in it: a small page of lists in lists, three hundred
+ * deep, would be written out as more than a memory holds. People's pages come to some ten times their size.
+ */
+export class Nesting {
+  private left = 256 * 1024 * 1024;
+
+  /** One more page is to be read, of so many characters. */
+  page(length: number): void {
+    this.left += 50 * length;
+  }
+
+  take(text: string): string {
+    this.left -= text.length;
+    if (this.left < 0) throw new TooLarge("the export's pages hold elements in elements so deep that too much is written of them; refused");
+    return text;
+  }
+}
+/** The one in use: a tree is turned into Markdown in one go. */
+let room = new Nesting();
+
 /** A run of inline content as Markdown text. */
 export function inline(children: readonly (HtmlNode | string)[], pre = false): string {
   const out: string[] = [];
@@ -353,6 +376,7 @@ export function inline(children: readonly (HtmlNode | string)[], pre = false): s
       out.push(src ? `![${c.attrs.get('alt') ?? ''}](${src})` : '');
     } else if (BLOCK.has(tag)) out.push(` ${blocks(c).join(' ')} `);
     else out.push(inline(c.children, pre));
+    room.take(out[out.length - 1]);
   }
   return out.join('');
 }
@@ -397,7 +421,7 @@ export function blocks(node: HtmlNode): string[] {
       continue;
     }
     flush();
-    const b = block(c);
+    const b = room.take(block(c));
     if (b) out.push(b);
   }
   flush();
@@ -464,11 +488,27 @@ export function htmlTreeToMarkdown(node: HtmlNode): string {
   if (node === null || typeof node !== 'object' || typeof node.tag !== 'string' || !Array.isArray(node.children)) {
     throw new TypeError('htmlTreeToMarkdown: node must be a tree from parseHtml');
   }
+  return markdownOf(node, new Nesting());
+}
+
+function markdownOf(node: HtmlNode, within: Nesting): string {
+  room = within;
   return strip(blocks(node).join('\n\n'));
 }
 
-/** An export's HTML as Markdown; mentions and other tokens are left as written. Empty or null HTML is '', and any other value that is not a string a TypeError. */
+/**
+ * An export's HTML as Markdown; mentions and other tokens are left as written. Empty or null HTML is '', and any other
+ * value that is not a string a TypeError. An Error too for HTML whose elements stand in one another so deep that its text
+ * would be written out many times over.
+ */
 export function htmlToMarkdown(html: string | null): string {
+  return htmlWithin(html, new Nesting());
+}
+
+/** The same, with all the pages of one export in one `Nesting`. */
+export function htmlWithin(html: string | null, within: Nesting): string {
   if (html === null || html === '') return '';
-  return htmlTreeToMarkdown(parseHtml(html));
+  const tree = parseHtml(html);
+  within.page(html.length);
+  return markdownOf(tree, within);
 }
