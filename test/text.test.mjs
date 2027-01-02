@@ -195,10 +195,18 @@ test('characters are counted as a person counts them', () => {
   assert.equal(readText(strToU8('a🦊b')).characters, 3);
 });
 
-test('a text made to be slow is read in no time', () => {
-  const at = performance.now();
-  for (const s of ['[', '**', '[a](', '|', '<', '&', '# ', '```', '# a\n', '# [a](b) _c_ **', 'a\n---\n\n', '---\n']) readText(strToU8(s.repeat(1_000_000 / s.length)));
-  assert.ok(performance.now() - at < 4000, `${performance.now() - at} ms`);
+// By growth and in processor time, never by a clock: a busy machine is slow with any text. Twice the text costs about twice
+// as much; a reader that goes back to the start for every sign would cost four times.
+test('a text made to be slow costs no more than its length', () => {
+  const cost = (bytes) => {
+    let best = Infinity;
+    for (let i = 0; i < 3; i++) { const at = process.cpuUsage(); readText(bytes); const { user, system } = process.cpuUsage(at); best = Math.min(best, (user + system) / 1000); }
+    return best;
+  };
+  for (const s of ['[', '**', '[a](', '|', '<', '&', '# ', '```', '# a\n', '# [a](b) _c_ **', 'a\n---\n\n', '---\n']) {
+    const [half, whole] = [300_000, 600_000].map((n) => cost(strToU8(s.repeat(n / s.length))));
+    assert.ok(whole < 3 * half + 40, `${JSON.stringify(s)}: ${half} ms for half of it, ${whole} ms for all`);
+  }
 });
 
 // --- a Word file -----------------------------------------------------------------
