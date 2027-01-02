@@ -214,7 +214,7 @@ export class Styles {
       }
     };
     const reaching = chain.flatMap((style) => [...elements(style, 'w:tblStylePr').filter((p) => reaches(p.attrs['w:type'])), style]);
-    work(4 * reaching.length);
+    work(20 * reaching.length); // each is looked through several times: what its parts say, and of what
     const looks = reaching.map((part) => child(part, 'w:rPr')).filter(isNode);
     const own = shade(child(props, 'w:shd', true));
     if (own !== undefined) return { looks, ground: own === null ? null : [own] };
