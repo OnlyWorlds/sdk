@@ -18,7 +18,7 @@ test('a text already read gets the same answer', () => {
 
 test('the cases are the Python package\'s too', () => {
   assert.ok(cases.length > 50);
-  assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'), '64e88dad797e15f22c5603881ede2dff493355f94b06d1ba8bea8231f5cd8c6e');
+  assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'), 'fb49676563b56705b2712a4bcdf4dc0c17363760b0e7d1a2e5f1aac0007d167d');
 });
 
 test('the real Kanka exports among the fixtures', () => {
@@ -58,6 +58,17 @@ test('what follows a gzip is not its own', () => {
   const t = performance.now();
   assert.deepEqual(recogniseExport(after), { kind: 'unknown' });
   assert.ok(performance.now() - t < 1000, `${performance.now() - t} ms`);
+});
+
+test('a long card is read whole to be told, and one past 64 MB is told from its beginning', () => {
+  const is = (head, size, tail) => recogniseExport(strToU8(`${head}${' '.repeat(size)}${tail}`));
+  const one = { kind: 'export', app: 'sillytavern' }, MB = 1024 * 1024;
+  const t = performance.now();
+  assert.deepEqual(is('{"x":"', 5 * MB, '","spec":"chara_card_v2","data":{}}'), one);
+  assert.deepEqual(is('{"spec":"chara_card_v2","data":{"x":"', 5 * MB, '"'), { kind: 'unknown' }, 'cut short at its very end');
+  assert.deepEqual(is('{"spec":"chara_card_v2","data":{"x":"', 65 * MB, '"}}'), one);
+  assert.deepEqual(is('{"x":"', 65 * MB, '","spec":"chara_card_v2","data":{}}'), { kind: 'unknown' });
+  assert.ok(performance.now() - t < 5000, `${performance.now() - t} ms`);
 });
 
 test('anything but bytes is an error, never an answer', () => {

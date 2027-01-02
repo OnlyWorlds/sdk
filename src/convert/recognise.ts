@@ -8,9 +8,10 @@
  * request is made.
  */
 import { Inflate, unzipSync } from 'fflate';
+import { textTooDeep } from '../outside-json';
 
 /** The apps whose export is known here, each with a converter in the Python package. */
-export type OwExportApp = 'kanka' | 'worldanvil' | 'legendkeeper' | 'campfire' | 'notion' | 'cartovox';
+export type OwExportApp = 'kanka' | 'worldanvil' | 'legendkeeper' | 'campfire' | 'notion' | 'cartovox' | 'sillytavern';
 
 /** What a file is. A page says it in its own words: these are for a program. */
 export type OwExportReading =
@@ -55,6 +56,17 @@ const NOTION_NAME = / [0-9a-f]{32}(?:_all)?\.(md|csv|html)$/i;
 const NOTION_PART = /(?:^|\/)ExportBlock-[^/]*\.zip$/i;
 const WRITTEN = /\.(?:(md|markdown|txt)|docx?|odt|rtf)$/i;
 
+const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+/** How many pieces of a picture are walked. A large one in the smallest pieces encoders make comes to some ten thousand. */
+const CHUNKS = 100_000;
+const WS = '[ \\t\\r\\n]{0,20}';
+/** No SillyTavern card and no lorebook is without one of these, so most other JSON is not read to see that it is none. */
+const MARKS = new RegExp(`"chara_card_v[23]"|"lorebook_v3"|"(?:entries|mes_example)"${WS}:`);
+/** What tells one that is not read for it: too large, or nested deeper than the package reads anybody's JSON. */
+const PLAIN = new RegExp(`"spec"${WS}:${WS}"(?:chara_card_v[23]|lorebook_v3)"|^\\{${WS}"entries"${WS}:${WS}\\{`);
+/** How large a JSON is read whole to be told, in bytes. */
+const TOLD_BY_READING = 64 * 1024 * 1024;
+
 /** Which app's export a file is, by its bytes. Never throws for what is in the file. */
 export function recogniseExport(data: Uint8Array): OwExportReading {
   if (!(data instanceof Uint8Array)) throw new TypeError('recogniseExport: data is the file\'s bytes, a Uint8Array.');
@@ -63,6 +75,7 @@ export function recogniseExport(data: Uint8Array): OwExportReading {
   if (starts(0x1f, 0x8b)) return ofGzip(data);
   if (starts(0x25, 0x50, 0x44, 0x46)) return notes('pdf');
   if (starts(0xd0, 0xcf, 0x11, 0xe0)) return notes('word'); // Word before 2007
+  if (starts(...PNG)) return hasCard(data) ? from('sillytavern') : UNKNOWN;
   let text: string;
   try {
     // A cut can fall inside a character: `stream` leaves that one out instead of calling the text broken.
@@ -70,17 +83,27 @@ export function recogniseExport(data: Uint8Array): OwExportReading {
   } catch {
     return UNKNOWN;
   }
-  return /^[\0\s]*$/.test(text) ? { kind: 'empty' } : recogniseExportText(text);
+  if (/^[\0\s]*$/.test(text)) return { kind: 'empty' };
+  return ofText(text, () => {
+    if (data.length <= HEAD) return text;
+    if (data.length > TOLD_BY_READING) return null;
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(data); } catch { return ''; }
+  });
 }
 
 /** The same of a text somebody pasted, or one already read. */
-export function recogniseExportText(whole: string): OwExportReading {
-  const text = whole.replace(/^\uFEFF/, '').trimStart();
+export function recogniseExportText(text: string): OwExportReading {
+  return ofText(text, () => (text.length > TOLD_BY_READING ? null : text));
+}
+
+/** `begins` is the text, or its first `HEAD` bytes; `whole` gives all of it, null where that is too much to read. */
+function ofText(begins: string, whole: () => string | null): OwExportReading {
+  const text = begins.replace(/^\uFEFF/, '').trimStart();
   if (text === '') return { kind: 'empty' };
   if (text.includes('\0')) return UNKNOWN;
   if (text.startsWith('%PDF')) return notes('pdf');
   if (text.startsWith('{\\rtf')) return notes('word');
-  if (JSON_START.test(text)) return isLegendKeeper(text) ? from('legendkeeper') : UNKNOWN;
+  if (JSON_START.test(text)) return isLegendKeeper(text) ? from('legendkeeper') : isSillyTavern(text, whole()) ? from('sillytavern') : UNKNOWN;
   if (text.startsWith('<')) {
     const head = text.slice(0, PAGE_HEAD);
     if (CAMPFIRE.test(head) || text.includes('class="export-item')) return from('campfire');
@@ -97,6 +120,40 @@ export function recogniseExportText(whole: string): OwExportReading {
 function isLegendKeeper(json: string): boolean {
   const text = json.replace(/^\uFEFF/, '').trimStart();
   return JSON_START.test(text) && /"exportId"\s{0,20}:/.test(text) && /"resources"\s{0,20}:/.test(text);
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** A SillyTavern character card or a lorebook, step by step as the Python package's door tells it (`_in_json`, `_kind`). */
+function isSillyTavern(begins: string, whole: string | null): boolean {
+  if (whole === null) return PLAIN.test(begins);
+  const text = whole.replace(/^\uFEFF/, '').trimStart();
+  if (!text.startsWith('{') || !MARKS.test(text)) return false;
+  if (textTooDeep(text)) return PLAIN.test(text);
+  let raw: unknown;
+  try { raw = JSON.parse(text); } catch { return false; }
+  if (!isObject(raw)) return false;
+  const { spec, data, entries } = raw;
+  if (spec === 'chara_card_v2' || spec === 'chara_card_v3') return true;
+  if (spec === 'lorebook_v3') return isObject(data) && typeof data.entries === 'object' && data.entries !== null;
+  if (isObject(entries) && Object.keys(entries).length > 0) {
+    return Object.values(entries).every((e) => isObject(e) && 'key' in e && 'content' in e);
+  }
+  return [raw.name, raw.first_mes, raw.mes_example].every((v) => typeof v === 'string'); // a card of before the specs
+}
+
+/** Is a SillyTavern card in this PNG: a `tEXt` chunk named for one, in any case. Whether it can be read is its converter's to say. */
+function hasCard(data: Uint8Array): boolean {
+  const view = new DataView(data.buffer, data.byteOffset, data.length);
+  const word = (from: number, to: number): string => String.fromCharCode(...data.subarray(from, to));
+  let at = PNG.length;
+  for (let n = 0; n < CHUNKS && at + 8 <= data.length; n++) {
+    const start = at + 8, end = start + view.getUint32(at), type = word(at + 4, start);
+    if (end + 4 > data.length || type === 'IEND') return false;
+    if (type === 'tEXt' && /^(?:chara|ccv3)\0/i.test(word(start, Math.min(end, start + 6)))) return true;
+    at = end + 4;
+  }
+  return false;
 }
 
 /** Where a gzip's packed bytes begin, past its header (RFC 1952); -1 when it has none, or is packed another way. */

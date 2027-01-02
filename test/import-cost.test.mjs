@@ -66,6 +66,16 @@ const CASES = [
   ['odt: a heading of blanks', 20_000, (n) => open('text', `<text:h>a${r('<text:s/>', n)}b</text:h>`), sayOf],
   ['ods: columns hidden one by one', 6000, (n) => open('spreadsheet', `<table:table table:name="A">${r('<table:table-column table:visibility="collapse"/><table:table-column/>', n)}<table:table-row>${r('<table:table-cell><text:p>a</text:p></table:table-cell>', 2 * n)}</table:table-row></table:table>`), sayOf],
 ];
+
+/** A PNG of these chunks. A chunk can say another length than it has. */
+const chunk = (what, data = '', size = data.length) => { const d = strToU8(data), out = new Uint8Array(d.length + 12); new DataView(out.buffer).setUint32(0, size); out.set(strToU8(what), 4); out.set(d, 8); return out; };
+const png = (...chunks) => { const out = new Uint8Array(8 + chunks.reduce((n, c) => n + c.length, 0)); out.set([137, 80, 78, 71, 13, 10, 26, 10]); let at = 8; for (const c of chunks) { out.set(c, at); at += c.length; } return out; };
+CASES.push(
+  ['which file: JSON that might be a card, again and again', 3000, (n) => strToU8(`{"a":[${r('"spec"    ,"entries"    ,', n)}`), recogniseExport],
+  ['which file: a lorebook of many entries', 120_000, (n) => strToU8(`{"entries":{${each(n, (i) => `"${i}":{"key":["k"],"content":"C"},`)}"x":0}}`), recogniseExport],
+  // Once is over too soon to be measured.
+  ['which file: a picture in many pieces', 24_000, (n) => png(...Array.from({ length: n }, () => chunk('tEXt', 'Title'))), (data) => { for (let i = 0; i < 10; i++) recogniseExport(data); }],
+);
 const took = (run) => { const t = process.cpuUsage(); run(); const { user, system } = process.cpuUsage(t); return (user + system) / 1000; };
 
 test('no list is read whole to add to it once', () => {
@@ -171,6 +181,23 @@ test('a zip that unpacks to too much is refused, by one of its files or by all o
   }
   // What is never read, a picture, does not count.
   assert.equal(convertKanka(says(kanka([entity(1)], { 'gallery/a.png': 'x' }))).report.total, 1);
+});
+
+test('a picture made to cost is told soon', () => {
+  const card = chunk('tEXt', 'chara\0e30='), idat = Array.from({ length: 100_000 }, () => chunk('IDAT'));
+  const none = { kind: 'unknown' }, one = { kind: 'export', app: 'sillytavern' };
+  for (const [what, data, is] of [
+    ['a length it has not', png(chunk('IDAT', 'x', 2 ** 32 - 1), card), none],
+    ['a card of a length it has not', png(chunk('tEXt', 'chara\0e30=', 2 ** 31)), none],
+    ['64 MB of base64', png(chunk('tEXt', `chara\0${r('A', 64 * 1024 * 1024)}`)), one],
+    ['a card behind a hundred thousand pieces', png(...idat, card), none],
+    ['a card before them', png(card, ...idat), one],
+  ]) {
+    let answer;
+    const ms = took(() => { answer = recogniseExport(data); });
+    assert.deepEqual(answer, is, what);
+    assert.ok(ms < 1500, `${what}: ${Math.round(ms)} ms`);
+  }
 });
 
 test('a small page that a zip names over and over is unpacked once', () => {
