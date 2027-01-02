@@ -5,6 +5,20 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Added
+
+- **`recogniseExport` knows SillyTavern's character cards and lorebooks.** It answers `{ kind: 'export', app: 'sillytavern' }` for a card as a PNG or as JSON (the specs v2 and v3, and the older flat one) and for a lorebook. Any other PNG or JSON is `unknown`, as before. The Python package makes a world of them. **Do you name the apps yourself?** `OwExportApp` has a seventh now, so a list or a `switch` over the six needs a row for it.
+- **`ownPictures` says which file of a world folder is an element's picture.** In a folder or an `.owworld` file, `image_url` may be the path of a file under `media/` instead of a web address. `ownPictures(paths)`, from `@onlyworlds/sdk/folder`, gives you a function that takes an `image_url` and answers with the file's path, or null when it means none. It also finds a path that is percent-encoded, or whose accents are written in another way than the file's.
+
+### Changed
+
+- **`readText` answers `export` for a SillyTavern card or lorebook**, with `app: 'sillytavern'`, as it does for every app's export. It answered `unknown` before.
+
+### Fixed
+
+- **A share no longer loses a picture over an accent.** `writeWorldFile` with `includeHidden: false` leaves out the files under `media/` that nothing in the share names. An `image_url` with an accent written as one sign did not name a file whose name has it as two, which look the same on a screen, so the picture stayed behind. Now it goes along. A path in any other text has to be spelled as the file is, as before.
+- `nfc` takes as long as its text is, for a text of very many accents in a row too.
+
 ## [4.302.2] - 2027-01-02
 
 ### Fixed

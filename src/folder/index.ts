@@ -33,6 +33,7 @@ import { refuseUnknownOptions } from '../options';
 import { LOCAL_FETCH } from '../v2/local-fetch';
 import { foldName as fold, segmentFault, type OwWorldFileEntry } from '../world-file';
 import { elementFilename, elementFilenameFullId, unsafeIdWhy } from '../convert/folder';
+import { picturesAmong } from '../own-picture';
 import type { OutsideJsonFault } from '../outside-json';
 import { countsPath, readFolder, type FolderSnapshot, type OwFolderReadReport } from './read';
 import { readDirectory } from './disk';
@@ -73,6 +74,50 @@ export function elementIdFault(id: string): string | null {
 export function fileNameFault(name: string): string | null {
   needString('fileNameFault', 'name', name);
   return segmentFault(name);
+}
+
+/** What `ownPictures` returns: hand it an `image_url`, and it gives the path of the file that is the picture, or null. */
+export type OwPictureLookup = (imageUrl: unknown) => string | null;
+
+/**
+ * Which file of a world folder is an element's own picture.
+ *
+ * An `image_url` is most often an address on the web. In a world folder, and in an `.owworld` file, it may instead be
+ * the path of a file that lies there, under `media/`: `"image_url": "media/mara.png"`. The world's own `image_url`, in
+ * `world.json`, may be one too. To show such a picture you need the file it means, and the path alone is not always the
+ * file's name to the letter: it can be percent-encoded, or write an accent in another way than the disk does.
+ *
+ * ```ts
+ * import { readWorldFile } from '@onlyworlds/sdk';
+ * import { ownPictures } from '@onlyworlds/sdk/folder';
+ *
+ * const { files } = readWorldFile(bytes);
+ * const pictureOf = ownPictures(files.map((f) => f.path));
+ * const path = pictureOf(element.image_url); // 'media/mara.png', or null
+ * const picture = files.find((f) => f.path === path)?.data;
+ * ```
+ *
+ * **In:** the paths of the folder's files, from the folder, with `/` between the parts. All of them will do; only those
+ * under `media/` can be named. `entriesFromDirectory` does not list `media/`, so for a folder on a disk list it
+ * yourself. The list is read once: when files come or go, make a new lookup.
+ *
+ * **Out, for each `image_url` you ask:** the path of the file, spelled as in your list. Or null, when there is no such
+ * file, when the path leads out of the folder (`..`), and for every value that does not begin with `media/`, a web
+ * address among them. So where a value begins with `media/` and the answer is null, show no picture, never a broken one.
+ *
+ * - **The file may be no picture.** Nobody looks into it here: `media/letter.txt` is found as well. Look at what it
+ *   holds before you draw it.
+ * - **Never send the path online.** It means something only beside its folder, and on onlyworlds.com it would be a
+ *   broken picture. Upload the file (`uploadImage`) and send the address you get, or leave `image_url` out and say that
+ *   the picture stayed behind. An element with no picture online is then no reason to take the path out of the folder.
+ *
+ * How it looks: for the path as written, upper and lower case told apart; then percent-decoded; then both once more with
+ * every accent written one way (Unicode NFC). Two files that only that last look can't tell apart are neither.
+ */
+export function ownPictures(paths: Iterable<string>): OwPictureLookup {
+  const all = typeof paths === 'string' || paths === null || paths === undefined || typeof paths[Symbol.iterator] !== 'function' ? null : [...paths];
+  if (!all?.every((p) => typeof p === 'string')) throw new TypeError('ownPictures takes the paths of a folder\'s files, a list of strings: files.map((f) => f.path)');
+  return picturesAmong(all);
 }
 
 /**

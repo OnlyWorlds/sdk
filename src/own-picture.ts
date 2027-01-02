@@ -3,7 +3,7 @@
  * folder, and which file it names. The one place that reads such a value; the Python package's `_own_picture.py` reads
  * it the same. The path means something only beside its folder, so it is nothing to send online.
  *
- * Module-internal: not in the package's exports.
+ * `@onlyworlds/sdk/folder` has it as `ownPictures`, which checks what it is handed.
  */
 import { nfc } from './nfc';
 
@@ -18,7 +18,7 @@ const strict = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
  * A value is taken as written first, then percent-decoded, then both once more in NFC. Two files that are only alike
  * are nobody's to choose between.
  */
-export function ownPictures(paths: Iterable<string>): (value: unknown) => string | null {
+export function picturesAmong(paths: Iterable<string>): (value: unknown) => string | null {
   const files = new Set([...paths].filter(p => p.startsWith(MEDIA)));
   let alike: Map<string, string | null> | undefined;
   return value => {

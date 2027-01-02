@@ -60,7 +60,7 @@ import { Inflate, inflateSync, zipSync, type Zippable } from 'fflate';
 import { refuseUnknownOptions } from './options';
 import { AUTHOR_FIELDS } from './server-fields.generated';
 import { nfc } from './nfc';
-import { ownPictures } from './own-picture';
+import { picturesAmong } from './own-picture';
 import { simpleCaseFold } from './case-fold';
 import { readFolder, misnamedFixedName, type FolderElement, type FolderSnapshot, type OwFolderWorldFault } from './folder/read';
 import { OUTSIDE_JSON_MAX_DEPTH, parseOutsideJson, textTooDeep } from './outside-json';
@@ -1169,7 +1169,7 @@ export function writeWorldFile(files: OwWorldFileEntry[], topDir: string, opts: 
       const { world } = withoutLink(worldFile.data, parseWorld(worldFile.data));
       const bodies = [world, ...stay.map(e => e.body)];
       for (const path of namedIn(textsIn(bodies), [...media.keys()])) travels.add(path);
-      const own = ownPictures(media.keys());
+      const own = picturesAmong(media.keys());
       for (const body of bodies) {
         const path = own(body.image_url);
         if (path !== null) travels.add(path);
