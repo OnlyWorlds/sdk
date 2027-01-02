@@ -18,7 +18,7 @@ import {
   OwV2Client, OwSignInError, TokenResource, readWorldFile, writeWorldFile, typeWord, planPhoto,
   preparePhoto, parseDate, resolveCalendar, resolveCalendarLens, buildWorldIndex, lookupWorld, renderElement, buildAskContext,
   isToEveryone, hasUnseenRecipients, readMarkOf, pendingSignInResume,
-  elementAddress, resolveLens, worldGraph, openersFor, landingOf, mostLinkedOf, trailByPlace, layoutAround, unplacedAround, layoutByLinks3d, readReportLine, readReportLines, nameFinder, markdownToHtml, cardFields, familyTree, locationTies, reveal,
+  elementAddress, resolveLens, worldGraph, openersFor, landingOf, mostLinkedOf, trailByPlace, layoutAround, unplacedAround, layoutByLinks3d, readReportLine, readReportLines, nameFinder, markdownToHtml, cardFields, familyTree, locationTies, reveal, grewFrom,
 } from '../dist/index.js';
 import { objectParameters } from './options-surface.mjs';
 
@@ -117,6 +117,7 @@ const FENCED = {
   'landingOf#1': () => landingOf({ nodes: [], edges: [] }, U),
   'mostLinkedOf#1': () => mostLinkedOf({ nodes: [], edges: [] }, U),
   'reveal#1': () => reveal([], U), // a misspelt `hidden` would leave the hidden chapters out without a word
+  'grewFrom#2': () => grewFrom({}, [], U), // a misspelt `hidden` would leave the hidden seeds out without a word
   'locationTies#2': () => locationTies({}, [], U), // a misspelt `hidden` would leave the hidden ties out without a word
   'familyTree#1': () => familyTree([], U), // a misspelt `hidden` would leave the hidden ties out without a word
   'nameFinder#1': () => nameFinder([{ id: 'k', name: 'Kira' }], { case: 'exact', ...U }),

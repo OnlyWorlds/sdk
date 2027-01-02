@@ -102,6 +102,9 @@ export type { OwFamily, OwFamilyParent, OwFamilyPerson, OwFamilySibling, OwFamil
 // What a reader partway through a book has met, by the reveal profile, asked one place at a time.
 export { reveal } from './reveal';
 export type { OwReveal, OwRevealed, OwRevealLeftOut, OwRevealOptions } from './reveal';
+// What an element or a whole world says it grew from, by the grew from profile.
+export { grewFrom } from './grew-from';
+export type { OwGrewFrom, OwGrewFromOptions, OwSeedElsewhere, OwSeedHere } from './grew-from';
 // Who lives at a Location, who holds it and who works there, by the location ties profile, at the world's now.
 export { locationTies } from './location-ties';
 export type { OwLocationTie, OwLocationTiePair, OwLocationTies, OwLocationTiesOptions } from './location-ties';
