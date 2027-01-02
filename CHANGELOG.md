@@ -5,6 +5,8 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.302.0] - 2027-01-02
+
 ### Fixed
 
 - **What a file costs to read grows with its size, whatever somebody wrote in it.** `convertKanka` read a Kanka entry full of mentions that never end anew from each of them, and the same held for a long run of blanks in a name or of line ends in a `<pre>`: 160 KB of blanks took more than 20 seconds. In `readText` a Word, Excel or OpenDocument file did it with one long paragraph of many pieces, rows hidden by a filter, a cell of blanks, or many prefixes in its XML. People's own files met it too: a sheet with 100,000 rows put away by a filter took more than 25 seconds and takes one now. The answers are the same.

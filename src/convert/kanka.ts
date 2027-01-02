@@ -254,7 +254,10 @@ export interface OwConvertKankaOptions {
 const OPTION_KEYS: readonly (keyof OwConvertKankaOptions)[] = ['source', 'producer'];
 const PRODUCER_KEYS: readonly (keyof OwConvertProducer)[] = ['tool', 'version'];
 
-/** Why an export was refused, nothing returned: `not_a_zip`, or `not_an_export` (no `campaign.json` with an id). */
+/**
+ * Why an export was refused, nothing returned: `not_a_zip`, `not_an_export` (no `campaign.json` with an id), or
+ * `too_large` (it unpacks to more than is read of anybody's file, or would be written out as more; since 4.302.0).
+ */
 export type OwConvertErrorReason = 'not_a_zip' | 'not_an_export' | 'too_large';
 
 /** An export was refused; the message is the Python door's. */
