@@ -90,14 +90,16 @@ export function nfc(text: string): string {
     }
   }
 
-  // Canonical ordering: a stable sort of each run of nonzero classes.
-  for (let i = 1; i < cps.length; i++) {
-    const c = cps[i];
-    const k = cls(c);
-    if (!k) continue;
+  // Canonical ordering: a stable sort of each run of nonzero classes. A name can be one long run of them, so none is
+  // moved past the others one by one.
+  for (let i = 0; i < cps.length; i++) {
     let j = i;
-    while (j > 0 && cls(cps[j - 1]) > k) { cps[j] = cps[j - 1]; j--; }
-    cps[j] = c;
+    while (j < cps.length && cls(cps[j])) j++;
+    if (j - i > 1) {
+      const run = cps.slice(i, j).sort((a, b) => cls(a) - cls(b));
+      for (let n = 0; n < run.length; n++) cps[i + n] = run[n];
+    }
+    i = j;
   }
 
   // Canonical composition: each character joins the last starter unless something between blocks it.

@@ -100,6 +100,41 @@ test('of an id in several files the one the folder reader serves travels', async
   assert.deepEqual(report.unreadPaths, ['elements/zone/a.json', 'spatial/map/a.json', 'spatial/pin/a.json']);
 });
 
+test('an image_url names its file by the folder format\'s rule, and any other text only sign for sign', () => {
+  const [one, two] = ['media/th\u00e9.png', 'media/the\u0301.png'];
+  const ada = (image_url, more) => ({ 'elements/character/a.json': { id: 'a', name: 'Ada', image_url, ...more } });
+  // [the files, the value, which of them it names]
+  for (const [files, value, named] of [
+    [[two], one, two],
+    [[one], two, one],
+    [[two], 'media/th%C3%A9.png', two],
+    [[two], 'media/Th\u00e9.png', null],
+    [[two], 'media/th%E9.png', null],
+    [[two], 'media/x/%2E%2E/th%C3%A9.png', null],
+    [[two], ['media/th\u00e9.png'], null],
+    [['media/a\u0323\u0307.png', 'media/a\u0307\u0323.png'], 'media/\u1ea1\u0307.png', null], // two alike, and it is neither
+  ]) {
+    const rest = files.filter((f) => f !== named);
+    const all = Object.fromEntries(files.map((f) => [f, PNG]));
+    // Two names that are one once folded can't both be in a world file, so what is left out is asked of one at a time.
+    if (files.length > 1) assert.deepEqual(leftOut({ ...ada(value), ...all }).sort(), rest.sort(), value);
+    else {
+      assert.deepEqual(leftOut({ ...ada(value), ...all }), rest, String(value));
+      assert.deepEqual(leftOut({ 'world.json': { ...WORLD, image_url: value }, ...all }), rest, `the world's: ${value}`);
+      assert.deepEqual(leftOut({ ...ada('', { description: `See ${value}.` }), ...all }), files, 'in a text');
+    }
+  }
+  assert.deepEqual(leftOut({ ...ada(one, { hidden: true }), [two]: PNG }), [two], 'a hidden element names nothing');
+});
+
+test('a long name of accents costs what it is long', () => {
+  const marks = '\u0301\u0323'.repeat(60_000);
+  const t = process.cpuUsage();
+  leftOut({ 'elements/character/a.json': { id: 'a', name: 'Ada', image_url: `media/${marks}.png` }, 'media/a.png': PNG });
+  const { user } = process.cpuUsage(t);
+  assert.ok(user < 2_000_000, `${user / 1000} ms`);
+});
+
 test('only a Map has a picture by its id, by the type the reader gives it', () => {
   const [note, picture] = ['media/m1/base-image/p.meta.json', 'media/m1/base-image/p.png'];
   const body = { id: 'm1', name: 'M', image_media_id: 'p' };

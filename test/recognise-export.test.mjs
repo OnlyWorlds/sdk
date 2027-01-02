@@ -71,6 +71,12 @@ test('a long card is read whole to be told, and one past 64 MB is told from its 
   assert.ok(performance.now() - t < 5000, `${performance.now() - t} ms`);
 });
 
+test('zero bytes alone are an empty file, and behind a text they are none', () => {
+  assert.deepEqual(recogniseExport(new Uint8Array(20)), { kind: 'empty' });
+  assert.deepEqual(recogniseExport(strToU8('\0\n \0')), { kind: 'empty' });
+  assert.deepEqual(recogniseExport(strToU8('a\0')), { kind: 'unknown' });
+});
+
 test('anything but bytes is an error, never an answer', () => {
   assert.throws(() => recogniseExport('text'), TypeError);
 });

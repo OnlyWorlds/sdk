@@ -60,6 +60,7 @@ import { Inflate, inflateSync, zipSync, type Zippable } from 'fflate';
 import { refuseUnknownOptions } from './options';
 import { AUTHOR_FIELDS } from './server-fields.generated';
 import { nfc } from './nfc';
+import { ownPictures } from './own-picture';
 import { simpleCaseFold } from './case-fold';
 import { readFolder, misnamedFixedName, type FolderElement, type FolderSnapshot, type OwFolderWorldFault } from './folder/read';
 import { OUTSIDE_JSON_MAX_DEPTH, parseOutsideJson, textTooDeep } from './outside-json';
@@ -1081,7 +1082,8 @@ function privateProducers(files: OwWorldFileEntry[]): string[] {
  * to 4.295.1 carried all of `media/`). An element, or `world.json`, names a
  * file when its path (`media/gate.png`) stands in one of its strings, as
  * written or percent-encoded; where several fit at one place, the longest is
- * the one named. A Map names its picture by `image_media_id`: the note
+ * the one named. An `image_url` names its file also where the two write an
+ * accent in two ways. A Map names its picture by `image_media_id`: the note
  * `<that id>.meta.json` anywhere under `media/` holds the picture's
  * `filename`, and the two travel together. A note that cannot be read, whose
  * `filename` is no plain file name or has no such file beside it, or that is
@@ -1165,7 +1167,13 @@ export function writeWorldFile(files: OwWorldFileEntry[], topDir: string, opts: 
     const travels = mapPictures(media, stay);
     if (media.size > 0) {
       const { world } = withoutLink(worldFile.data, parseWorld(worldFile.data));
-      for (const path of namedIn(textsIn([world, ...stay.map(e => e.body)]), [...media.keys()])) travels.add(path);
+      const bodies = [world, ...stay.map(e => e.body)];
+      for (const path of namedIn(textsIn(bodies), [...media.keys()])) travels.add(path);
+      const own = ownPictures(media.keys());
+      for (const body of bodies) {
+        const path = own(body.image_url);
+        if (path !== null) travels.add(path);
+      }
     }
     for (const e of stay) travels.add(e.path);
     kept = kept.filter(f => {
