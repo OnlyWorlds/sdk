@@ -33,7 +33,7 @@ function shared(files) {
 const leftOut = (files) => shared(made(files)).report.mediaLeftOut;
 
 test('the distribution\'s cases are all here', () => {
-  assert.equal(CASES.length, 40);
+  assert.equal(CASES.length, 41);
 });
 
 for (const c of CASES) {

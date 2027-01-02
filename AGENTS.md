@@ -1,7 +1,7 @@
 # For AI agents using @onlyworlds/sdk
 If you are changing this package's source rather than using it, read [CONTRIBUTING.md](https://github.com/OnlyWorlds/sdk/blob/main/CONTRIBUTING.md) in the repository.
 
-**Current as of**: SDK **4.x** · schema-dist **v0.34.2-dist.183** (canonical 00.34.02).
+**Current as of**: SDK **4.x** · schema-dist **v0.34.2-dist.184** (canonical 00.34.02).
 This line is asserted by `codegen:check` in CI — if the pin moves and this file is not
 re-read against it, the check fails rather than letting this document rot quietly.
 
@@ -46,6 +46,8 @@ had beside its `V2ElementType` alias) is not in 4.x — it was removed at 4.0.0 
 - Images: `uploadImage(bytes)` returns `{ url, ... }`; set `url` as `image_url`. The bytes go
   to the edge with a single-use ticket from the server, never with the API key. `removeImage(urlOrKey)`
   takes one back (its uploader or the world's owner); it leaves `image_url` on elements as is.
+  In a world folder or a world file, `image_url` may be a path instead, `media/mara.png`, a file that lies there:
+  `ownPictures` of `@onlyworlds/sdk/folder` says which. Never send such a path: upload the file, send the address.
 - Files on elements: `listFiles(type, id)`, `uploadFile(type, id, bytes, { name?,
   label?, onProgress? })` (ticket from the server, bytes to the upload host; the kind from the name's
   extension), `fileDownloadLink(type, id, fileId)` (a 5-minute link: fetch it at once, never

@@ -4,12 +4,29 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { readWorldFile, writeWorldFile } from '../dist/index.js';
 import { ownPictures } from '../dist/folder.js';
 
 const ONE = 'media/th\u00e9.png'; // the accent as one sign
 const TWO = 'media/the\u0301.png'; // and as two
 const WEB = 'https://example.com/media/mara.png';
+
+// The schema distribution's own cases, vendored at the pin: small folders, and what each image_url in them names.
+const { cases: SHARED } = JSON.parse(readFileSync(new URL('../codegen/schema-dist/fixtures/folder-reader/element-picture.cases.json', import.meta.url), 'utf8'));
+
+test('the distribution\'s cases are all here', () => assert.equal(SHARED.length, 17));
+
+for (const c of SHARED) {
+  test(`the distribution's case: ${c.name}`, () => {
+    const pictureOf = ownPictures(Object.keys(c.files));
+    const shown = Object.entries(c.files).filter(([path, v]) => !path.startsWith('media/') && 'image_url' in v).map(([path, v]) => [path === 'world.json' ? 'world' : v.id, v.image_url]);
+    const isPath = ([, url]) => url.startsWith('media/');
+    assert.deepEqual(Object.fromEntries(shown.filter(isPath).map(([who, url]) => [who, pictureOf(url)])), c.names);
+    assert.deepEqual(shown.filter((s) => !isPath(s)).map(([who]) => who).sort(), [...c.as_before].sort());
+    for (const [, url] of shown.filter((s) => !isPath(s))) assert.equal(pictureOf(url), null);
+  });
+}
 
 test('the file a value names', () => {
   for (const [files, value, named] of [

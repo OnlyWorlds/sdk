@@ -5,6 +5,8 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.303.0] - 2027-01-02
+
 ### Added
 
 - **`recogniseExport` knows SillyTavern's character cards and lorebooks.** It answers `{ kind: 'export', app: 'sillytavern' }` for a card as a PNG or as JSON (the specs v2 and v3, and the older flat one) and for a lorebook. Any other PNG or JSON is `unknown`, as before. The Python package makes a world of them. **Do you name the apps yourself?** `OwExportApp` has a seventh now, so a list or a `switch` over the six needs a row for it.
@@ -13,6 +15,7 @@ earlier history lives in git log only.
 ### Changed
 
 - **`readText` answers `export` for a SillyTavern card or lorebook**, with `app: 'sillytavern'`, as it does for every app's export. It answered `unknown` before.
+- **A new world folder says folder format 0.3.36, and the schema pin moves to serial 184.** `worldFolderFiles` and the converters of `@onlyworlds/sdk/convert` write it into `world.json` as `format_version`. 0.3.36 is the picture in `media/` that `ownPictures` reads, written down for every tool that reads a folder; nothing else in a folder changes, and a folder that says 0.3.35 reads as before. No type or field of the standard moved.
 
 ### Fixed
 
