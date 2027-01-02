@@ -5,6 +5,8 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.300.1] - 2027-01-02
+
 ### Fixed
 
 - **A world file leaves out `came_in` with the other author fields.** `writeWorldFile` left out who wrote an element and with what, and carried `came_in`, by which way it came in. That speaks of the world you read and not of the copy you hand on. `world.json` loses its own `came_in`, the two numbers, and keeps every other key as it was. Only files made from a visitor's read, without a key, have any. `{ includeAuthorFields: true }` carries them as before, and `worldFolderFiles` keeps them in a folder. The list of author fields now comes from the standard's own `server_fields.json`.
