@@ -5,6 +5,19 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+### Added
+
+- **A file somebody has, as text: `readText(bytes)` from the new `@onlyworlds/sdk/text`.** In a browser or in Node, with no request.
+  - **It reads** Word (.docx), OpenDocument (.odt, .ods), Excel (.xlsx), .csv, .tsv, Markdown and plain text, told by what is in the file, never by its name. All become Markdown. `headings` lists a text's headings, each with the part that stands under it; a table also comes as rows by column in `tables`, with figures for each column.
+  - **It refuses**, each with a `reason`: a PDF (`pdf`), Word and Excel files of before 2007 (`old_word`, `old_excel`), rich text (`rtf`), a web page (`web_page`), a file of Apple's Pages, Numbers or Keynote (`pages`), an app's export, named in `app` (`export`), a world file (`world`), a file with a password (`locked`), a broken one or one made to do harm (`damaged`), one with no text (`empty`), more than 20 MB in or 2 MB of text out (`too_large`), and anything else (`unknown`).
+  - **What you don't see when you open the file is not in the text.** Hidden text, sheets, rows, columns and cells, what was deleted under tracked changes, comments, and text in the colour of its background or too small to read stay out, and `left` counts them, so a page can say so before the text goes to an AI. Its limits: it can't tell that a text lies behind a picture or off the page; text on a ground whose colour can't be told is taken as seen; and where a link leads is in the text, though you see it only by pointing at it.
+- **`sharedDocument(link)`**, from the same entry: a Google Docs or Sheets link, as it stands in the address bar, becomes the address a page can fetch by itself, as Markdown or CSV. Null for any other link. It fetches nothing.
+- **The same for a page with no build step:** `dist/text.global.js`, one plain script that puts these names on `OnlyWorlds`.
+
+### Changed
+
+- `dist/world-file.global.js` adds its names to `OnlyWorlds` instead of replacing it, so a page can load both scripts in either order.
+
 ## [4.299.0] - 2027-01-02
 
 ### Added

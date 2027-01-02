@@ -58,6 +58,15 @@ test("it writes the package's bytes, and reads them back", () => {
   assert.equal(vm.runInContext("try { OnlyWorlds.readWorldFile(new Uint8Array(3)) } catch (e) { e instanceof OnlyWorlds.OwWorldFileError && e.reason }", box), 'not_openable');
 });
 
+test('a page may load the script that reads files too, in either order: each keeps its names', () => {
+  const other = readFileSync(new URL('../dist/text.global.js', import.meta.url), 'utf8');
+  for (const order of [[source, other], [other, source]]) {
+    const box = vm.createContext({ TextEncoder, TextDecoder, Uint8Array });
+    for (const s of order) vm.runInContext(s, box);
+    assert.equal(vm.runInContext('[OnlyWorlds.readText, OnlyWorlds.readWorldFile, OnlyWorlds.elementIdFor].map((f) => typeof f).join()', box), 'function,function,function');
+  }
+});
+
 test('worldFolderFiles on the page leaves a group under no element type out, and says so, as the package does', () => {
   const { box } = page();
   box.world = JSON.stringify(WORLD); box.elements = JSON.stringify({ starship: [{ id: 's-1' }, { id: 's-2' }], ...ELEMENTS });

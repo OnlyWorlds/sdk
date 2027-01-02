@@ -89,7 +89,7 @@ function isBlank(line: string): boolean {
 }
 
 /** A fence's opening line: three or more backticks or tildes (a backtick fence's info string holds no backtick). */
-function fenceOpen(line: string): { c: string; n: number } | null {
+export function fenceOpen(line: string): { c: string; n: number } | null {
   const { width, at } = indentOf(line);
   if (width > 3) return null;
   const c = line[at];
@@ -101,7 +101,7 @@ function fenceOpen(line: string): { c: string; n: number } | null {
   return { c, n };
 }
 
-function fenceCloses(line: string, c: string, n: number): boolean {
+export function fenceCloses(line: string, c: string, n: number): boolean {
   const { width, at } = indentOf(line);
   if (width > 3) return false;
   let k = 0;
@@ -110,7 +110,7 @@ function fenceCloses(line: string, c: string, n: number): boolean {
 }
 
 /** An ATX heading: 1 to 6 `#`, then a space, a tab or the line's end; a closing `#` run dropped after a space. */
-function heading(line: string): { level: number; text: string } | null {
+export function heading(line: string): { level: number; text: string } | null {
   const { width, at } = indentOf(line);
   if (width > 3 || line[at] !== '#') return null;
   let level = 0;

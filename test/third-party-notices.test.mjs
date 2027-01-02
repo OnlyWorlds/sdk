@@ -41,6 +41,13 @@ test('the plain script opens with the notices of what is in it', () => {
   assert.ok(read('dist/convert.js').includes('CounterClockwiseContourIntegral'));
 });
 
+test('the plain script that reads files opens with the notice of what is in it, and holds no borrowed table', () => {
+  const script = read('dist/text.global.js');
+  const opening = script.slice(0, script.indexOf('*/'));
+  assert.ok(opening.startsWith('/*!') && opening.includes(section('fflate')));
+  for (const table of ['1t.q..w,51...lj,', 'lc.l.6e,lx..6g,', 'CounterClockwiseContourIntegral']) assert.ok(!script.includes(table), table);
+});
+
 test('each built file that holds a borrowed table says whose it is, in a comment a bundler keeps', () => {
   const TABLES = [
     ['1t.q..w,51...lj,', '/*! Data from the Unicode Character Database 15.1,'], // the case folding's first runs

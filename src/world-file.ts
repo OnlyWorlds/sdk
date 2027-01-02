@@ -232,6 +232,8 @@ export interface CdEntry {
   nonAscii: boolean;
   /** The UTF-8 flag is set and the name is not UTF-8. */
   badUtf8: boolean;
+  /** The entry's extra fields, as they stand. */
+  extra: Uint8Array;
 }
 
 const u16 = (b: Uint8Array, o: number): number => b[o] | (b[o + 1] << 8);
@@ -314,7 +316,7 @@ export function centralDirectory(bytes: Uint8Array): CdEntry[] {
     }
     out.push({
       name, flags, method: u16(bytes, p + 10), crc: u32(bytes, p + 16), csize, usize, offset,
-      external: u32(bytes, p + 38), nonAscii, badUtf8,
+      external: u32(bytes, p + 38), nonAscii, badUtf8, extra,
     });
     p += 46 + nlen + elen + clen;
   }

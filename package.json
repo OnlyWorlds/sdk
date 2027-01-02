@@ -38,7 +38,12 @@
       "types": "./dist/signin.d.ts",
       "import": "./dist/signin.js"
     },
+    "./text": {
+      "types": "./dist/text.d.ts",
+      "import": "./dist/text.js"
+    },
     "./world-file.global.js": "./dist/world-file.global.js",
+    "./text.global.js": "./dist/text.global.js",
     "./package.json": "./package.json"
   },
   "types": "dist/index.d.ts",
@@ -64,6 +69,9 @@
       ],
       "signin": [
         "dist/signin.d.ts"
+      ],
+      "text": [
+        "dist/text.d.ts"
       ]
     }
   },
@@ -78,8 +86,8 @@
     "THIRD-PARTY-NOTICES.txt"
   ],
   "scripts": {
-    "build": "tsup --entry.index src/index.ts --entry.convert src/convert/index.ts --entry.folder src/folder/index.ts --entry.mcp src/mcp/index.ts --entry.signin src/signin/index.ts --entry.waymark-card src/waymark-card/index.ts --format esm --clean && tsup --entry.waymark src/waymark/index.ts --format esm && tsup --entry.calendar src/calendar/index.ts --format esm && node scripts/page-script.mjs && rollup -c scripts/declarations.mjs && node -e \"require('fs').copyFileSync('src/waymark/waymark.css', 'dist/waymark.css');require('fs').copyFileSync('src/waymark-card/waymark-card.css', 'dist/waymark-card.css')\"",
-    "dev": "tsup --entry.index src/index.ts --entry.waymark src/waymark/index.ts --entry.convert src/convert/index.ts --entry.folder src/folder/index.ts --entry.mcp src/mcp/index.ts --entry.signin src/signin/index.ts --entry.waymark-card src/waymark-card/index.ts --format esm --watch",
+    "build": "tsup --entry.index src/index.ts --entry.convert src/convert/index.ts --entry.folder src/folder/index.ts --entry.mcp src/mcp/index.ts --entry.signin src/signin/index.ts --entry.waymark-card src/waymark-card/index.ts --format esm --clean && tsup --entry.waymark src/waymark/index.ts --format esm && tsup --entry.calendar src/calendar/index.ts --format esm && tsup --entry.text src/text/index.ts --format esm && node scripts/page-script.mjs && rollup -c scripts/declarations.mjs && node -e \"require('fs').copyFileSync('src/waymark/waymark.css', 'dist/waymark.css');require('fs').copyFileSync('src/waymark-card/waymark-card.css', 'dist/waymark-card.css')\"",
+    "dev": "tsup --entry.index src/index.ts --entry.waymark src/waymark/index.ts --entry.convert src/convert/index.ts --entry.folder src/folder/index.ts --entry.mcp src/mcp/index.ts --entry.signin src/signin/index.ts --entry.waymark-card src/waymark-card/index.ts --entry.text src/text/index.ts --format esm --watch",
     "dev:types": "rollup -c scripts/declarations.mjs --watch",
     "pretest": "npm run build",
     "test": "node --test",

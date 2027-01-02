@@ -50,6 +50,8 @@ import { formatStep, readCalendarValue, speakingCalendar } from '@onlyworlds/sdk
 import type { CalendarConfig } from '@onlyworlds/sdk/calendar';
 import { readWayIn, worldsOf } from '@onlyworlds/sdk/signin';
 import type { OwWayIn } from '@onlyworlds/sdk/signin';
+import { readText } from '@onlyworlds/sdk/text';
+import type { OwText } from '@onlyworlds/sdk/text';
 
 const config: OwClientConfig = {};
 const view: OwWaymarkView = waymarkCard({ world: null, elements: () => new Map() });
@@ -84,6 +86,9 @@ export async function names(): Promise<string[]> {
   const pasted: OwWayIn = readWayIn('0000000001');
   const mine = (await worldsOf(client)).yours.map((r) => r.name);
   void pasted; void mine;
+  const file: OwText = readText(new Uint8Array());
+  const words: string = file.ok ? file.text : file.reason;
+  void words;
   return [kind];
 }
 `;
@@ -108,7 +113,7 @@ function check(resolution, module) {
 }
 
 test('the package gives types for a subpath, and this test reads which from its exports', () => {
-  assert.deepEqual(typed, [['waymark', 'dist/waymark.d.ts'], ['waymark-card', 'dist/waymark-card.d.ts'], ['convert', 'dist/convert.d.ts'], ['folder', 'dist/folder.d.ts'], ['mcp', 'dist/mcp.d.ts'], ['calendar', 'dist/calendar.d.ts'], ['signin', 'dist/signin.d.ts']], 'a new typed subpath: give the consumer file below an import of it');
+  assert.deepEqual(typed, [['waymark', 'dist/waymark.d.ts'], ['waymark-card', 'dist/waymark-card.d.ts'], ['convert', 'dist/convert.d.ts'], ['folder', 'dist/folder.d.ts'], ['mcp', 'dist/mcp.d.ts'], ['calendar', 'dist/calendar.d.ts'], ['signin', 'dist/signin.d.ts'], ['text', 'dist/text.d.ts']], 'a new typed subpath: give the consumer file below an import of it');
 });
 
 test('every subpath with types is in typesVersions, naming the same file as exports', () => {

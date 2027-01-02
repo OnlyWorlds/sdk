@@ -20,7 +20,7 @@ const lookbehinds = (entry) => [...graph(entry)].flatMap(([name, code]) => [...c
 
 test('what a page loads holds no lookbehind', () => {
   assert.ok(graph('index.js').size > 3, 'the entry\'s own chunks are read too');
-  for (const entry of ['index.js', 'world-file.global.js', 'waymark.js', 'waymark-card.js', 'signin.js', 'calendar.js']) assert.equal(lookbehinds(entry), 0, entry);
+  for (const entry of ['index.js', 'text.js', 'text.global.js', 'world-file.global.js', 'waymark.js', 'waymark-card.js', 'signin.js', 'calendar.js']) assert.equal(lookbehinds(entry), 0, entry);
   assert.equal(lookbehinds('convert.js'), 2);
   assert.equal(lookbehinds('folder.js'), 1);
 });

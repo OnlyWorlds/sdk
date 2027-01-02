@@ -48,3 +48,5 @@ test/fixtures/world-folder-files.json -text
 test/fixtures/folder-conformance/** -text
 # Which app's export a file is, the shared cases, the same bytes as the Python package's copy (both tests hold their sha256).
 test/fixtures/export-files.cases.json -text
+# A Word file as Word wrote it, read byte for byte.
+test/fixtures/text/*.docx binary
