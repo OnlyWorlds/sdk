@@ -28,7 +28,7 @@ node scripts/verify-wire.mjs                                # wire: dist/ agains
 
 A change that adds a public name (an export, or a member of an exported class or interface) fails `verify-promise.mjs` until `node scripts/verify-promise.mjs --write` has listed it in `scripts/public-names.json`: commit that file with the change. A public name is never removed or renamed within a major; one that will go is marked `@deprecated`, opening with `Since X.Y.Z.` and naming the major it leaves in.
 
-A plain run skips the seven tests in `test/live-practice.test.mjs` and one TypeScript version check, and the grew from profile's own cases while the vendored schema has none (`OW_GREW_FROM_FIXTURE` takes their file); on Node 22 nothing else skips. CI runs both in jobs of their own, and you can too:
+A plain run skips the seven tests in `test/live-practice.test.mjs` and one TypeScript version check; on Node 22 nothing else skips. CI runs both in jobs of their own, and you can too:
 
 ```sh
 OW_LIVE=1 node --test test/live-practice.test.mjs           # live: writes to the practice world (onlyworlds.com's one world anyone may write to, its key public, reset nightly), deletes each write

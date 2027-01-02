@@ -5,9 +5,15 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.301.0] - 2027-01-02
+
 ### Added
 
 - **`grewFrom`: what an element, or a whole world, says it grew from.** A Character can come out of a drawing, a Narrative out of a Character, a world out of somebody's notes, and `x_grew_from` is the key that says so, by the grew from profile. `grewFrom(world, elements).of(id)` gives an element's seeds and `.ofWorld()` the World's: an element of this world, or what else it was, whose, and where. An entry about an element the reader may not see is left out, and no answer tells that one was. The Python package's `grew_from` gives the same answers.
+
+### Changed
+
+- The schema pin moves to serial 183 of schema-dist, which adds the grew from profile and its 118 cases. No type or field of the standard moved.
 
 ## [4.300.1] - 2027-01-02
 

@@ -1,19 +1,18 @@
 /**
  * grewFrom: what an element, or a whole world, says it grew from. test/fixtures/grew-from.cases.json is the same bytes
  * as the Python package's copy (both suites hold its sha256), its answers written by hand; the profile's own cases run
- * beside it from the schema distribution, or from OW_GREW_FROM_FIXTURE. Runs against the compiled public bundle (dist).
+ * beside it from the schema distribution. Runs against the compiled public bundle (dist).
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 
 import { grewFrom } from '../dist/index.js';
 
 const bytes = readFileSync(new URL('./fixtures/grew-from.cases.json', import.meta.url));
 const DOC = JSON.parse(bytes.toString('utf8'));
-const PROFILE = process.env.OW_GREW_FROM_FIXTURE || fileURLToPath(new URL('../codegen/schema-dist/profiles/grew-from.fixture.json', import.meta.url));
+const PROFILE = new URL('../codegen/schema-dist/profiles/grew-from.fixture.json', import.meta.url);
 const [ILSE, MILL, VAULT] = DOC.elements.map((e) => e.id);
 
 const sorted = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
@@ -31,7 +30,7 @@ test('the cases file is the pinned bytes, the ones the Python package runs', () 
 
 for (const c of DOC.cases) test(`the seeds: ${c.name}`, () => assert.deepEqual(set(ask(c.seeds, c)), set(c.want)));
 
-test('the grew from profile\'s own cases, what a reader may not show marked hidden', { skip: existsSync(PROFILE) ? false : 'the schema distribution pinned here has no grew from profile yet' }, () => {
+test('the grew from profile\'s own cases, what a reader may not show marked hidden', () => {
   const { cases } = JSON.parse(readFileSync(PROFILE, 'utf8'));
   const wrong = [];
   for (const c of cases) {
@@ -40,7 +39,7 @@ test('the grew from profile\'s own cases, what a reader may not show marked hidd
     if (JSON.stringify(set(got)) !== JSON.stringify(set(c.want))) wrong.push(c.name);
   }
   assert.deepEqual(wrong, []);
-  assert.ok(cases.length >= 118);
+  assert.equal(cases.length, 118);
 });
 
 test('an entry about a hidden element leaves no trace: the answer with it is the answer without it', () => {
