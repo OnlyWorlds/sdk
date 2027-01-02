@@ -142,7 +142,8 @@ had beside its `V2ElementType` alias) is not in 4.x — it was removed at 4.0.0 
   any of them is hidden. It carries a file under `media/` only when an element in it or `world.json` names its
   path in a text, or a Map does by `image_media_id`; `r.mediaLeftOut` lists the others. It carries no tool's
   dot-folder, `.atlas/` or another (since 4.297.0): `r.toolFilesLeftOut` lists those files. Element files leave out the author fields (`created_by`,
-  `changed_by`, `changed_via`, `changed_client`, `doors`: which member and tool wrote it) by default,
+  `changed_by`, `changed_via`, `changed_client`, `doors`, `came_in`: which member and tool wrote it, and by
+  which way it came in) by default, and `world.json` its own `came_in`,
   counted in `r.authorFieldsLeftOut`; `{ includeAuthorFields: true }` writes every file byte
   for byte, for an archive of your own world (since 4.109.0). Two names are one after OW-18's
   fold: NFC, then simple case folding, both Unicode 15.1's from its own files (`nfc` since

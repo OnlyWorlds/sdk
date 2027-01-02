@@ -1082,7 +1082,7 @@ test('§4.8: what counts as a hidden element file, and what is kept', () => {
   const served = el('elements/character/a.json', { id: 'a', changed_by: 'm-1' });
   const copy = readWorldFile(writeWorldFile([wj, served, ...unread], 'w', { includeAuthorFields: true })).files;
   for (const f of unread) assert.deepEqual(copy.find(c => c.path === f.path).data, f.data, f.path);
-  // A copy that leaves author fields out carries them all too, and removes the five from every one that is one
+  // A copy that leaves author fields out carries them all too, and removes them from every one that is one
   // JSON object by the reader's own JSON rules, read as an element or not (since 4.203.1: the folder spec's
   // guidance, 4.197.0 to 4.203.0 kept them); a file that is no such object travels byte for byte.
   const notObjects = new Set(['elements/character/broken.json', 'elements/character/latin.json', 'elements/character/list.json',
@@ -1126,11 +1126,11 @@ test('§4.8: the report is not called on a refusal', () => {
 
 // The same bytes as the Python package's tests/fixtures/author-fields.fixture.json (both suites hold its sha256).
 const AUTHOR_FIXTURE = fileURLToPath(new URL('./fixtures/author-fields.fixture.json', import.meta.url));
-const AUTHOR_FIXTURE_SHA256 = '33835ede8b407868da8fef2857699c53e763879ad4bef7909376c75b31c48645';
-const AUTHOR_CASES = 8;
+const AUTHOR_FIXTURE_SHA256 = '9d038a6b46656c10514fc51f1aad0392af7f2f2115c97ac4e7c5b03f2508ac75';
+const AUTHOR_CASES = 11;
 // writeWorldFile before includeAuthorFields (4.108.1) on each case's files, the archives one after another.
 const BEFORE_SHA256 = '57b381b3e03faf4f2d030a6cd6ad63cad8360fe9b44cc7f9666c6d848d8abf97';
-const AUTHOR_FIELDS = ['created_by', 'changed_by', 'changed_via', 'changed_client', 'doors'];
+const AUTHOR_FIELDS = ['created_by', 'changed_by', 'changed_via', 'changed_client', 'doors', 'came_in'];
 
 const authorDoc = () => {
   const bytes = readFileSync(AUTHOR_FIXTURE);
@@ -1145,6 +1145,11 @@ const filesOf = (texts) => Object.entries(texts).map(([path, t]) => ({ path, dat
 const textsOf = (bytes) => Object.fromEntries(readWorldFile(bytes).files
   .map(f => [f.path, new TextDecoder('utf-8', { ignoreBOM: true }).decode(f.data)]));
 const bytesOf = (bytes) => Object.fromEntries(readWorldFile(bytes).files.map(f => [f.path, new Uint8Array(f.data)]));
+
+test('author fields: the list is the one server_fields.json gives the kind author', () => {
+  const file = JSON.parse(readFileSync(new URL('../codegen/schema-dist/server_fields.json', import.meta.url), 'utf8'));
+  assert.deepEqual(file.server_fields.filter(e => e.kind === 'author').map(e => e.name), AUTHOR_FIELDS);
+});
 
 test('author fields: every case of the shared fixture, left out by default and carried when asked (the Python package runs the same file)', () => {
   for (const c of authorDoc().cases) {
@@ -1167,7 +1172,7 @@ test('author fields: includeAuthorFields: true writes the archive the writer wro
   assert.equal(h.digest('hex'), BEFORE_SHA256);
 });
 
-test('author fields: the example world, Hyperion, its element files without the five and every other byte kept', () => {
+test('author fields: the example world, Hyperion, its element files without them and every other byte kept', () => {
   const root = fileURLToPath(new URL('../codegen/schema-dist/example/hyperion/', import.meta.url));
   const walk = (rel) => readdirSync(join(root, rel), { withFileTypes: true }).flatMap((d) => {
     const p = rel ? `${rel}/${d.name}` : d.name;

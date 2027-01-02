@@ -1,5 +1,5 @@
 // The keys of an element body that are not fields of the world, baked into the package:
-// src/server-fields.generated.ts (SERVER_FIELDS, MARKS, EXTENSION_PREFIXES) from the vendored dist's
+// src/server-fields.generated.ts (SERVER_FIELDS, AUTHOR_FIELDS, MARKS, EXTENSION_PREFIXES) from the vendored dist's
 // codegen/schema-dist/server_fields.json, the standard's own list (serial 153). An element's own fields
 // are its type's fields as schema.json lists them and the keys with an extension prefix; a key the file
 // lists, a server field or a mark, is never a field, whatever its prefix.
@@ -57,6 +57,7 @@ function render() {
   const file = JSON.parse(bytes.toString('utf8'));
   if (file.version !== 1) die(`server_fields.json: version ${JSON.stringify(file.version)}, this script reads 1`);
   const server = names(file.server_fields, 'server_fields');
+  const author = names(file.server_fields.filter((e) => e?.kind === 'author'), 'server_fields of the kind author');
   const marks = names(file.marks, 'marks');
   const prefixes = file.extension_prefixes;
   if (!Array.isArray(prefixes) || prefixes.length === 0 || !prefixes.every((p) => typeof p === 'string' && /^[a-z]+_$/.test(p))) {
@@ -99,6 +100,12 @@ function render() {
     ' * start with one of `EXTENSION_PREFIXES`; a key listed here or in the marks is not one, whatever its prefix.',
     ' */',
     `export const SERVER_FIELDS = ${lit(server)};`,
+    '',
+    '/**',
+    ' * Those of them that say who wrote an element, with what, or by which way it came in (the kind `author`): a',
+    ' * world file leaves them out unless asked. Module-internal.',
+    ' */',
+    `export const AUTHOR_FIELDS = ${lit(author)};`,
     '',
     '/** The extension prefixes: a key that starts with one, exactly as written, is a field of the world. */',
     `export const EXTENSION_PREFIXES = ${lit(prefixes)};`,

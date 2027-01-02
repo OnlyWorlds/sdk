@@ -46,9 +46,9 @@
  * unless the caller says the file is a share (`includeHidden: false`, §4.8),
  * which also leaves out every file under `media/` that nothing in it names and
  * every tool's dot-folder.
- * Element files leave out the five author fields, which record which member
- * and which tool wrote each element, unless the caller asks
- * (`includeAuthorFields`).
+ * Element files leave out the author fields, which record which member and
+ * which tool wrote each element and by which way it came in, and `world.json`
+ * its own `came_in`, unless the caller asks (`includeAuthorFields`).
  *
  * A tool's own `.<tool>/` folder is the tool's (spec §4): the reader returns
  * it like any file (a caller leaves files out with `skip`), and the writer
@@ -58,6 +58,7 @@
 
 import { Inflate, inflateSync, zipSync, type Zippable } from 'fflate';
 import { refuseUnknownOptions } from './options';
+import { AUTHOR_FIELDS } from './server-fields.generated';
 import { nfc } from './nfc';
 import { simpleCaseFold } from './case-fold';
 import { readFolder, misnamedFixedName, type FolderElement, type FolderSnapshot, type OwFolderWorldFault } from './folder/read';
@@ -672,12 +673,14 @@ export interface OwWriteWorldFileOptions {
   includeHidden?: boolean;
   /**
    * Carry the author fields of every element file: `created_by`,
-   * `changed_by`, `changed_via`, `changed_client` and `doors`, which record
-   * which member and which tool wrote it (a membership id, a door) and mean
+   * `changed_by`, `changed_via`, `changed_client`, `doors` and `came_in`,
+   * which record which member and which tool wrote it (a membership id, a
+   * door) and by which way it came into the world it was read from, and mean
    * nothing to someone the world is handed to. Left out or false, each
-   * element file holding any of the five is rewritten without them
-   * (two-space indent, a trailing newline, the other keys in their order),
-   * and `report` counts them. Pass true for a byte copy of your own folder.
+   * element file holding any of them is rewritten without them (two-space
+   * indent, a trailing newline, the other keys in their order), and `report`
+   * counts them; `world.json` loses its own `came_in` the same way. Pass true
+   * for a byte copy of your own folder.
    */
   includeAuthorFields?: boolean;
   /** Called once with what the write left out, after the archive is made and before it is returned; never on a refusal. */
@@ -719,9 +722,6 @@ export interface OwWriteWorldFileReport {
 const WRITE_OPTION_KEYS: readonly (keyof OwWriteWorldFileOptions)[] = ['includePrivateRecords', 'includeHidden', 'includeAuthorFields', 'report'];
 
 const RECORDS_MANIFEST = 'records/RECORDS.json';
-
-/** Which member and which tool wrote an element (a membership id, a door): nothing to someone the world is handed to, so a world file leaves them out unless asked. */
-const AUTHOR_FIELDS = ['created_by', 'changed_by', 'changed_via', 'changed_client', 'doors'] as const;
 
 interface WriteOptions {
   includePrivate: boolean;
@@ -979,6 +979,17 @@ function withoutAuthorFields(doc: Record<string, unknown> | undefined): Uint8Arr
 }
 
 /**
+ * `world.json` without its `came_in`: how many elements came in by which way, which a server tells a visitor of
+ * the world that was read, and which says nothing of the copy. Every other key stays (OW-11). Untouched bytes
+ * when there is none, or when a rewrite would change an integer no double holds, as with an element's file.
+ */
+function withoutWays(made: { data: Uint8Array; world: Record<string, unknown> }, raw: Uint8Array): Uint8Array {
+  if (!('came_in' in made.world) || writesUnheldInteger(raw)) return made.data;
+  const { came_in: _ways, ...rest } = made.world;
+  return new TextEncoder().encode(JSON.stringify(rest, null, 2) + '\n');
+}
+
+/**
  * The producers `records/RECORDS.json` marks private (`"private": true`, the
  * boolean only), or none when there is no manifest. A manifest that is not a
  * JSON array of entries, or a private entry whose `producer` is not a name, is
@@ -1077,9 +1088,10 @@ function privateProducers(files: OwWorldFileEntry[]): string[] {
  * rest there.
  *
  * The author fields, `created_by`, `changed_by`, `changed_via`,
- * `changed_client` and `doors`, record which member and which tool wrote
- * each element (a membership id, a door), which means nothing to someone the
- * world is handed to. So by default every carried file under `elements/` or
+ * `changed_client`, `doors` and `came_in`, record which member and which tool
+ * wrote each element (a membership id, a door) and by which way it came into
+ * the world it was read from, which means nothing to someone the world is
+ * handed to (versions to 4.300.0 carried `came_in`). So by default every carried file under `elements/` or
  * `spatial/` that holds one JSON object leaves them out, whether or not the
  * folder reader serves it as an element (a file it passes over can still hold
  * them); `created_at` and `updated_at` stay. A file holding any of them is
@@ -1087,8 +1099,10 @@ function privateProducers(files: OwWorldFileEntry[]): string[] {
  * trailing newline, the other keys in their order); one holding none, one
  * that holds an array or is not JSON, and one whose JSON the folder reader
  * refuses (nested more than 200 deep, or a number a double cannot hold, which
- * a rewrite would change) travel byte for byte, and nothing outside those two
- * folders is touched. `r.authorFieldsLeftOut` counts the files rewritten. Pass `{ includeAuthorFields: true }` for a byte copy of your own
+ * a rewrite would change) travel byte for byte. Outside those two folders only
+ * `world.json` is touched: it loses `came_in`, the numbers a visitor is served,
+ * and keeps every other key. `r.authorFieldsLeftOut` counts the element files
+ * rewritten. Pass `{ includeAuthorFields: true }` for a byte copy of your own
  * folder, as an archive of your own world.
  *
  * Throws a `TypeError`, having written nothing, for an unknown option, an
@@ -1174,7 +1188,8 @@ export function writeWorldFile(files: OwWorldFileEntry[], topDir: string, opts: 
   for (const f of [...kept].sort((a, b) => byCodePoint(a.path, b.path))) {
     let data = f.data;
     if (f.path === WORLD_FILE) {
-      data = withoutLink(data, parseWorld(data)).data;
+      const made = withoutLink(data, parseWorld(data));
+      data = includeAuthorFields ? made.data : withoutWays(made, data);
     } else if (!includeAuthorFields && !writesUnheldInteger(f.data)) {
       const doc = elements.get(f.path) ?? (underElementFolders(f.path) ? unreadObject(f.data) : undefined);
       const bare = withoutAuthorFields(doc);

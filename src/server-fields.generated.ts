@@ -9,6 +9,12 @@
  */
 export const SERVER_FIELDS = ['type', 'created_at', 'updated_at', 'change_seq', 'created_by', 'changed_by', 'changed_via', 'changed_client', 'doors', 'came_in'] as const;
 
+/**
+ * Those of them that say who wrote an element, with what, or by which way it came in (the kind `author`): a
+ * world file leaves them out unless asked. Module-internal.
+ */
+export const AUTHOR_FIELDS = ['created_by', 'changed_by', 'changed_via', 'changed_client', 'doors', 'came_in'] as const;
+
 /** The extension prefixes: a key that starts with one, exactly as written, is a field of the world. */
 export const EXTENSION_PREFIXES = ['x_', 'atlas_', 'shadow_'] as const;
 
