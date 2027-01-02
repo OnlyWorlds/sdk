@@ -5,6 +5,8 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.304.0] - 2027-01-02
+
 ### Added
 
 - **`recogniseExport` says when notes are an OnlyWorlds world.** The OnlyWorlds plugin for Obsidian keeps a world as Markdown notes beside a `world.json`. Zipped, such a folder answers `{ kind: 'notes', in: 'text', found: 'onlyworlds' }`, so a page can say what to do: the plugin's command "Export as OnlyWorlds folder" makes a world folder of it. `found` is there for these alone.
@@ -12,7 +14,7 @@ earlier history lives in git log only.
 ### Fixed
 
 - **`recogniseExport` no longer takes notes for a world.** A zip with Markdown notes and a `world.json` answered `{ kind: 'world' }`, whatever that file was and wherever it lay, and no reader could open it. Now it is `notes`, unless the notes belong to a world folder, one whose `world.json` has files of elements beside it. A world folder with nothing in it yet is still `world`, a `README.md`, `AGENTS.md` or `CLAUDE.md` beside its `world.json` or not. `readText` answers `unknown` for such a zip of notes, as for any other; it answered `world`.
-- **Nor does it take them for a Notion export.** One page with Notion's id in its name was enough, in a vault of hundreds of notes. Now at least half of a zip's pages and tables have to carry such an id. In Notion's own exports every one does.
+- **Nor does it take them for a Notion export.** One page with Notion's id in its name was enough, in a vault of hundreds of notes. Now at least half of a zip's pages and tables have to carry such an id. In the exports out of Notion that we hold, every one does.
 
 ## [4.303.0] - 2027-01-02
 
