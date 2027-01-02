@@ -2159,7 +2159,7 @@ const CREATE_FIELDS: readonly string[] = ['hidden'];
  * apart so an element write never loses a field of these names.
  */
 // `counts` rides only a keyless GET /world and is an unknown key to PATCH.
-const WORLD_READ_ONLY_FIELDS = ['id', 'slug', 'public_page', 'public_read', 'agent_narrator_rule', 'agent_writes_proposed', 'origin', 'counts'] as const;
+const WORLD_READ_ONLY_FIELDS = ['id', 'slug', 'public_page', 'public_read', 'agent_narrator_rule', 'agent_writes_proposed', 'origin', 'counts', 'came_in'] as const;
 
 /** An element type in a path: a lower-case word. */
 const PATH_TYPE = /^[a-z][a-z0-9_]*$/;

@@ -1,9 +1,9 @@
 // GENERATED from OnlyWorlds canonical schema YAML -- do not hand-edit. Regenerate: python codegen/generate_types.py
 //
-// SOURCE: https://github.com/OnlyWorlds/schema-dist @ v0.34.2-dist.181
-//         commit          324302df7d367528502cbb2216fc9c0c1463ff09
-//         MANIFEST sha256 81dd9d8a6f299e431d29a21024b55e06a80613e61eeb279152e5d164fc6b4c71
-//         canonical 00.34.02, dist serial 181, published 2027-01-01
+// SOURCE: https://github.com/OnlyWorlds/schema-dist @ v0.34.2-dist.182
+//         commit          ef5ebee3c958d610ecd8675acac8bc17293be022
+//         MANIFEST sha256 3a6e2544ed56b11fe4841f6fc816c6813acc0d2ee42e3c8b0a2547145360a9a7
+//         canonical 00.34.02, dist serial 182, published 2027-01-02
 //
 // The distribution is vendored at codegen/schema-dist/ and verified two ways by
 // codegen/verify_dist.py: every file against MANIFEST.json, and MANIFEST.json
@@ -13,9 +13,9 @@
 //
 // One interface per element type, extending OwElementBase. Field shapes are the v2
 // wire shapes: single-links are `string | null`, multi-links `string[]`, ints
-// `number | null`. Link fields use bare schema names (no `_ids` suffix). The nine
+// `number | null`. Link fields use bare schema names (no `_ids` suffix). The ten
 // server-managed fields (type, created_at, updated_at, change_seq, created_by, changed_by,
-// changed_via, changed_client, doors), the hidden mark `hidden` (present only to a reader who
+// changed_via, changed_client, doors, came_in), the hidden mark `hidden` (present only to a reader who
 // still sees a hidden element), the stub marker `known_of` (present only on a stub), the served-only
 // `x_served_trimmed` (present only on a message or a lens whose ids were left out), the left-out
 // seal `left_out_seal` (a whole copy served to a reader who may not see every link) and the
@@ -24,7 +24,7 @@
 /** Every element carries these. The extension index signature admits namespaced
  *  pass-through fields (atlas_* / shadow_* / x_*) returned verbatim by the server.
  *  Derived from base_properties.yaml: `World` is dropped (the API rejects it in
- *  bodies -- the key determines the world) and the nine server-managed fields, three marks and the seal are
+ *  bodies -- the key determines the world) and the ten server-managed fields, three marks and the seal are
  *  added, since they ride wire bodies and appear in no element YAML; `hidden` rides a
  *  hidden element, `known_of` only a stub, `x_served_trimmed` only a message or a lens whose ids
  *  were left out, `left_out_seal` a whole copy served to a reader who may not see every link. */
@@ -59,6 +59,8 @@ export interface OwElementBase {
   changed_client?: string | null;
   /** Each tool that wrote this element, with the time of its last write there (server-managed, read-only): one key per tool, the name it gave in X-OW-Client or else the door word of that write (`site`, `api`, `mcp`, ...), each value the `updated_at` that write left; at most 16 keys, the one with the oldest time dropped past that. Stamped from 2026-10-29 on, so an element not written since carries none. Served to the world's members only: absent for the public reader, on a known-of stub, in the change feed's bodies and in a world file. */
   doors?: Record<string, string>;
+  /** Which way this element came in (server-managed, read-only): `seat` (through an AI's seat), `other` (any other way, which does not tell whether an AI helped) or `before` (made before 2026-12-10T08:59Z, when this could not yet be told for certain). Served to the public only, and only on a world whose owner shows it: absent everywhere else, and for every member. The owner can turn it on and off at any time, and no `change_seq` moves with it: when `came_in` appears on the World or leaves it, read the elements you keep again. Sent in a write it is ignored. */
+  came_in?: 'seat' | 'other' | 'before';
   /** Present, and true, only when the world's owner or a co-builder hid this element and this reader still sees it (server-managed, read-only): the owner, a co-builder, a key the owner minted, or the member who made it; to every other reader the element does not exist. Absent otherwise, whatever `fields` asked; on the read, the list, the change feed's upserts and MCP, never in the download, world sync or v1. Sent on a create (a POST, a PUT of a new id, a bulk item that creates), `hidden: true` creates the element hidden, from the owner's keys or a co-builder's; any other key gets 403 `hidden_not_allowed` and nothing is created. On any other write it is ignored: hide and unhide with hide() and unhide(). */
   hidden?: true;
   /** Present, and true, only on a stub (server-managed, read-only): an element a guest or player reaches only through its own Character's sheet. A stub keeps id, type, name, description, supertype, subtype, image_url, created_at, updated_at and change_seq, and the fields its type lists in PUBLIC_FIELDS with their values; every other field reads unset ("", null, []), created_by/changed_by/changed_via null, no extension fields, and its files are 404. Its empties are not values and not a deletion: never write a stub back. Absent: the element is whole. See isKnownOf(). */

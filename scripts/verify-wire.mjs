@@ -920,7 +920,10 @@ for (const t of ELEMENT_TYPES) {
     const writable = readKeys.filter((k) => !W.properties[k].readOnly);
     const patchKeys = Object.keys(WP.properties ?? {});
     const notInPatch = writable.filter((k) => !patchKeys.includes(k));
-    const roInPatch = patchKeys.filter((k) => W.properties[k]?.readOnly);
+    // A read-only key a PATCH may carry, since somebody sends back what they read: the document says so at the key, and it
+    // is neither patchable nor refused. The client may send it or leave it out.
+    const tolerated = patchKeys.filter((k) => W.properties[k]?.readOnly && /^Tolerated and ignored\b/.test(WP.properties[k].description ?? ''));
+    const roInPatch = patchKeys.filter((k) => W.properties[k]?.readOnly && !tolerated.includes(k));
     // A patch key World serves under a read-only object (`source` and `producer`, read
     // back under `origin`, whose properties the document lists) is in World, read from structure.
     const underReadOnly = (k) => Object.entries(W.properties ?? {}).some(([, p]) => p.readOnly && p.properties && k in p.properties);
@@ -942,7 +945,7 @@ for (const t of ELEMENT_TYPES) {
     const echo = Object.fromEntries(readKeys.filter((k) => !patchKeys.includes(k)).map((k) => [k, 'x']));
     await client.patchWorld({ ...echo, ...sample, world: 'w', type: 'world', change_seq: 1, created_at: 'a', updated_at: 'b' });
     const sent = Object.keys(calls[calls.length - 1].body ?? {});
-    const stripped = patchKeys.filter((k) => !sent.includes(k));
+    const stripped = patchKeys.filter((k) => !sent.includes(k) && !tolerated.includes(k));
     const leaked = sent.filter((k) => !patchKeys.includes(k));
     if (stripped.length || leaked.length) bad(`patchWorld strips keys the document says are patchable [${stripped}] or sends keys it refuses [${leaked}]`);
     else ok();
@@ -1324,6 +1327,7 @@ const NESTED_NAMED = {
   'GET /account/worlds/{world_id}/seats 200': 'listSeats() returns the rows (OwSeat[], held at data[]); the page is never typed',
   'GET /account/tokens 200': 'listAccountTokens() returns the rows (OwAccountToken[], held at data[]); the page is never typed',
   'GET /account/worlds 200': 'listAccountWorlds() returns the rows (OwAccountWorld[], held at data[]); the page is never typed',
+  'World.came_in': 'two numbers, seat and before, typed in place on OwWorld',
   'GET /character/{id}/files 200': 'listFiles() returns the rows (OwFileRow[], held at data[]); the page is never typed',
 };
 const derefSchema = (s) => {
@@ -2075,7 +2079,7 @@ const CONSTANTS = {
   FILE_EXTENSIONS: 'checked (9a)', AGENT_DOORS: 'checked (9b)',
   ELEMENT_TYPES: 'generated', ELEMENT_FAMILIES: 'generated', ELEMENT_ICONS: 'generated', PUBLIC_FIELDS: 'generated',
   ELEMENT_SECTIONS: 'generated', FIELD_SCHEMA: 'generated', ONLYWORLDS_VERSION: 'generated',
-  SERVER_FIELDS: 'generated', EXTENSION_PREFIXES: 'generated', // 4.236.0, serial 153: from the dist's server_fields.json; codegen refuses unless the nine and its marks are WIRE_ONLY_BASE_FIELDS, which this gate holds to the document through OwElementBase (3); the dist's own-fields cases are the SDK's own test
+  SERVER_FIELDS: 'generated', EXTENSION_PREFIXES: 'generated', // 4.236.0, serial 153: from the dist's server_fields.json; codegen refuses unless the ten and its marks are WIRE_ONLY_BASE_FIELDS, which this gate holds to the document through OwElementBase (3); the dist's own-fields cases are the SDK's own test
   ROOM_PAIRS: 'generated', // 4.55.0: from the dist's profiles/room.fixture.json (serial 45: the pair and the x_room_of mark), checked against room.md at codegen; the 23 cases are the SDK's own test
   VIEWS: 'generated', // 4.147.0, serial 113: from the dist's views.json, checked against the walk and the profiles' pairs at codegen; the 28 cases of views.fixture.json are the SDK's own test
   MESSAGE_PAIR: 'generated', // 4.80.0: from the dist's profiles/message.fixture.json (serial 72), checked against message.md and ROOM_PAIRS at codegen; the 43 cases are the SDK's own test
@@ -2267,6 +2271,7 @@ const UNION_ROWS = {
   'OwDraught.recent.op': { at: ['#Draught: recent[].op'] },
   'OwDraughtLens.skipped': { at: ['#Draught: lenses[].skipped'] },
   'OwElementBase.changed_via': { at: ['#*: changed_via'] },
+  'OwElementBase.came_in': { at: ['#Character: came_in'] },
   'OwMe.kind': { at: ['GET /me 200: kind'] },
   'OwMe.scope': { at: ['GET /me 200: scope'] },
   'OwMe.lenses_from': { at: ['*: **.lenses_from'] },

@@ -4,7 +4,7 @@
 // are its type's fields as schema.json lists them and the keys with an extension prefix; a key the file
 // lists, a server field or a mark, is never a field, whatever its prefix.
 //
-// It refuses to write unless the nine server fields and the three marks are exactly the names of
+// It refuses to write unless the ten server fields and the three marks are exactly the names of
 // WIRE_ONLY_BASE_FIELDS in codegen/generate_types.py, the list scripts/verify-wire.mjs holds to keel's
 // API document: so the file, the generated types and the server cannot disagree unseen. The keys a
 // tool sends back with a write (`sent_back`, serial 155) are held to the vendored lint's SENT_BACK_KEYS

@@ -1559,7 +1559,7 @@ test('patchWorld: a getWorld() body sent back sends no origin and no id (keel 42
 
 test('patchWorld: the counts a keyless read carries is not sent back (PATCH answers it as an unknown key)', async () => {
   const { client, fetchImpl } = makeClient({ body: WORLD_BODY });
-  await client.patchWorld({ ...WORLD_BODY, counts: { total: 1, types: { character: 1 } } });
+  await client.patchWorld({ ...WORLD_BODY, counts: { total: 1, types: { character: 1 } }, came_in: { seat: 1, before: 0 } });
   assert.equal('counts' in lastBody(fetchImpl), false);
 });
 

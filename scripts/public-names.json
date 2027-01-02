@@ -1,6 +1,6 @@
 {
  "about": "Every public name of @onlyworlds/sdk, by exports-map entry, and its deprecation: written by scripts/verify-promise.mjs --write, read by it in CI. A name leaves this file only in a major.",
- "version": "4.298.0",
+ "version": "4.299.0",
  "major": 4,
  "entries": {
   ".": {
@@ -536,6 +536,7 @@
    "OwEdited.edited": {},
    "OwElement": {},
    "OwElementBase": {},
+   "OwElementBase.came_in": {},
    "OwElementBase.change_seq": {},
    "OwElementBase.changed_by": {},
    "OwElementBase.changed_client": {},
@@ -1766,6 +1767,7 @@
    "OwWorldMeta": {},
    "OwWorldMeta.agent_narrator_rule": {},
    "OwWorldMeta.agent_writes_proposed": {},
+   "OwWorldMeta.came_in": {},
    "OwWorldMeta.counts": {},
    "OwWorldMeta.created_at": {},
    "OwWorldMeta.description": {},

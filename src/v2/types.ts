@@ -97,6 +97,12 @@ export interface OwWorldMeta {
    * Never sent back: patchWorld strips it.
    */
   counts?: { total: number; types: Record<string, number> };
+  /**
+   * How many of the elements in `counts` came in through an AI's seat (`seat`), and how many are from before that
+   * could be told for certain (`before`); the rest came in another way, which does not tell whether an AI helped.
+   * An element's own `came_in` says which it is. Only on a read as the public, and only where the owner shows it.
+   */
+  came_in?: { seat: number; before: number };
   [extension: `x_${string}`]: unknown;
   [extension: `atlas_${string}`]: unknown;
   [extension: `shadow_${string}`]: unknown;

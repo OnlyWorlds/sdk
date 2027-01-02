@@ -5,6 +5,16 @@ earlier history lives in git log only.
 
 ## [Unreleased]
 
+## [4.299.0] - 2027-01-02
+
+### Added
+
+- **`came_in`: which way an element came into a world, for whoever reads it as the public.** The owner of an open world can show their visitors what came in through an AI's seat. Then a keyless read of an element carries `came_in`: `seat` (through an AI's seat), `other` (any other way, which does not tell whether an AI helped) or `before` (made before 2026-12-10, when this could not yet be told for certain). The World carries how many are `seat` and how many are `before`. A member is never served it, nor is anybody where the owner does not show it, so read its absence as "not said" and never as "no AI". Both are typed (`OwElementBase`, `OwWorld`), `patchWorld` leaves it out of what it sends, and it is in `SERVER_FIELDS`, so `isOwnField` says it is no field of the world.
+
+### Changed
+
+- The schema pin moves to serial 182 of schema-dist, which lists the key. No type or field of the standard moved.
+
 ## [4.298.0] - 2027-01-01
 
 ### Changed

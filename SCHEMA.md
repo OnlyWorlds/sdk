@@ -1,6 +1,6 @@
 # OnlyWorlds Schema Reference
 
-**Source**: https://github.com/OnlyWorlds/schema-dist @ **v0.34.2-dist.181** — canonical schema **00.34.02**, published 2027-01-01.
+**Source**: https://github.com/OnlyWorlds/schema-dist @ **v0.34.2-dist.182** — canonical schema **00.34.02**, published 2027-01-02.
 
 GENERATED from the canonical schema YAML — do not hand-edit (regenerate: `python codegen/generate_types.py`).
 Written for both humans and AI agents reading this package locally.

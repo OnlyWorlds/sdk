@@ -8,9 +8,9 @@ client uses for link-aware helpers.
 Field-kind parsing mirrors keel/codegen/generate_models.py -- the proven consumer
 of these YAMLs. TypeScript shapes are pinned to the v2 wire, not to Django columns:
 single-links serialize as `string | null`, multi-links as `string[]`, ints as
-`number | null`, link fields use BARE schema names (no `_ids` suffix), and the nine
+`number | null`, link fields use BARE schema names (no `_ids` suffix), and the ten
 server-managed fields (type, created_at, updated_at, change_seq, created_by, changed_by,
-changed_via, changed_client, doors), the hidden mark `hidden` (present only to a reader who still
+changed_via, changed_client, doors, came_in), the hidden mark `hidden` (present only to a reader who still
 sees a hidden element), the stub marker `known_of` (present only on a stub), the message
 and lens profiles' served-only `x_served_trimmed` (present only on a message or a lens whose ids were left out), plus an extension
 index signature ride the shared base.
@@ -106,9 +106,9 @@ __PROVENANCE__
 //
 // One interface per element type, extending OwElementBase. Field shapes are the v2
 // wire shapes: single-links are `string | null`, multi-links `string[]`, ints
-// `number | null`. Link fields use bare schema names (no `_ids` suffix). The nine
+// `number | null`. Link fields use bare schema names (no `_ids` suffix). The ten
 // server-managed fields (type, created_at, updated_at, change_seq, created_by, changed_by,
-// changed_via, changed_client, doors), the hidden mark `hidden` (present only to a reader who
+// changed_via, changed_client, doors, came_in), the hidden mark `hidden` (present only to a reader who
 // still sees a hidden element), the stub marker `known_of` (present only on a stub), the served-only
 // `x_served_trimmed` (present only on a message or a lens whose ids were left out), the left-out
 // seal `left_out_seal` (a whole copy served to a reader who may not see every link) and the
@@ -136,7 +136,7 @@ __ELEMENT_BASE__
 #     required-world-wire-caveat. Canonical truing rides a later YAML bump.)
 #   - Nine server-managed fields are ADDED. They exist on wire bodies and in no
 #     element YAML: type, created_at, updated_at, change_seq, created_by, changed_by,
-#     changed_via, changed_client, and doors (the last four served to members only).
+#     changed_via, changed_client and doors (these four served to members only), and came_in (to the public only).
 #   - One server-managed marker is ADDED that rides only some bodies: `known_of`,
 #     present and true only on a stub, never on a whole element.
 #   - Only Id and Name stay non-optional. Everything else is optional per
@@ -158,6 +158,8 @@ WIRE_ONLY_BASE_FIELDS = [
     ("changed_client", "The name the client gave in the X-OW-Client header on the last write (server-managed, read-only; served to the world's members only, absent for the public reader): lower case letters, digits and hyphens, 1 to 32 characters, such as `sdk` or `atlas`. It is the client's claim about itself, never proof, and says nothing about whether an agent drove the write (that is `changed_via`). Null when the last write sent no name or one outside the rule, for the server's own writes, and for anything last changed before names were recorded. Sent in a write it is ignored. This SDK sends its `client` option, `sdk` by default.", "string | null", False),
     # Each tool that wrote it, and when (members only).
     ("doors", "Each tool that wrote this element, with the time of its last write there (server-managed, read-only): one key per tool, the name it gave in X-OW-Client or else the door word of that write (`site`, `api`, `mcp`, ...), each value the `updated_at` that write left; at most 16 keys, the one with the oldest time dropped past that. Stamped from 2026-10-29 on, so an element not written since carries none. Served to the world's members only: absent for the public reader, on a known-of stub, in the change feed's bodies and in a world file.", "Record<string, string>", False),
+    # Which way it came in, for the public where the owner shows it.
+    ("came_in", "Which way this element came in (server-managed, read-only): `seat` (through an AI's seat), `other` (any other way, which does not tell whether an AI helped) or `before` (made before 2026-12-10T08:59Z, when this could not yet be told for certain). Served to the public only, and only on a world whose owner shows it: absent everywhere else, and for every member. The owner can turn it on and off at any time, and no `change_seq` moves with it: when `came_in` appears on the World or leaves it, read the elements you keep again. Sent in a write it is ignored.", "'seat' | 'other' | 'before'", False),
     # The sheet grant's stub marker.
     # The hidden mark, shown to the readers who still see the element.
     ("hidden", "Present, and true, only when the world's owner or a co-builder hid this element and this reader still sees it (server-managed, read-only): the owner, a co-builder, a key the owner minted, or the member who made it; to every other reader the element does not exist. Absent otherwise, whatever `fields` asked; on the read, the list, the change feed's upserts and MCP, never in the download, world sync or v1. Sent on a create (a POST, a PUT of a new id, a bulk item that creates), `hidden: true` creates the element hidden, from the owner's keys or a co-builder's; any other key gets 403 `hidden_not_allowed` and nothing is created. On any other write it is ignored: hide and unhide with hide() and unhide().", "true", False),
@@ -200,7 +202,7 @@ def render_element_base(schema_dir: Path) -> str:
         "/** Every element carries these. The extension index signature admits namespaced",
         " *  pass-through fields (atlas_* / shadow_* / x_*) returned verbatim by the server.",
         " *  Derived from base_properties.yaml: `World` is dropped (the API rejects it in",
-        " *  bodies -- the key determines the world) and the nine server-managed fields, three marks and the seal are",
+        " *  bodies -- the key determines the world) and the ten server-managed fields, three marks and the seal are",
         " *  added, since they ride wire bodies and appear in no element YAML; `hidden` rides a",
         " *  hidden element, `known_of` only a stub, `x_served_trimmed` only a message or a lens whose ids",
         " *  were left out, `left_out_seal` a whole copy served to a reader who may not see every link. */",
